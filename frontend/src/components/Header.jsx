@@ -22,6 +22,20 @@ const profileLinks = [
   { href: '/profile', key: 'header.profile' },
 ]
 
+// Counter of the heart and the cart. It sits above the icon, not over it, and is narrow enough
+// for two "99+" badges side by side on phones. Screen readers get the number from the link label.
+function CountBadge({ count }) {
+  if (count <= 0) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute bottom-full left-1/2 -mb-0.5 min-w-4 h-4 px-0.5 flex items-center justify-center rounded-full bg-green-400 text-white text-[10px] font-bold leading-none"
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
 function Header() {
   const { t } = useTranslation()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -81,21 +95,17 @@ function Header() {
             </span>
           )}
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <Link to="/favorites" className="relative" aria-label={t('header.favorites')}>
+            <Link
+              to="/favorites"
+              className="relative"
+              aria-label={t('header.favorites', { count: favoritesCount })}
+            >
               <span>♡</span>
-              {favoritesCount > 0 && (
-                <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-green-400 text-white text-xs font-bold">
-                  {favoritesCount > 99 ? '99+' : favoritesCount}
-                </span>
-              )}
+              <CountBadge count={favoritesCount} />
             </Link>
             <Link to="/cart" className="relative" aria-label={t('header.cart', { count: totalItems })}>
               <span>🛒</span>
-              {totalItems > 0 && (
-                <span className="absolute -top-2 -right-3 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-green-400 text-white text-xs font-bold">
-                  {totalItems > 99 ? '99+' : totalItems}
-                </span>
-              )}
+              <CountBadge count={totalItems} />
             </Link>
             {isLoading ? (
               // While the session is checked the icon just stays in place, without an action
