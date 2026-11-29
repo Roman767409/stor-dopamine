@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router-dom'
+import LanguageSwitcher from '../components/LanguageSwitcher'
+import PasswordInput from '../components/PasswordInput'
 import { useAuth } from '../context/AuthContext'
 import { getApiError, getErrorKey } from '../utils/apiErrors'
 
@@ -80,7 +82,10 @@ function AuthPage() {
 
   return (
     <main className="min-h-screen bg-gray-300 px-4 py-16 flex items-center justify-center">
-      <div className="w-full max-w-[900px] bg-white rounded-3xl p-4 md:p-6 flex gap-6">
+      <div className="relative w-full max-w-[900px] bg-white rounded-3xl p-4 md:p-6 flex gap-6">
+        {/* This page has no Header, so the language is switched in the corner of the card */}
+        <LanguageSwitcher className="absolute top-4 right-4 md:top-6 md:right-6" />
+
         {/* Image placeholder, hidden on phones */}
         <div className="hidden md:block md:w-1/2 min-h-[440px] bg-gray-300 rounded-2xl" />
 
@@ -114,9 +119,8 @@ function AuthPage() {
               <label htmlFor="password" className="text-xs text-gray-700">
                 {t('auth.password')}
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 required
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
                 value={password}
@@ -147,6 +151,7 @@ function AuthPage() {
               {isLogin && (
                 <button
                   type="button"
+                  title={t('auth.googleComingSoon')}
                   className="w-full bg-gray-300 hover:bg-gray-400 rounded-full px-6 py-3 text-sm font-medium"
                 >
                   {t('auth.googleLogin')}
