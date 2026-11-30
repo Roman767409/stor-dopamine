@@ -1,4 +1,4 @@
-# DopamineStore: demo script (≈ 10 minutes)
+# DopamineStore: demo script (≈ 12 minutes)
 
 This script walks through the whole product for a presentation: the shopper
 journey first, then the admin side, then the engineering guarantees (append-only
@@ -50,7 +50,7 @@ Passwords need at least 8 characters with a letter and a digit. If
 
    `uvicorn --reload` picks up the change automatically. These are the only
    values to change, and **they must be reverted before the test step**
-   (step 14), because the tests check the real thresholds.
+   (step 15), because the tests check the real thresholds.
 
 3. **Create the admin account.** Register `admin@test.com` / `Admin12345` at
    http://localhost:5173/login, log out, then promote it:
@@ -64,9 +64,9 @@ Passwords need at least 8 characters with a letter and a digit. If
 4. Open these in advance:
    - browser tab: http://localhost:5173
    - browser tab: http://127.0.0.1:8000/docs (Swagger, as a backup)
-   - terminal with `psql` for step 13:
+   - terminal with `psql` for step 14:
      `docker exec -it stor-dopamine-db psql -U dopamine -d dopaminestore`
-   - terminal in `backend` with the venv activated for step 14
+   - terminal in `backend` with the venv activated for step 15
 
 ## Script
 
@@ -110,7 +110,37 @@ the filter change at once (`Wireless headphones` → `Słuchawki bezprzewodowe`
 reload. Search works in any language: `słuchawki` or `навушники` finds the
 same product. Switch back to **EN**.
 
-### 4. Cart (≈ 40 s)
+### 4. Product comparison (≈ 1 min)
+
+**Do:** In **Shop**, type `laptop` in the search box and press **Compare** on
+"Orvelin Air 14 laptop" and "Kryden Force 16 laptop". Point out the seller
+under each title ("Sold by HomeNest", "Sold by TechHub"), the counter at the
+scales icon in the header and the bar at the bottom (`2/4`). Press **Compare**
+in the bar.
+
+**Expect:** A side-by-side table: price, category, seller, description and the
+specifications in the same order for both laptops. **Lowest price** is at
+Orvelin (18,900 DP).
+
+**Do:** Tick **Show only differences**.
+
+**Expect:** The **Category** row disappears, because it is the same for both.
+
+**Do:** Click **PL**, then **UA**, then back to **EN**. Reload the page.
+
+**Expect:** Titles, labels and values follow the language without a reload
+(`6 cores, 3.0 GHz` → `6 rdzeni, 3,0 GHz` → `6 ядер, 3,0 ГГц`). After the
+reload the comparison is still there; only the product ids are kept in the
+browser.
+
+**Optional:** Go back to the shop and add two pairs of sunglasses. A fifth
+product is refused with "You can compare up to 4 products". Finish with
+**Clear all** on the comparison page.
+
+**Say:** "Sellers and specifications are two columns of the products table, so
+the schema still has seven tables. Sellers are simulated."
+
+### 5. Cart (≈ 40 s)
 
 **Do:** Open a product (e.g. "Smartwatch", 6 900 DP) and add it to the
 cart. Add a second product, then open **Cart** and change a quantity.
@@ -121,7 +151,7 @@ total exceeded the balance, the cart would show **Not enough DP**.
 **Optional:** Switch to **PL** on the cart page: the titles in the cart follow
 the language too, then switch back to **EN**.
 
-### 5. Checkout (≈ 1 min)
+### 6. Checkout (≈ 1 min)
 
 **Do:** Click checkout, fill in the shipping address and the test card form,
 and place the order.
@@ -136,7 +166,7 @@ the order, its lines and the audit entry are saved together or not at all.
 The `Idempotency-Key` header guarantees that a double click or a network
 retry never charges twice."
 
-### 6. Parcel tracking (≈ 1 min)
+### 7. Parcel tracking (≈ 1 min)
 
 **Do:** Click the tracking number, or open **Track parcel** and paste it.
 
@@ -150,7 +180,7 @@ since the order was created, and it is saved when it moves forward, so it
 never goes back. In production the steps are 30 seconds, 10 minutes and
 2 hours."
 
-### 7. Savings dashboard (≈ 40 s)
+### 8. Savings dashboard (≈ 40 s)
 
 **Do:** Open the **Dashboard**.
 
@@ -158,7 +188,7 @@ never goes back. In production the steps are 30 seconds, 10 minutes and
 order statistics, spending by category, a 30-day chart and the comparison of
 the last 7 days with the previous 7 days.
 
-### 8. DopaBot chat assistant (≈ 1 min)
+### 9. DopaBot chat assistant (≈ 1 min)
 
 **Do:** Open the 💬 button in the bottom-right corner. Click the quick
 buttons **What's my balance?**, **Where is my parcel?** and **Give me a tip**,
@@ -167,7 +197,7 @@ then type `I want to buy a new phone`.
 **Expect:**
 
 - The balance reply shows the real balance, e.g. `86 200 DP`.
-- The parcel reply shows the tracking number from step 5, the total, the
+- The parcel reply shows the tracking number from step 6, the total, the
   item count and the current status.
 - A tip against impulse buying (the same question always gets the same tip).
 - For the phone: three reflective questions, the 24-hour rule and a
@@ -185,7 +215,7 @@ the interface language. Switch back to **EN**.
 Polish and Ukrainian and the user's own data, with no external AI service.
 The chat history is not stored anywhere: reload the page and it is gone."
 
-### 9. Balance reset (≈ 30 s)
+### 10. Balance reset (≈ 30 s)
 
 **Do:** Open **Profile → Reset balance to 100,000 DP** and confirm.
 
@@ -193,14 +223,15 @@ The chat history is not stored anywhere: reload the page and it is gone."
 the same. Resetting again is refused because the balance is already at the
 starting amount (`NOTHING_TO_RESET`).
 
-### 10. Admin: product management (≈ 1 min)
+### 11. Admin: product management (≈ 1 min)
 
 **Do:** Log out, log in as `admin@test.com` / `Admin12345` and open
 **Admin panel** in the header menu. In **Products**, add a product (e.g.
 "Demo Speaker", 1 200 DP). In the **Translations** block fill the titles
 `Demo Speaker` (English), `Głośnik demo` (Polski) and `Демо-колонка`
 (Українська). Switch the header to **PL** and back: the table shows the
-Polish title. Then edit its price and deactivate it.
+Polish title. Then edit its price, fill in the optional **Seller** and
+deactivate it.
 
 **Expect:** The product appears in the table and then becomes inactive. In
 the Shop tab it is no longer visible. Deactivation is a soft delete, so past
@@ -210,17 +241,17 @@ the translations, whatever the UI language.
 **Optional:** Show that the demo shopper cannot open `/admin` (the API
 returns 403 `FORBIDDEN` for the client role).
 
-### 11. Admin: audit log (≈ 1 min)
+### 12. Admin: audit log (≈ 1 min)
 
 **Do:** Open **Logs**. Filter by action `PRODUCT_UPDATED`, expand
 **Details**, then filter by actor `demo@test.com`.
 
-**Expect:** `PRODUCT_CREATED`, `PRODUCT_UPDATED` (with old and new price) and
+**Expect:** `PRODUCT_CREATED`, `PRODUCT_UPDATED` (with old and new price and seller) and
 `PRODUCT_DELETED` by `admin@test.com`. For the shopper you see
 `ORDER_CREATED` and `BALANCE_RESET`. Each entry has the actor email, the
 entity, JSON details and a request id.
 
-### 12. Admin: analytics (≈ 40 s)
+### 13. Admin: analytics (≈ 40 s)
 
 **Do:** Open **Analytics**.
 
@@ -229,7 +260,7 @@ active products, orders by status, top products, top categories and the
 orders volume per day. Switching the language renames the top products and
 categories without a reload.
 
-### 13. The audit log cannot be changed, even with SQL (≈ 1 min)
+### 14. The audit log cannot be changed, even with SQL (≈ 1 min)
 
 **Do:** In the prepared `psql` terminal:
 
@@ -258,7 +289,7 @@ access to the app's tables."
 
 Exit with `\q`.
 
-### 14. Automated tests (≈ 1 min)
+### 15. Automated tests (≈ 1 min)
 
 **Do:** First **revert the demo thresholds** in
 `backend/app/services/tracking_service.py` back to
@@ -269,7 +300,7 @@ the venv activated:
 pytest -q
 ```
 
-**Expect:** `244 passed` in about two minutes.
+**Expect:** `363 passed` in two to three minutes.
 
 **Say:** "The tests run on a separate database, `dopaminestore_test`, which
 is recreated on every run; the dev data you just saw is never touched. They
@@ -285,4 +316,4 @@ exactly one success and one `INSUFFICIENT_FUNDS`."
 | The catalog is empty | Run `python seed.py` in `backend`. |
 | No **Admin panel** link after the `UPDATE` | Log out and log in again as `admin@test.com`. |
 | The parcel stays in Created | Check that the demo thresholds were saved and uvicorn reloaded. |
-| Tracking tests fail in step 14 | The demo thresholds are still in `tracking_service.py`; revert them. |
+| Tracking tests fail in step 15 | The demo thresholds are still in `tracking_service.py`; revert them. |

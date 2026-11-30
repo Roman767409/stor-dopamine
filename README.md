@@ -31,7 +31,8 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
   frontend refreshes the access token automatically on 401).
 - Catalog with search by title or seller, category filter, price range, sorting and
   pagination.
-- Product page and a client-side cart (stored in `localStorage` per user).
+- Product page with the seller and a **Specifications** table, and a client-side cart
+  (stored in `localStorage` per user). Sellers are simulated names shown as "Sold by …".
 - Multi-language UI (English default, Polish, Ukrainian): an EN / PL / UA
   switch in the header (and in the mobile menu), the choice is kept in
   `localStorage`; dates and numbers follow the selected language.
@@ -44,6 +45,14 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
   header and a `/favorites` page. The list is stored in the browser
   (`localStorage`) separately for each user; deleted or deactivated products
   are removed from it automatically.
+- Product comparison (up to 4 products): a **Compare** button on product cards and
+  the product page, a floating bar with the chosen products, a counter in the header
+  and a `/compare` page with a side-by-side table: price (with a **Lowest price**
+  label), category, seller, description and all specifications, a **Show only
+  differences** switch, add to cart and favorites. Only product ids are stored, in
+  `localStorage` per user; unavailable products are removed automatically. The
+  order and the labels of the specification rows are defined by the frontend
+  (`utils/specs.js` and the `specs.*` translations).
 - Checkout with a shipping address. The test card form is client-side only;
   no card data is sent to the backend. Orders are idempotent through the
   `Idempotency-Key` header.
@@ -61,7 +70,9 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
 **Administrators (admin role)**
 
 - Product management: create, edit and deactivate products (soft delete), with
-  search and an active/inactive filter. The product form has a
+  search and an active/inactive filter. The product form has an optional
+  **Seller** field (specifications are not editable in the form, only through the
+  API) and a
   **Translations** block with an optional title and description in English,
   Polish and Ukrainian; an empty language falls back to English, then to the
   base title.
@@ -147,7 +158,7 @@ stor_dopamine/
     ├── src/
     │   ├── api.js                      # Axios client, token refresh on 401
     │   ├── App.jsx                     # routes
-    │   ├── context/                    # AuthContext, CartContext, FavoritesContext
+    │   ├── context/                    # AuthContext, CartContext, FavoritesContext, CompareContext
     │   ├── hooks/                      # useLocalizedTitles: cart titles in the UI language
 │   ├── i18n/                       # i18next setup (default language, saved choice)
 │   ├── locales/                    # en.json, pl.json, uk.json translations
