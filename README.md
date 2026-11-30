@@ -29,7 +29,7 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
 
 - Registration and login (JWT access token plus rotating refresh token; the
   frontend refreshes the access token automatically on 401).
-- Catalog with search by title, category filter, price range, sorting and
+- Catalog with search by title or seller, category filter, price range, sorting and
   pagination.
 - Product page and a client-side cart (stored in `localStorage` per user).
 - Multi-language UI (English default, Polish, Ukrainian): an EN / PL / UA
@@ -135,8 +135,8 @@ stor_dopamine/
 │   │   ├── schemas/                    # Pydantic request/response models
 │   │   ├── services/                   # business logic and transactions
 │   │   └── repositories/               # database queries
-│   ├── alembic/                        # migrations (4 revisions)
-│   ├── tests/                          # pytest suite (311 tests)
+│   ├── alembic/                        # migrations (5 revisions)
+│   ├── tests/                          # pytest suite (363 tests)
 │   ├── seed.py                         # demo categories and products
 │   ├── docker-compose.yml              # PostgreSQL 17 container
 │   ├── requirements.txt
@@ -196,8 +196,10 @@ python seed.py
 uvicorn app.main:app --reload
 ```
 
-`seed.py` adds 4 categories and 8 products. It does nothing if categories
-already exist.
+`seed.py` adds 4 categories and 14 products (including 3 laptops and 3 pairs of
+sunglasses to compare) with sellers and specs. It can be run repeatedly: it only
+adds products that are missing (matched by base title) and fills empty
+translations, sellers and specs; values that are already set are not changed.
 
 ### 3. Frontend
 
@@ -256,7 +258,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 311 tests and runs in about two minutes.
+The suite has 363 tests and runs in about two minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -273,6 +275,7 @@ The suite has 311 tests and runs in about two minutes.
 | `test_i18n.py` | `Accept-Language` parsing (`en`, `pl`, `uk`, `ua` → `uk`, unknown → `en`), localized titles, descriptions and category names in the catalog, product, categories, order details, savings and admin analytics; base-title fallback for products without translations; search in any language; title sort by the localized title; admin `title_i18n`/`description_i18n` create, replace, audit and 422 on bad keys |
 | `test_checkout.py` | order totals and tracking number format, idempotent replay, insufficient funds, unavailable products, server-side prices, **concurrent checkout race** |
 | `test_orders_tracking.py` | own orders only, `compute_status` boundaries (29/30 s, 599/600 s, 7199/7200 s), tracking after shifting `created_at`, status never goes back |
+| `test_seller_specs.py` | `seller` and `specs` in every product response, localized spec values, admin create/update/clear with audit, 422 on bad keys and values, search by seller, `seller` filter, seed data and its idempotency |
 | `test_rbac_admin.py` | 401/403/200 on admin endpoints, product create/update/delete audit entries, deactivated product hidden from the catalog, log filters, `INVALID_DATE_RANGE`, analytics keys |
 | `test_audit_immutability.py` | direct `UPDATE`/`DELETE` on `audit_logs` fails; `ORDER_CREATED` is written once per idempotency key |
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
@@ -300,6 +303,15 @@ savings and admin analytics. Translations are stored in JSONB columns
 so there are no extra tables; the plain `title`, `description` and `name`
 columns keep the base text. Responses carry `Vary: Accept-Language`.
 
+**Seller and specs.** Every product response has `seller` (string or null) and
+`specs` (object code → text, or null). Sellers are a simulation: only a name in
+the `products.seller` column, with no sellers table. `products.specs` is a flat
+JSONB object whose keys are snake_case spec codes (the frontend translates them)
+and whose values are either a string or `{"en", "pl", "uk"}`, e.g.
+`{"ram": "16 GB", "material": {"en": "Cotton", "pl": "Bawełna", "uk": "Бавовна"}}`.
+Responses, including the admin ones, flatten each value to one string: requested
+language → English → any available translation.
+
 | Method | Path | Role | Description |
 | --- | --- | --- | --- |
 | GET | `/api/health` | Public | Liveness check, returns `{"status": "ok"}` |
@@ -309,7 +321,7 @@ columns keep the base text. Responses carry `Vary: Accept-Language`.
 | POST | `/api/auth/logout` | Public (refresh token in body) | Revokes the refresh token. 204 |
 | GET | `/api/auth/me` | User | Current user: id, email, role, `virtual_balance`, `total_saved_amount` |
 | GET | `/api/categories` | Public | Categories with active product counts |
-| GET | `/api/products` | Public | Active products: `page`, `page_size`, `category` (slug), `q`, `min_price`, `max_price`, `sort`. `q` matches the base title and every translation; `title_asc` sorts by the localized title |
+| GET | `/api/products` | Public | Active products: `page`, `page_size`, `category` (slug), `q`, `min_price`, `max_price`, `seller` (exact name), `sort`. `q` matches the base title, every translation and the seller; `title_asc` sorts by the localized title |
 | GET | `/api/products/{product_id}` | Public | One active product. 404 `PRODUCT_NOT_FOUND` |
 | POST | `/api/orders` | User | Checkout. Requires the `Idempotency-Key` header. 201 new order, 200 replay of the same key; 400 `INSUFFICIENT_FUNDS`, 409 `PRODUCT_UNAVAILABLE` |
 | GET | `/api/orders` | User | Own order history, newest first, paginated |
@@ -319,8 +331,8 @@ columns keep the base text. Responses carry `Vary: Accept-Language`.
 | POST | `/api/users/me/balance/reset` | User | Reset balance to 100 000 DP. 409 `NOTHING_TO_RESET` |
 | POST | `/api/chat` | User | DopaBot rule-based chat: `{"message", "lang"}` (message 1–500 chars after trim; optional `lang`: `en`, `pl` or `uk`, the UI language) → `{"reply", "intent", "suggestions"}`. 422 for an empty or too long message or another `lang` |
 | GET | `/api/admin/products` | Admin | All products incl. inactive; `q`, `is_active`, pagination. `title`/`description` are the base texts; `title_i18n`/`description_i18n` hold the translations (`{"en", "pl", "uk"}` or null) |
-| POST | `/api/admin/products` | Admin | Create a product (audited: `PRODUCT_CREATED`). Optional `title_i18n`/`description_i18n`: only `en`, `pl`, `uk` keys with string values (title ≤ 120 chars), empty values dropped; other keys give 422 |
-| PATCH | `/api/admin/products/{product_id}` | Admin | Partial update; only changed fields are audited (`PRODUCT_UPDATED`). `title_i18n`/`description_i18n` replace the whole object (null clears it) |
+| POST | `/api/admin/products` | Admin | Create a product (audited: `PRODUCT_CREATED`). Optional `title_i18n`/`description_i18n`: only `en`, `pl`, `uk` keys with string values (title ≤ 120 chars), empty values dropped; other keys give 422. Optional `seller` (≤ 80 chars, empty = null) and `specs` (≤ 12 keys matching `^[a-z][a-z0-9_]{0,39}$`; each value is a non-empty string ≤ 80 chars or an object of such strings with only `en`, `pl`, `uk` keys) |
+| PATCH | `/api/admin/products/{product_id}` | Admin | Partial update; only changed fields are audited (`PRODUCT_UPDATED`). `title_i18n`/`description_i18n` and `specs` replace the whole object (null clears it) |
 | DELETE | `/api/admin/products/{product_id}` | Admin | Soft delete: deactivates the product (`PRODUCT_DELETED`). 204 |
 | GET | `/api/admin/logs` | Admin | Audit log: `action`, `entity_type`, `actor`, `date_from`, `date_to`, pagination. 422 `INVALID_DATE_RANGE` |
 | GET | `/api/admin/logs/actions` | Admin | Distinct action names for the filter |
@@ -328,9 +340,10 @@ columns keep the base text. Responses carry `Vary: Accept-Language`.
 
 ## Database
 
-PostgreSQL 17. The schema is managed by Alembic (4 revisions in
+PostgreSQL 17. The schema is managed by Alembic (5 revisions in
 `backend/alembic/versions`): the initial schema, orders and order items, the
-audit log, and the translation columns (`*_i18n`, filled for the seed data).
+audit log, the translation columns (`*_i18n`, filled for the seed data), and the
+product `seller` and `specs` columns (filled by `seed.py`).
 
 ```mermaid
 erDiagram
@@ -346,7 +359,7 @@ erDiagram
 | --- | --- | --- |
 | `categories` | Product categories | `name` UNIQUE, `slug` UNIQUE; `name_i18n` JSONB translations (`en`, `pl`, `uk`), nullable |
 | `users` | Accounts with role and virtual balance | UUID PK; unique index on `lower(email)` (case-insensitive); CHECK `role IN ('client','admin')`; CHECK `virtual_balance >= 0`; CHECK `total_saved_amount >= 0`; default balance `100000.00` |
-| `products` | Catalog | FK `category_id → categories` ON DELETE RESTRICT; CHECK `price > 0`; `is_active` flag for soft delete; index `(is_active, category_id)`; `title_i18n`, `description_i18n` JSONB translations, nullable |
+| `products` | Catalog | FK `category_id → categories` ON DELETE RESTRICT; CHECK `price > 0`; `is_active` flag for soft delete; index `(is_active, category_id)`; `title_i18n`, `description_i18n` JSONB translations, nullable; `seller` VARCHAR(80) (simulated, not a separate table) and `specs` JSONB, nullable |
 | `refresh_tokens` | Refresh tokens (SHA-256 hash only) | FK `user_id → users` ON DELETE CASCADE; `token_hash` UNIQUE; `expires_at`, `revoked_at` |
 | `orders` | Orders | FK `user_id → users`; `tracking_number` UNIQUE; UNIQUE `(user_id, idempotency_key)`; CHECK `total_price > 0`; CHECK `status IN ('CREATED','PROCESSING','IN_TRANSIT','DELIVERED')`; `shipping_address` JSONB; index `(user_id, created_at DESC)` |
 | `order_items` | Order lines with the price at purchase time | FK `order_id → orders` ON DELETE CASCADE; FK `product_id → products` ON DELETE RESTRICT; CHECK `quantity BETWEEN 1 AND 99`; CHECK `price_at_purchase > 0`; UNIQUE `(order_id, product_id)` |
