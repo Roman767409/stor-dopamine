@@ -13,8 +13,10 @@ CATEGORIES = [
     ("home", {"en": "Home", "pl": "Dom", "uk": "Дім"}),
 ]
 
-# (category slug, title translations, description translations, price, image_url);
-# the Ukrainian title and description are stored as the base texts
+# (category slug, title translations, description translations, price, image_url,
+# seller, specs); the Ukrainian title and description are stored as the base texts.
+# Sellers are made up. Specs: code -> text or {"en", "pl", "uk"}; the frontend
+# translates the codes.
 PRODUCTS = [
     (
         "electronics",
@@ -22,6 +24,13 @@ PRODUCTS = [
         {"en": "Noise cancelling, 30 hours of battery life", "pl": "Redukcja szumów, 30 godzin pracy", "uk": "Шумозаглушення, 30 годин роботи"},
         Decimal("4500.00"),
         None,
+        "TechHub",
+        {
+            "battery_hours": "30",
+            "bluetooth": "5.3",
+            "noise_cancelling": {"en": "Active", "pl": "Aktywna", "uk": "Активне"},
+            "weight_g": "250",
+        },
     ),
     (
         "electronics",
@@ -29,6 +38,13 @@ PRODUCTS = [
         {"en": "RGB backlight, red switches", "pl": "Podświetlenie RGB, czerwone przełączniki", "uk": "RGB-підсвітка, червоні перемикачі"},
         Decimal("3200.00"),
         None,
+        "TechHub",
+        {
+            "switches": {"en": "Red, linear", "pl": "Czerwone, liniowe", "uk": "Червоні, лінійні"},
+            "backlight": "RGB",
+            "connection": "USB-C",
+            "key_count": "104",
+        },
     ),
     (
         "accessories",
@@ -36,6 +52,13 @@ PRODUCTS = [
         {"en": "Water-resistant, 25 litres", "pl": "Wodoodporny, 25 litrów", "uk": "Водостійкий, 25 літрів"},
         Decimal("1800.00"),
         None,
+        "StyleLab",
+        {
+            "volume_l": "25",
+            "laptop_size": "15.6\"",
+            "material": {"en": "Polyester", "pl": "Poliester", "uk": "Поліестер"},
+            "water_resistant": {"en": "Yes", "pl": "Tak", "uk": "Так"},
+        },
     ),
     (
         "electronics",
@@ -43,6 +66,14 @@ PRODUCTS = [
         {"en": "Heart rate monitor and GPS", "pl": "Pulsometr i GPS", "uk": "Пульсометр і GPS"},
         Decimal("6900.00"),
         None,
+        "SportZone",
+        {
+            "screen": "1.4\"",
+            "battery_days": "7",
+            "gps": {"en": "Yes", "pl": "Tak", "uk": "Так"},
+            "heart_rate": {"en": "Yes", "pl": "Tak", "uk": "Так"},
+            "water_resistance": "5 ATM",
+        },
     ),
     (
         "clothing",
@@ -50,6 +81,13 @@ PRODUCTS = [
         {"en": "Light cushioning", "pl": "Lekka amortyzacja", "uk": "Легка амортизація"},
         Decimal("3900.00"),
         None,
+        "SportZone",
+        {
+            "upper_material": {"en": "Mesh", "pl": "Siateczka", "uk": "Сітка"},
+            "cushioning": {"en": "Light", "pl": "Lekka", "uk": "Легка"},
+            "drop_mm": "8",
+            "weight_g": "260",
+        },
     ),
     (
         "home",
@@ -57,6 +95,13 @@ PRODUCTS = [
         {"en": "Adjustable brightness", "pl": "Regulowana jasność", "uk": "Регульована яскравість"},
         Decimal("900.00"),
         None,
+        "HomeNest",
+        {
+            "power_w": "9",
+            "brightness_lm": "600",
+            "color_temp_k": "3000-5000",
+            "material": {"en": "Aluminium", "pl": "Aluminium", "uk": "Алюміній"},
+        },
     ),
     (
         "home",
@@ -64,6 +109,12 @@ PRODUCTS = [
         {"en": "Keeps drinks hot for 8 hours", "pl": "Utrzymuje ciepło przez 8 godzin", "uk": "Тримає тепло 8 годин"},
         Decimal("450.00"),
         None,
+        "HomeNest",
+        {
+            "volume_ml": "450",
+            "heat_hours": "8",
+            "material": {"en": "Stainless steel", "pl": "Stal nierdzewna", "uk": "Нержавна сталь"},
+        },
     ),
     (
         "clothing",
@@ -71,75 +122,183 @@ PRODUCTS = [
         {"en": "100% cotton", "pl": "100% bawełna", "uk": "100% бавовна"},
         Decimal("2100.00"),
         None,
+        "StyleLab",
+        {
+            "material": {"en": "Cotton", "pl": "Bawełna", "uk": "Бавовна"},
+            "fit": {"en": "Oversized", "pl": "Oversize", "uk": "Оверсайз"},
+            "fabric_weight_gsm": "320",
+        },
+    ),
+    # Laptops: the same spec codes on purpose, so they can be compared side by side
+    (
+        "electronics",
+        {"en": "Orvelin Air 14 laptop", "pl": "Laptop Orvelin Air 14", "uk": "Ноутбук Orvelin Air 14"},
+        {"en": "Light everyday laptop for study and work", "pl": "Lekki laptop na co dzień, do nauki i pracy", "uk": "Легкий ноутбук на щодень для навчання та роботи"},
+        Decimal("18900.00"),
+        None,
+        "HomeNest",
+        {
+            "screen": "14\"",
+            "cpu": {"en": "6 cores, 3.0 GHz", "pl": "6 rdzeni, 3,0 GHz", "uk": "6 ядер, 3,0 ГГц"},
+            "ram": "8 GB",
+            "storage": "256 GB SSD",
+            "battery_hours": "12",
+            "weight_kg": "1.3",
+        },
+    ),
+    (
+        "electronics",
+        {"en": "Zelora Book 15 laptop", "pl": "Laptop Zelora Book 15", "uk": "Ноутбук Zelora Book 15"},
+        {"en": "Slim metal body and a sharp 15-inch screen", "pl": "Smukła metalowa obudowa i ostry ekran 15 cali", "uk": "Тонкий металевий корпус і чіткий 15-дюймовий екран"},
+        Decimal("28500.00"),
+        None,
+        "StyleLab",
+        {
+            "screen": "15.6\"",
+            "cpu": {"en": "8 cores, 3.4 GHz", "pl": "8 rdzeni, 3,4 GHz", "uk": "8 ядер, 3,4 ГГц"},
+            "ram": "16 GB",
+            "storage": "512 GB SSD",
+            "battery_hours": "10",
+            "weight_kg": "1.6",
+        },
+    ),
+    (
+        "electronics",
+        {"en": "Kryden Force 16 laptop", "pl": "Laptop Kryden Force 16", "uk": "Ноутбук Kryden Force 16"},
+        {"en": "Powerful laptop for games and video editing", "pl": "Wydajny laptop do gier i montażu wideo", "uk": "Потужний ноутбук для ігор і монтажу відео"},
+        Decimal("44900.00"),
+        None,
+        "TechHub",
+        {
+            "screen": "16\"",
+            "cpu": {"en": "12 cores, 4.2 GHz", "pl": "12 rdzeni, 4,2 GHz", "uk": "12 ядер, 4,2 ГГц"},
+            "ram": "32 GB",
+            "storage": "1 TB SSD",
+            "battery_hours": "6",
+            "weight_kg": "2.4",
+        },
+    ),
+    # Sunglasses: also one common set of spec codes
+    (
+        "accessories",
+        {"en": "Solvira Classic sunglasses", "pl": "Okulary przeciwsłoneczne Solvira Classic", "uk": "Сонцезахисні окуляри Solvira Classic"},
+        {"en": "Timeless shape for every day", "pl": "Ponadczasowy kształt na co dzień", "uk": "Класична форма на щодень"},
+        Decimal("890.00"),
+        None,
+        "StyleLab",
+        {
+            "lens": {"en": "Tinted, brown", "pl": "Przyciemniane, brązowe", "uk": "Тоновані, коричневі"},
+            "uv_protection": "UV380",
+            "frame_material": {"en": "Plastic", "pl": "Tworzywo sztuczne", "uk": "Пластик"},
+            "weight_g": "32",
+        },
+    ),
+    (
+        "accessories",
+        {"en": "Veltano Sport sunglasses", "pl": "Okulary przeciwsłoneczne Veltano Sport", "uk": "Сонцезахисні окуляри Veltano Sport"},
+        {"en": "Secure fit for running and cycling", "pl": "Pewne dopasowanie do biegania i jazdy na rowerze", "uk": "Надійна посадка для бігу та велосипеда"},
+        Decimal("1950.00"),
+        None,
+        "SportZone",
+        {
+            "lens": {"en": "Polarized, grey", "pl": "Polaryzacyjne, szare", "uk": "Поляризовані, сірі"},
+            "uv_protection": "UV400",
+            "frame_material": {"en": "Flexible nylon", "pl": "Elastyczny nylon", "uk": "Гнучкий нейлон"},
+            "weight_g": "24",
+        },
+    ),
+    (
+        "accessories",
+        {"en": "Ombrelis Pilot sunglasses", "pl": "Okulary przeciwsłoneczne Ombrelis Pilot", "uk": "Сонцезахисні окуляри Ombrelis Pilot"},
+        {"en": "Light metal frame and mirrored lenses", "pl": "Lekka metalowa oprawka i lustrzane soczewki", "uk": "Легка металева оправа та дзеркальні лінзи"},
+        Decimal("3400.00"),
+        None,
+        "StyleLab",
+        {
+            "lens": {"en": "Polarized, mirrored", "pl": "Polaryzacyjne, lustrzane", "uk": "Поляризовані, дзеркальні"},
+            "uv_protection": "UV400",
+            "frame_material": {"en": "Titanium", "pl": "Tytan", "uk": "Титан"},
+            "weight_g": "19",
+        },
     ),
 ]
 
 BASE_LANG = "uk"
 
 
-# Fills empty translation columns of already seeded rows (matched by slug / base title)
-def _fill_missing_translations(session) -> int:
-    updated = 0
+# Adds missing categories (matched by slug) and fills their empty translations
+def _seed_categories(session) -> tuple[dict[str, Category], int, int]:
     categories = {c.slug: c for c in session.scalars(select(Category))}
+    added = updated = 0
     for slug, names in CATEGORIES:
         category = categories.get(slug)
-        if category is not None and not category.name_i18n:
+        if category is None:
+            categories[slug] = Category(
+                name=names[BASE_LANG], slug=slug, name_i18n=names
+            )
+            session.add(categories[slug])
+            added += 1
+        elif not category.name_i18n:
             category.name_i18n = names
             updated += 1
+    session.flush()  # отримуємо id категорій
+    return categories, added, updated
 
-    products = {
-        p.title: p
-        for p in session.scalars(
-            select(Product).where(
-                Product.title.in_([titles[BASE_LANG] for _, titles, *_ in PRODUCTS])
-            )
-        )
-    }
-    for _, titles, descriptions, _, _ in PRODUCTS:
-        product = products.get(titles[BASE_LANG])
+
+# Adds missing products and fills empty columns of the existing ones (matched by the
+# base title). Values that are already set, e.g. edited by an admin, are never changed.
+def _seed_products(session, categories: dict[str, Category]) -> tuple[int, int]:
+    existing: dict[str, Product] = {}
+    for product in session.scalars(
+        select(Product)
+        .where(Product.title.in_([titles[BASE_LANG] for _, titles, *_ in PRODUCTS]))
+        .order_by(Product.created_at, Product.id)
+    ):
+        # With duplicate titles the oldest row is the seeded one
+        existing.setdefault(product.title, product)
+
+    added = updated = 0
+    for slug, titles, descriptions, price, image_url, seller, specs in PRODUCTS:
+        product = existing.get(titles[BASE_LANG])
         if product is None:
+            session.add(
+                Product(
+                    category_id=categories[slug].id,
+                    title=titles[BASE_LANG],
+                    description=descriptions[BASE_LANG],
+                    title_i18n=titles,
+                    description_i18n=descriptions,
+                    price=price,
+                    image_url=image_url,
+                    seller=seller,
+                    specs=specs,
+                )
+            )
+            added += 1
             continue
-        if not product.title_i18n:
-            product.title_i18n = titles
-            updated += 1
-        if not product.description_i18n:
-            product.description_i18n = descriptions
-            updated += 1
-    return updated
+        for field, value in (
+            ("title_i18n", titles),
+            ("description_i18n", descriptions),
+            ("seller", seller),
+            ("specs", specs),
+        ):
+            if not getattr(product, field):
+                setattr(product, field, value)
+                updated += 1
+    return added, updated
 
 
+# Safe to run repeatedly: only adds what is missing
 def main() -> None:
     session = SessionLocal()
     try:
-        if session.scalar(select(Category.id).limit(1)) is not None:
-            # Already seeded: only add translations that are still missing
-            updated = _fill_missing_translations(session)
-            session.commit()
-            print(f"База вже наповнена; оновлено полів перекладу: {updated}")
-            return
-
-        categories = {
-            slug: Category(name=names[BASE_LANG], slug=slug, name_i18n=names)
-            for slug, names in CATEGORIES
-        }
-        session.add_all(categories.values())
-        session.flush()  # отримуємо id категорій
-
-        products = [
-            Product(
-                category_id=categories[category_slug].id,
-                title=titles[BASE_LANG],
-                description=descriptions[BASE_LANG],
-                title_i18n=titles,
-                description_i18n=descriptions,
-                price=price,
-                image_url=image_url,
-            )
-            for category_slug, titles, descriptions, price, image_url in PRODUCTS
-        ]
-        session.add_all(products)
+        categories, categories_added, categories_updated = _seed_categories(session)
+        products_added, products_updated = _seed_products(session, categories)
         session.commit()
-        print(f"Додано {len(categories)} категорій і {len(products)} товарів")
+        print(
+            f"Додано {categories_added} категорій і {products_added} товарів; "
+            f"заповнено порожніх полів: {categories_updated + products_updated}"
+        )
     finally:
         session.close()
 
