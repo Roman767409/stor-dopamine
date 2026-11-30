@@ -14,6 +14,8 @@ const FIELD_KEYS = {
   category_id: 'admin.logs.summary.fields.category_id',
   image_url: 'admin.logs.summary.fields.image_url',
   is_active: 'admin.logs.summary.fields.is_active',
+  seller: 'admin.logs.summary.fields.seller',
+  specs: 'admin.logs.summary.fields.specs',
 }
 
 function isObject(value) {

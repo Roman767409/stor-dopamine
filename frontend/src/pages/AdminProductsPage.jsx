@@ -45,16 +45,19 @@ function actionErrorKey(error, fallbackKey) {
   return key
 }
 
-// New product body: translations are sent only when at least one language is filled
+// New product body: translations and the seller are sent only when they are filled
 function createBody(values) {
   const body = { ...values }
   if (!body.title_i18n) delete body.title_i18n
   if (!body.description_i18n) delete body.description_i18n
+  if (!body.seller) delete body.seller
   return body
 }
 
 // Only the fields that differ from the loaded product (PATCH is a partial update).
 // Translations are sent as a whole object (the backend replaces it); null clears them.
+// specs must never be added here: the list has them in one language only, and the backend
+// replaces the whole object, so the other translations would be lost.
 function changedFields(product, values) {
   const changes = {}
   if (values.title !== product.title) changes.title = values.title
@@ -68,6 +71,7 @@ function changedFields(product, values) {
   if (Number(values.price) !== Number(product.price)) changes.price = values.price
   if (values.category_id !== product.category?.id) changes.category_id = values.category_id
   if (values.image_url !== (product.image_url ?? null)) changes.image_url = values.image_url
+  if (values.seller !== (product.seller ?? null)) changes.seller = values.seller
   if (values.is_active !== product.is_active) changes.is_active = values.is_active
   return changes
 }
@@ -356,6 +360,11 @@ function AdminProductsPage() {
                     >
                       {localizedTitle(product, language)}
                     </span>
+                    {product.seller && (
+                      <span className="block text-xs text-gray-600 break-words">
+                        {t('product.soldBy', { seller: product.seller })}
+                      </span>
+                    )}
                     {/* On narrow screens category and status move under the title */}
                     <span className="block sm:hidden text-xs text-gray-600">
                       {product.category?.name}

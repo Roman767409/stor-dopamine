@@ -9,6 +9,7 @@ import { btnPrimary, btnSecondary, errorClass, focusRing } from '../utils/styles
 // Backend limits (app/schemas/admin_products.py)
 const TITLE_MAX_LENGTH = 120
 const IMAGE_URL_MAX_LENGTH = 500
+const SELLER_MAX_LENGTH = 80
 // Positive number with at most 10 integer digits and 2 decimals (Numeric(12, 2))
 const PRICE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/
 
@@ -31,6 +32,8 @@ function translationValues(translations) {
 // serverError is already translated by the parent.
 // The form edits the BASE title and description (as the admin API returns them)
 // plus the optional translations title_i18n / description_i18n.
+// The product specs are NOT part of the form and must never be sent from it: the API returns
+// them in one language, and PATCH replaces the whole object, which would erase the translations.
 function ProductFormModal({ product, categories, isSaving, serverError, onSave, onCancel }) {
   const { t } = useTranslation()
   const [values, setValues] = useState(() => ({
@@ -39,6 +42,7 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
     category_id: String(product?.category?.id ?? categories[0]?.id ?? ''),
     price: product ? String(product.price) : '',
     image_url: product?.image_url ?? '',
+    seller: product?.seller ?? '',
     is_active: product?.is_active ?? true,
     title_i18n: translationValues(product?.title_i18n),
     description_i18n: translationValues(product?.description_i18n),
@@ -81,6 +85,9 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
     } else if (imageUrl.length > IMAGE_URL_MAX_LENGTH) {
       nextErrors.image_url = ['admin.products.form.maxLength', { count: IMAGE_URL_MAX_LENGTH }]
     }
+    if (values.seller.trim().length > SELLER_MAX_LENGTH) {
+      nextErrors.seller = ['admin.products.form.maxLength', { count: SELLER_MAX_LENGTH }]
+    }
     return nextErrors
   }
 
@@ -97,6 +104,7 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
       category_id: Number(values.category_id),
       price: values.price.trim(),
       image_url: values.image_url.trim() || null,
+      seller: values.seller.trim() || null,
       is_active: values.is_active,
       // Only the filled languages; null when there are none
       title_i18n: cleanTranslations(values.title_i18n),
@@ -162,6 +170,13 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
           value={values.image_url}
           error={errorText('image_url')}
           onChange={(event) => update('image_url', event.target.value)}
+        />
+        <FormField
+          id="product-seller"
+          label={t('admin.products.form.seller')}
+          value={values.seller}
+          error={errorText('seller')}
+          onChange={(event) => update('seller', event.target.value)}
         />
         <label className="flex items-center gap-2 text-sm">
           <input
