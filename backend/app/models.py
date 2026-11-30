@@ -25,6 +25,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+# Length of products.seller, also enforced by the API
+SELLER_MAX_LENGTH = 80
+
 
 # Категорія товарів (наприклад, «Електроніка»), slug використовується в URL
 class Category(Base):
@@ -93,6 +96,15 @@ class Product(Base):
     # Translations {"en", "pl", "uk"}; title and description are the fallback texts
     title_i18n: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     description_i18n: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Simulated marketplace seller: just a name, not a separate table
+    seller: Mapped[str | None] = mapped_column(
+        String(SELLER_MAX_LENGTH), nullable=True
+    )
+    # Flat object: snake_case spec code -> text or {"en", "pl", "uk"}.
+    # none_as_null: clearing the specs stores SQL NULL, not a JSON null.
+    specs: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     is_active: Mapped[bool] = mapped_column(
