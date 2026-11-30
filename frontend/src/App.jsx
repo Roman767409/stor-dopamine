@@ -2,11 +2,13 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { FavoritesProvider } from './context/FavoritesContext'
+import { CompareProvider } from './context/CompareContext'
 import Header from './components/Header'
 import HomePage from './pages/HomePage'
 import ShopPage from './pages/ShopPage'
 import CartPage from './pages/CartPage'
 import FavoritesPage from './pages/FavoritesPage'
+import ComparePage from './pages/ComparePage'
 import AuthPage from './pages/AuthPage'
 import ProductPage from './pages/ProductPage'
 import CheckoutPage from './pages/CheckoutPage'
@@ -26,6 +28,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 import AdminLayout from './components/AdminLayout'
 import ChatWidget from './components/ChatWidget'
+import CompareBar from './components/CompareBar'
 
 // Живе всередині BrowserRouter, тому може читати поточну адресу
 function AppLayout() {
@@ -47,6 +50,14 @@ function AppLayout() {
           element={
             <ProtectedRoute>
               <FavoritesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/compare"
+          element={
+            <ProtectedRoute>
+              <ComparePage />
             </ProtectedRoute>
           }
         />
@@ -108,6 +119,7 @@ function AppLayout() {
         <Route path="/screens" element={<ScreensIndexPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {showHeader && <CompareBar />}
       {showHeader && <ChatWidget />}
     </>
   )
@@ -118,9 +130,11 @@ function App() {
     <AuthProvider>
       <CartProvider>
         <FavoritesProvider>
-          <BrowserRouter>
-            <AppLayout />
-          </BrowserRouter>
+          <CompareProvider>
+            <BrowserRouter>
+              <AppLayout />
+            </BrowserRouter>
+          </CompareProvider>
         </FavoritesProvider>
       </CartProvider>
     </AuthProvider>

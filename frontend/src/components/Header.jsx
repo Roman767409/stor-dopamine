@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { useCompare } from '../context/CompareContext'
 import { useFavorites } from '../context/FavoritesContext'
+import CompareIcon from './CompareIcon'
 import LanguageSwitcher from './LanguageSwitcher'
 import { formatDp } from '../utils/format'
 
@@ -22,7 +24,7 @@ const profileLinks = [
   { href: '/profile', key: 'header.profile' },
 ]
 
-// Counter of the heart and the cart. It sits above the icon, not over it, and is narrow enough
+// Counter of the heart, the comparison and the cart. It sits above the icon, not over it, and is narrow enough
 // for two "99+" badges side by side on phones. Screen readers get the number from the link label.
 function CountBadge({ count }) {
   if (count <= 0) return null
@@ -43,6 +45,7 @@ function Header() {
   const profileRef = useRef(null)
   const { totalItems } = useCart()
   const { count: favoritesCount } = useFavorites()
+  const { count: compareCount } = useCompare()
   const { user, isLoading, logout } = useAuth()
 
   // Close the profile menu on a click outside it or on Escape
@@ -73,8 +76,9 @@ function Header() {
 
   return (
     <header className="relative border-b border-gray-200">
-      <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-4">
-        <div className="shrink-0 bg-green-400 text-white font-bold rounded-lg px-4 md:px-6 py-2">
+      {/* Below 360 px everything is a bit tighter, so the icons fit in one row */}
+      <div className="flex items-center justify-between gap-3 max-[359px]:gap-2 px-4 max-[359px]:px-3 md:px-6 py-4">
+        <div className="shrink-0 bg-green-400 text-white font-bold rounded-lg px-4 max-[359px]:px-2 md:px-6 py-2">
           Logo
         </div>
 
@@ -90,7 +94,7 @@ function Header() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-4 text-lg">
           <LanguageSwitcher className="hidden md:flex" />
           {!isLoading && user && (
-            <span className="text-sm font-medium whitespace-nowrap">
+            <span className="text-sm max-[359px]:text-xs font-medium whitespace-nowrap">
               {formatDp(user.virtual_balance)}
             </span>
           )}
@@ -102,6 +106,17 @@ function Header() {
             >
               <span>♡</span>
               <CountBadge count={favoritesCount} />
+            </Link>
+            <Link
+              to="/compare"
+              className="relative"
+              aria-label={t('header.compare', { count: compareCount })}
+            >
+              {/* h-7 is the line height of the emoji icons, so the badges line up */}
+              <span className="flex h-7 items-center">
+                <CompareIcon />
+              </span>
+              <CountBadge count={compareCount} />
             </Link>
             <Link to="/cart" className="relative" aria-label={t('header.cart', { count: totalItems })}>
               <span>🛒</span>
