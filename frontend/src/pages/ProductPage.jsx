@@ -5,6 +5,7 @@ import api from '../api'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import CompareButton from '../components/CompareButton'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import FavoriteButton from '../components/FavoriteButton'
@@ -12,6 +13,7 @@ import PageContainer from '../components/PageContainer'
 import { getErrorKey } from '../utils/apiErrors'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { formatDp } from '../utils/format'
+import { collectSpecCodes, specLabel, specValue } from '../utils/specs'
 import { btnPrimary, focusRing } from '../utils/styles'
 
 const MIN_QUANTITY = 1
@@ -129,6 +131,7 @@ function ProductPage() {
 
   const product = result.product
   const count = clampQuantity(quantity)
+  const specCodes = collectSpecCodes([product])
 
   function handleQuantityChange(event) {
     setQuantity(event.target.value.replace(/\D/g, '').slice(0, 2))
@@ -167,6 +170,11 @@ function ProductPage() {
             <h1 className="text-3xl font-bold break-words min-w-0">{product.title}</h1>
             <FavoriteButton productId={product.id} variant="plain" className="mt-0.5" />
           </div>
+          {product.seller && (
+            <p className="-mt-2 text-sm text-gray-600 break-words">
+              {t('product.soldBy', { seller: product.seller })}
+            </p>
+          )}
           <p className="text-2xl font-bold">{formatDp(product.price)}</p>
           <p className="text-gray-600">{product.description}</p>
 
@@ -205,19 +213,40 @@ function ProductPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={isAuthLoading}
-            className={`mt-2 w-full sm:w-auto sm:self-start ${btnPrimary}`}
-          >
-            {t('common.addToCart')}
-          </button>
+          <div className="mt-2 flex flex-col sm:flex-row sm:flex-wrap sm:items-start gap-2">
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={isAuthLoading}
+              className={`w-full sm:w-auto ${btnPrimary}`}
+            >
+              {t('common.addToCart')}
+            </button>
+            <CompareButton productId={product.id} variant="page" />
+          </div>
           <p role="status" className="text-sm font-medium text-green-700 min-h-5">
             {isAdded ? t('product.addedToCart') : ''}
           </p>
         </div>
       </div>
+
+      {specCodes.length > 0 && (
+        <section className="mt-10 max-w-2xl">
+          <h2 className="text-xl font-bold mb-4">{t('product.specifications')}</h2>
+          <table className="w-full table-fixed text-sm text-left">
+            <tbody>
+              {specCodes.map((code) => (
+                <tr key={code} className="border-b border-gray-200 align-top">
+                  <th scope="row" className="py-3 pr-4 font-medium text-gray-600 break-words">
+                    {specLabel(code, t)}
+                  </th>
+                  <td className="py-3 break-words">{specValue(product, code)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </PageContainer>
   )
 }

@@ -1,9 +1,10 @@
-// Catalog card: image placeholder, title, category, price, "Add to cart" and a favorites heart
+// Catalog card: image placeholder, title, category, price, "Add to cart", "Compare" and a favorites heart
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import CompareButton from './CompareButton'
 import FavoriteButton from './FavoriteButton'
 import { formatDp } from '../utils/format'
 import { focusRing } from '../utils/styles'
@@ -40,6 +41,11 @@ function ProductCard({ product }) {
       >
         <div className="bg-gray-200 rounded-xl aspect-square w-full" />
         <h2 className="font-semibold group-hover:underline">{product.title}</h2>
+        {product.seller && (
+          <p className="-mt-1 text-xs text-gray-600 break-words">
+            {t('product.soldBy', { seller: product.seller })}
+          </p>
+        )}
         <p className="text-sm text-gray-600">{product.category}</p>
         <p className="font-bold">{formatDp(product.price)}</p>
       </Link>
@@ -53,6 +59,7 @@ function ProductCard({ product }) {
       >
         {isAdded ? t('common.added') : t('common.addToCart')}
       </button>
+      <CompareButton productId={product.id} />
     </div>
   )
 }
