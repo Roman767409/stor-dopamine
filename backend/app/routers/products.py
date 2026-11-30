@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.lang import get_lang
 from app.database import get_db
+from app.models import SELLER_MAX_LENGTH
 from app.services import product_service
 
 router = APIRouter(prefix="/api/products", tags=["products"])
@@ -19,6 +20,9 @@ def list_products(
     q: str | None = Query(None, max_length=100),
     min_price: float | None = Query(None, ge=0),
     max_price: float | None = Query(None, ge=0),
+    seller: str | None = Query(
+        None, max_length=SELLER_MAX_LENGTH, description="Exact seller name"
+    ),
     sort: Literal["price_asc", "price_desc", "title_asc", "newest"] = Query(
         "title_asc"
     ),
@@ -26,7 +30,7 @@ def list_products(
     lang: str = Depends(get_lang),
 ):
     return product_service.list_catalog(
-        db, page, page_size, category, q, min_price, max_price, sort, lang
+        db, page, page_size, category, q, min_price, max_price, sort, lang, seller
     )
 
 

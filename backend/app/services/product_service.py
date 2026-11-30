@@ -3,7 +3,7 @@ import uuid
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.lang import DEFAULT_LANG, localized
+from app.core.lang import DEFAULT_LANG, localized, localized_specs
 from app.models import Product
 from app.repositories import product_repository
 
@@ -22,6 +22,8 @@ def product_to_dict(product: Product, lang: str = DEFAULT_LANG) -> dict:
         "category_slug": product.category.slug,
         "price": float(product.price),
         "image_url": product.image_url,
+        "seller": product.seller,
+        "specs": localized_specs(product.specs, lang),
     }
 
 
@@ -36,6 +38,7 @@ def list_catalog(
     max_price: float | None,
     sort: str,
     lang: str = DEFAULT_LANG,
+    seller: str | None = None,
 ) -> dict:
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(
@@ -55,6 +58,7 @@ def list_catalog(
         max_price=max_price,
         sort=sort,
         lang=lang,
+        seller=seller,
     )
     return {
         "items": [product_to_dict(p, lang) for p in products],

@@ -51,6 +51,29 @@ def localized(i18n_value: Any, base_value: str, lang: str) -> str:
     return base_value
 
 
+# Flattens product specs to {code: text} in the response language.
+# Plain texts are kept; {"en", "pl", "uk"} values go lang -> en -> any translation.
+# A value without any usable text is skipped; no specs at all gives None.
+def localized_specs(specs: Any, lang: str) -> dict[str, str] | None:
+    if not isinstance(specs, dict):
+        return None
+    result: dict[str, str] = {}
+    for code, value in specs.items():
+        if isinstance(value, dict):
+            any_text = next(
+                (
+                    value[key]
+                    for key in SUPPORTED_LANGS
+                    if isinstance(value.get(key), str) and value[key]
+                ),
+                "",
+            )
+            value = localized(value, any_text, lang)
+        if isinstance(value, str) and value:
+            result[code] = value
+    return result or None
+
+
 # SQL counterpart of localized() for ORDER BY: the same lang -> en -> base chain.
 # lang must come from get_lang (a SUPPORTED_LANGS value); it is sent as a bind parameter.
 def localized_sql(i18n_column, base_column, lang: str) -> ColumnElement:

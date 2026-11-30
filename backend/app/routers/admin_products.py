@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 require_admin = require_role("admin")
 
 
-# All products (incl. inactive) with optional title search and status filter
+# All products (incl. inactive) with optional title/seller search and status filter
 @router.get("/products", response_model=AdminProductListResponse)
 def list_products(
     page: int = Query(1, ge=1),

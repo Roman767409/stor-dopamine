@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.lang import DEFAULT_LANG, SUPPORTED_LANGS, localized
+from app.core.lang import DEFAULT_LANG, SUPPORTED_LANGS, localized, localized_specs
 from app.models import Product, User
 from app.repositories import category_repository, product_repository
 from app.schemas.admin_products import AdminProductCreate, AdminProductUpdate
@@ -23,6 +23,8 @@ EDITABLE_FIELDS = (
     "category_id",
     "image_url",
     "is_active",
+    "seller",
+    "specs",
 )
 
 
@@ -56,7 +58,7 @@ def _i18n_out(value: dict | None) -> dict | None:
 
 
 # Admin view: base title/description (what the edit form changes) plus translations;
-# the category name is shown in the request language
+# the category name and the specs are shown in the request language
 def product_to_admin_dict(product: Product, lang: str = DEFAULT_LANG) -> dict:
     return {
         "id": str(product.id),
@@ -66,6 +68,8 @@ def product_to_admin_dict(product: Product, lang: str = DEFAULT_LANG) -> dict:
         "description_i18n": _i18n_out(product.description_i18n),
         "price": float(product.price),
         "image_url": product.image_url,
+        "seller": product.seller,
+        "specs": localized_specs(product.specs, lang),
         "is_active": product.is_active,
         "category": {
             "id": product.category.id,
@@ -127,6 +131,8 @@ def create_product(
             price=data.price,
             category_id=data.category_id,
             image_url=data.image_url,
+            seller=data.seller,
+            specs=data.specs,
             is_active=data.is_active,
         ),
     )

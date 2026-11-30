@@ -119,9 +119,10 @@ def test_product_details_are_localized(client, db_session, lang, title, descript
     assert body["title"] == title
     assert body["description"] == description
     assert body["category"] == category
-    # Same response shape as before
+    # The response has no fields other than these
     assert set(body) == {
-        "id", "title", "description", "category", "category_slug", "price", "image_url"
+        "id", "title", "description", "category", "category_slug", "price", "image_url",
+        "seller", "specs",
     }
 
 

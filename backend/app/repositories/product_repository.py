@@ -41,9 +41,9 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-# Case-insensitive substring match on the base title and on every translation,
-# so "headphones", "słuchawki" and "навушники" find the same product
-def _title_matches(q: str):
+# Case-insensitive substring match on the base title, on every translation and on
+# the seller, so "headphones", "słuchawki" and "навушники" find the same product
+def _text_matches(q: str):
     pattern = f"%{_escape_like(q)}%"
     return or_(
         Product.title.ilike(pattern, escape="\\"),
@@ -51,6 +51,7 @@ def _title_matches(q: str):
             Product.title_i18n[lang].astext.ilike(pattern, escape="\\")
             for lang in SUPPORTED_LANGS
         ),
+        Product.seller.ilike(pattern, escape="\\"),
     )
 
 
@@ -66,12 +67,15 @@ def search_active(
     max_price: float | None = None,
     sort: str = "title_asc",
     lang: str = DEFAULT_LANG,
+    seller: str | None = None,
 ) -> tuple[list[Product], int]:
     filters = [Product.is_active.is_(True)]
     if category_slug is not None:
         filters.append(Category.slug == category_slug)
     if q is not None:
-        filters.append(_title_matches(q))
+        filters.append(_text_matches(q))
+    if seller is not None:
+        filters.append(Product.seller == seller)
     if min_price is not None:
         filters.append(Product.price >= min_price)
     if max_price is not None:
@@ -121,7 +125,7 @@ def search_all(
 ) -> tuple[list[Product], int]:
     filters = []
     if q:
-        filters.append(_title_matches(q))
+        filters.append(_text_matches(q))
     if is_active is not None:
         filters.append(Product.is_active.is_(is_active))
 
