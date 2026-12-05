@@ -1,4 +1,5 @@
-// Catalog card: image placeholder, title, category, price, "Add to cart", "Compare" and a favorites heart
+// Catalog card: image placeholder, title, category, price, "Add to cart", "Compare" and a favorites heart.
+// `note` is an optional small gray line under the price (e.g. why a product is recommended).
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -9,7 +10,7 @@ import FavoriteButton from './FavoriteButton'
 import { formatDp } from '../utils/format'
 import { focusRing } from '../utils/styles'
 
-function ProductCard({ product }) {
+function ProductCard({ product, note }) {
   const { t } = useTranslation()
   const { addToCart } = useCart()
   const { user, isLoading } = useAuth()
@@ -48,6 +49,7 @@ function ProductCard({ product }) {
         )}
         <p className="text-sm text-gray-600">{product.category}</p>
         <p className="font-bold">{formatDp(product.price)}</p>
+        {note && <p className="-mt-1 text-xs text-gray-600">{note}</p>}
       </Link>
       {/* Sits over the top-right corner of the image; outside the Link so it is not nested in it */}
       <FavoriteButton productId={product.id} className="absolute top-2 right-2" />

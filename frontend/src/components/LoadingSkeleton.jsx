@@ -1,7 +1,10 @@
-// Gray pulsing placeholders shown while data is loading: "cards" grid or "list" rows
+// Gray pulsing placeholders shown while data is loading: "cards" grid or "list" rows.
+// `gridClassName` lets a section match the skeleton to its own card grid.
 import { useTranslation } from 'react-i18next'
 
-function LoadingSkeleton({ variant = 'cards', count }) {
+const DEFAULT_GRID = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'
+
+function LoadingSkeleton({ variant = 'cards', count, gridClassName = DEFAULT_GRID }) {
   const { t } = useTranslation()
   const total = count ?? (variant === 'cards' ? 8 : 4)
   const blocks = Array.from({ length: total }, (_, index) => index)
@@ -11,7 +14,7 @@ function LoadingSkeleton({ variant = 'cards', count }) {
       <span className="sr-only">{t('common.loading')}</span>
       {variant === 'cards' ? (
         <div
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse"
+          className={`grid ${gridClassName} animate-pulse`}
           aria-hidden="true"
         >
           {blocks.map((index) => (
