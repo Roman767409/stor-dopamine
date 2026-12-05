@@ -243,7 +243,42 @@ npm run dev
 | Health check | http://127.0.0.1:8000/api/health |
 
 The frontend calls `http://127.0.0.1:8000` by default. Set `VITE_API_URL` to
-use a different backend address.
+use a different backend address, or set it to an empty value to send `/api`
+requests through the Vite dev server (see the next section).
+
+### Sharing the site through a VS Code tunnel
+
+To show the running site to someone else (e.g. a designer) through VS Code
+port forwarding, share **only port 5173**. The backend port 8000 stays
+private: the Vite dev server passes every `/api/...` request to
+`http://127.0.0.1:8000` on your machine (`server.proxy` in
+`frontend/vite.config.js`), and it accepts the `*.devtunnels.ms` host names
+(`server.allowedHosts`).
+
+1. Start the database and the backend as usual.
+2. In `frontend`, copy the example file to `.env.local` (git-ignored):
+
+   ```bat
+   copy .env.local.example .env.local
+   ```
+
+   It contains one line, `VITE_API_URL=` (empty), so the app calls `/api/...`
+   on the site's own address instead of `127.0.0.1:8000`.
+3. Restart the dev server (Vite reads env files only at startup): press
+   `Ctrl+C` in its terminal, then `npm run dev`.
+4. In VS Code open **Ports → Forward a Port**, enter `5173`, then right-click
+   the port → **Port Visibility → Public**. Share the **Forwarded Address**
+   (`https://<id>-5173.<region>.devtunnels.ms`).
+5. Check it in a private (incognito) window: the home page shows the
+   categories and products, and in DevTools → Network the API requests go to
+   `https://<id>-5173.<region>.devtunnels.ms/api/...`. The first visit may
+   show a dev tunnels warning page; press **Continue**.
+
+The visitor uses your backend and database, so they register their own
+account. When you are done, stop forwarding the port, delete
+`frontend/.env.local` and restart `npm run dev`: `npm run build` reads
+`.env.local` too, and a build with an empty `VITE_API_URL` expects the API on
+the site's own address.
 
 ### Making a user an admin
 
@@ -274,7 +309,7 @@ listed in `.gitignore`.
 | `AI_CHAT_TIMEOUT_SECONDS` | no | `8` | Max time of one model call; slower answers fall back to the rules. The deadline sent to the Gemini API is never under 10 s (its minimum), the client still stops waiting after this value |
 | `AI_CHAT_RATE_PER_MINUTE` | no | `10` | AI answers per user per minute; above it the rule-based bot answers. `0` turns the AI mode off |
 | `TEST_DATABASE_URL` | no | derived | Tests only: overrides the test database URL (the name must end with `_test`) |
-| `VITE_API_URL` | no | `http://127.0.0.1:8000` | Frontend only: backend base URL |
+| `VITE_API_URL` | no | `http://127.0.0.1:8000` | Frontend only: backend base URL; empty = relative `/api/...` through the Vite dev server proxy (for a [tunnel](#sharing-the-site-through-a-vs-code-tunnel)) |
 
 ## Tests
 
