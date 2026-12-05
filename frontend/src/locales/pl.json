@@ -489,7 +489,7 @@
     "dialogLabel": "Czat z DopaBotem",
     "close": "Zamknij czat",
     "messages": "Wiadomości czatu",
-    "greeting": "Cześć! Jestem DopaBot, prosty pomocnik działający według reguł, a nie AI. Pokażę Twoje saldo DP, oszczędności i status ostatniej przesyłki, a do tego podpowiem, jak nie ulegać impulsywnym zakupom. Rozumiem po polsku, angielsku i ukraińsku.",
+    "greeting": "Cześć! Jestem DopaBot. Pokażę Twoje saldo DP, oszczędności i status ostatniej przesyłki, podpowiem, jak nie ulegać impulsywnym zakupom, i odpowiem na pytania o DopamineStore. Rozumiem po polsku, angielsku i ukraińsku.",
     "suggestions": {
       "balance": "Jakie mam saldo?",
       "parcel": "Gdzie jest moja przesyłka?",
@@ -497,9 +497,14 @@
     },
     "ask": "Zapytaj DopaBota: {{text}}",
     "typing": "DopaBot pisze…",
+    "mode": {
+      "ai": "Odpowiedź AI (Gemini)",
+      "rules": "Szybka odpowiedź"
+    },
     "errors": {
       "auth": "Zaloguj się ponownie",
       "validation": "Wiadomość musi mieć od 1 do {{max}} znaków",
+      "timeout": "Asystent odpowiada zbyt długo, spróbuj ponownie",
       "retry": "Coś poszło nie tak, spróbuj ponownie"
     },
     "retry": "Ponów",

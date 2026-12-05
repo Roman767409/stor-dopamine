@@ -461,7 +461,7 @@
     "dialogLabel": "DopaBot chat",
     "close": "Close chat",
     "messages": "Chat messages",
-    "greeting": "Hi! I'm DopaBot. I'm a simple rule-based helper, not an AI: I can show your DP balance, your savings and the status of your latest parcel, and give tips against impulse buying. I understand English, Polish and Ukrainian.",
+    "greeting": "Hi! I'm DopaBot. I can show your DP balance, your savings and the status of your latest parcel, give tips against impulse buying and answer questions about DopamineStore. I understand English, Polish and Ukrainian.",
     "suggestions": {
       "balance": "What's my balance?",
       "parcel": "Where is my parcel?",
@@ -469,9 +469,14 @@
     },
     "ask": "Ask DopaBot: {{text}}",
     "typing": "DopaBot is typing…",
+    "mode": {
+      "ai": "AI answer (Gemini)",
+      "rules": "Quick answer"
+    },
     "errors": {
       "auth": "Please log in again",
       "validation": "Message must be 1–{{max}} characters",
+      "timeout": "The assistant is taking too long, try again",
       "retry": "Something went wrong, please try again"
     },
     "retry": "Retry",
