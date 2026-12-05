@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import api from '../api'
+import RecommendationsSection from '../components/RecommendationsSection'
 
 // `key` is the translation key of the label
 const timer = [
@@ -95,6 +96,9 @@ function HomePage() {
         </div>
         <div className="bg-gray-200 rounded-xl h-72" />
       </section>
+
+      {/* Recommendations: popular or personalized products */}
+      <RecommendationsSection />
 
       {/* Footer placeholder */}
       <footer className="bg-gray-200 rounded-xl h-40" />
