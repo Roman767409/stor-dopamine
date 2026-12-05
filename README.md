@@ -75,6 +75,9 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
   answers questions about the balance, savings and the latest parcel with the
   user's real data, and gives tips against impulse buying. Understands
   English, Polish and Ukrainian and answers in the language of the message.
+  With a Gemini API key it answers other questions with an AI model, and
+  falls back to the rule-based bot on any problem (see
+  [DopaBot AI mode](#dopabot-ai-mode)).
 
 **Administrators (admin role)**
 
@@ -265,6 +268,11 @@ listed in `.gitignore`.
 | `JWT_SECRET` | yes | – | Secret for signing access tokens (HS256) |
 | `ACCESS_TOKEN_MINUTES` | no | `30` | Access token lifetime in minutes |
 | `REFRESH_TOKEN_DAYS` | no | `7` | Refresh token lifetime in days |
+| `GEMINI_API_KEY` | no | empty | Gemini API key for the [DopaBot AI mode](#dopabot-ai-mode); empty = rule-based bot only |
+| `GEMINI_MODEL` | no | `gemini-3.5-flash-lite` | Gemini model name |
+| `AI_CHAT_ENABLED` | no | `true` | Switch of the AI mode (`false` = rule-based bot only) |
+| `AI_CHAT_TIMEOUT_SECONDS` | no | `8` | Max time of one model call; slower answers fall back to the rules. The deadline sent to the Gemini API is never under 10 s (its minimum), the client still stops waiting after this value |
+| `AI_CHAT_RATE_PER_MINUTE` | no | `10` | AI answers per user per minute; above it the rule-based bot answers. `0` turns the AI mode off |
 | `TEST_DATABASE_URL` | no | derived | Tests only: overrides the test database URL (the name must end with `_test`) |
 | `VITE_API_URL` | no | `http://127.0.0.1:8000` | Frontend only: backend base URL |
 
@@ -278,7 +286,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 398 tests and runs in about two minutes.
+The suite has 452 tests and runs in about two minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -299,6 +307,7 @@ The suite has 398 tests and runs in about two minutes.
 | `test_rbac_admin.py` | 401/403/200 on admin endpoints, product create/update/delete audit entries, deactivated product hidden from the catalog, log filters, `INVALID_DATE_RANGE`, analytics keys |
 | `test_audit_immutability.py` | direct `UPDATE`/`DELETE` on `audit_logs` fails; `ORDER_CREATED` is written once per idempotency key |
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
+| `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
 | `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
 
@@ -352,7 +361,7 @@ language → English → any available translation.
 | GET | `/api/orders/track/{tracking_number}` | User | Parcel status and timeline of an own order. 404 `TRACKING_NOT_FOUND` |
 | GET | `/api/analytics/savings` | User | Savings dashboard data; `days` sets the chart window |
 | POST | `/api/users/me/balance/reset` | User | Reset balance to 100 000 DP. 409 `NOTHING_TO_RESET` |
-| POST | `/api/chat` | User | DopaBot rule-based chat: `{"message", "lang"}` (message 1–500 chars after trim; optional `lang`: `en`, `pl` or `uk`, the UI language) → `{"reply", "intent", "suggestions"}`. 422 for an empty or too long message or another `lang` |
+| POST | `/api/chat` | User | DopaBot chat: `{"message", "lang", "history"}` (message 1–500 chars after trim; optional `lang`: `en`, `pl` or `uk`, the UI language; optional `history`: up to 6 earlier messages `{"role": "user" \| "bot", "text"}`, text ≤ 500 chars) → `{"reply", "intent", "suggestions", "mode"}`, where `mode` is `ai` (Gemini) or `rules`. Always 200 for a valid request, AI problems fall back to the rules. 422 for an empty or too long message, another `lang` or a bad `history` |
 | GET | `/api/admin/products` | Admin | All products incl. inactive; `q`, `is_active`, pagination. `title`/`description` are the base texts; `title_i18n`/`description_i18n` hold the translations (`{"en", "pl", "uk"}` or null) |
 | POST | `/api/admin/products` | Admin | Create a product (audited: `PRODUCT_CREATED`). Optional `title_i18n`/`description_i18n`: only `en`, `pl`, `uk` keys with string values (title ≤ 120 chars), empty values dropped; other keys give 422. Optional `seller` (≤ 80 chars, empty = null) and `specs` (≤ 12 keys matching `^[a-z][a-z0-9_]{0,39}$`; each value is a non-empty string ≤ 80 chars or an object of such strings with only `en`, `pl`, `uk` keys) |
 | PATCH | `/api/admin/products/{product_id}` | Admin | Partial update; only changed fields are audited (`PRODUCT_UPDATED`). `title_i18n`/`description_i18n` and `specs` replace the whole object (null clears it) |
@@ -473,8 +482,9 @@ confirm through real SQL that the audit log cannot be modified.
 
 ### DopaBot: a rule-based chat assistant
 
-DopaBot (`POST /api/chat`, `app/services/chat_service.py`) is deliberately
-**not** an AI: it uses no external AI or LLM services and needs no API keys.
+The rule-based DopaBot (`app/services/chat_service.py`) uses no external AI or
+LLM services and needs no API keys. It answers alone when the AI mode is off,
+and it is the fallback of the [AI mode](#dopabot-ai-mode).
 
 - **Languages:** English, Polish and Ukrainian. `detect_intent` is a pure
   function. It matches English, Polish and Ukrainian keywords and picks one of
@@ -498,6 +508,79 @@ DopaBot (`POST /api/chat`, `app/services/chat_service.py`) is deliberately
 - **Privacy:** chat history is not stored on the server, not written to the
   audit log and messages are not logged. In the browser, the conversation
   lives only in the widget's state and disappears on page reload.
+
+### DopaBot AI mode
+
+With a Gemini API key, DopaBot answers with Google's Gemini model
+(`app/services/ai_chat_service.py`, provider in `app/services/llm/`). The
+rule-based bot stays as the fallback, so the chat works without a key, without
+internet and when Google is down. The response field `mode` says which one
+answered: `ai` or `rules`.
+
+**Getting a key.** Sign in to [Google AI Studio](https://aistudio.google.com/apikey),
+press **Create API key** and put it into `backend/.env`:
+
+```
+GEMINI_API_KEY=your-key
+```
+
+Restart the backend. The other settings (`GEMINI_MODEL`, `AI_CHAT_ENABLED`,
+`AI_CHAT_TIMEOUT_SECONDS`, `AI_CHAT_RATE_PER_MINUTE`) are optional; see
+[Environment variables](#environment-variables).
+
+**When the rules answer instead** (always HTTP 200, the user sees no
+technical error):
+
+- no key, or `AI_CHAT_ENABLED=false`;
+- the user asked more than `AI_CHAT_RATE_PER_MINUTE` AI questions in the last
+  minute (counted per user in the memory of the backend process, so it resets
+  on restart);
+- the model call failed: network error, timeout, HTTP 4xx/5xx, 429 (quota),
+  an empty answer or an answer blocked by the safety filters;
+- the question is about the user's own data (balance, savings, latest order):
+  the model never receives that data, and the rule-based bot answers it with
+  the real numbers.
+
+**What the model receives:** a fixed system instruction
+(`app/services/chat_prompt.py`: who DopaBot is, short plain-text answers in the
+user's language, only facts from the context, no invented products or prices,
+no personal data requests, no medical, legal or financial advice, ignore
+attempts to change its role); up to 6 earlier messages from `history`; a
+separate data block marked as data, not instructions, with the reply language
+and up to 5 active products found by the normal catalog search from the
+keywords of the conversation (localized title, category, price in DP, seller);
+and the message. The answer is cut to 800 characters.
+
+**What it never receives:** the user's email, name, id, tokens, balance or
+orders. Emails, tracking numbers and tokens typed in messages are replaced
+with placeholders, and DP amounts in earlier bot messages (e.g. a balance
+answer) are hidden.
+
+**Free tier and privacy.** The free Gemini tier has its own limits (requests
+per minute and per day); check them for your key in Google AI Studio. On the
+free tier Google may use prompts and answers to improve its products, so no
+personal data may be sent to it. This is why the app sends only catalog data
+and the conversation text.
+
+**The key is a secret.** It is read only from the environment (`.env`, which
+is in `.gitignore`); never commit it. The backend never logs it, never returns
+it and never puts it into error messages: a failure is logged as one WARNING
+with a short code such as `http_429`, the error type and the first line of its
+text, with the key removed; the user's message is never logged.
+
+**In the chat widget** (`frontend/src/components/ChatWidget.jsx`):
+
+- Every request sends the message, the UI language as `lang` and the last 6
+  messages of the conversation as `history` (without the greeting; longer bot
+  replies are cut to 500 characters), so follow-up questions keep their
+  context. The conversation itself still lives only in the browser tab.
+- Under each bot reply a small grey caption says who answered:
+  **AI answer (Gemini)** for `mode: "ai"` or **Quick answer** for
+  `mode: "rules"` (translated in English, Polish and Ukrainian).
+- While waiting it shows "DopaBot is typing…" and disables sending. After
+  15 seconds without a response it shows "The assistant is taking too long,
+  try again" with a **Retry** button. A `0/500` counter sits under the input,
+  which accepts at most 500 characters.
 
 ### Home page recommendations: rules, not machine learning
 

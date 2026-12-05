@@ -221,6 +221,9 @@ then type `I want to buy a new phone`.
 - For the phone: three reflective questions, the 24-hour rule and a
   suggestion to put the phone in this simulator's cart instead.
 - Each answer offers new quick buttons.
+- Under each answer a small grey caption says **Quick answer** (the
+  rule-based bot) or, with a Gemini key in `backend/.env`, **AI answer
+  (Gemini)** for questions such as `Do you have headphones?`.
 
 **Languages (≈ 20 s):** Switch the interface to **PL** and click
 **Jakie mam saldo?**: the answer and the new quick buttons are in Polish.
