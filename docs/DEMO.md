@@ -1,4 +1,4 @@
-# DopamineStore: demo script (≈ 12 minutes)
+# DopamineStore: demo script (≈ 14 minutes)
 
 This script walks through the whole product for a presentation: the shopper
 journey first, then the admin side, then the engineering guarantees (append-only
@@ -50,7 +50,7 @@ Passwords need at least 8 characters with a letter and a digit. If
 
    `uvicorn --reload` picks up the change automatically. These are the only
    values to change, and **they must be reverted before the test step**
-   (step 15), because the tests check the real thresholds.
+   (step 16), because the tests check the real thresholds.
 
 3. **Create the admin account.** Register `admin@test.com` / `Admin12345` at
    http://localhost:5173/login, log out, then promote it:
@@ -64,9 +64,9 @@ Passwords need at least 8 characters with a letter and a digit. If
 4. Open these in advance:
    - browser tab: http://localhost:5173
    - browser tab: http://127.0.0.1:8000/docs (Swagger, as a backup)
-   - terminal with `psql` for step 14:
+   - terminal with `psql` for step 15:
      `docker exec -it stor-dopamine-db psql -U dopamine -d dopaminestore`
-   - terminal in `backend` with the venv activated for step 15
+   - terminal in `backend` with the venv activated for step 16
 
 ## Script
 
@@ -244,7 +244,37 @@ The chat history is not stored anywhere: reload the page and it is gone."
 the same. Resetting again is refused because the balance is already at the
 starting amount (`NOTHING_TO_RESET`).
 
-### 11. Admin: product management (≈ 1 min)
+### 11. Extras: ad, test payment, winter theme (≈ 1.5 min)
+
+**Do:** Open **Extras** in the header. Point at the yellow "Demo: no real
+money is charged" note.
+
+1. **Ad:** click **Watch ad**. Wait for the countdown, then click
+   **Get 1,000 DP**. Open the ad again and press `Esc` before the end.
+2. **Test payment:** on **1,000 DP for €2.00** click **Buy**. Type
+   `4242 4242 4242 4242`, `12/30` and `123`, then **Pay €2.00**.
+3. **Winter theme:** click **Buy for 1,500 DP**, then **Turn on**. Open
+   **Shop**, then come back and click **Turn off**.
+
+**Expect:**
+
+- The ad shows a big "Ad" with "Your ad could be here" and a 5-second
+  countdown; the button stays disabled until it ends. The balance in the
+  header grows by 1,000 DP and the card shows "Ads left today: 2 of 3". The
+  ad closed early gives nothing.
+- The payment dialog has a "Test payment: no real money, card data is not
+  stored or sent" banner. Another card number is refused on the page. After
+  paying, the header balance grows by 1,000 DP. In DevTools → Network the
+  purchase request has no body, only an `Idempotency-Key` header.
+- After **Turn on** every page turns cold blue-white with light snowfall;
+  it stays after a reload, and **Turn off** or logging out brings back the
+  classic look.
+
+**Say:** "Extras is a simulation of how apps make money: an in-app purchase,
+a rewarded ad and a paid cosmetic item. Nothing real is charged, the card
+form never leaves the browser, and none of it counts as savings."
+
+### 12. Admin: product management (≈ 1 min)
 
 **Do:** Log out, log in as `admin@test.com` / `Admin12345` and open
 **Admin panel** in the header menu. In **Products**, add a product (e.g.
@@ -262,17 +292,18 @@ the translations, whatever the UI language.
 **Optional:** Show that the demo shopper cannot open `/admin` (the API
 returns 403 `FORBIDDEN` for the client role).
 
-### 12. Admin: audit log (≈ 1 min)
+### 13. Admin: audit log (≈ 1 min)
 
 **Do:** Open **Logs**. Filter by action `PRODUCT_UPDATED`, expand
 **Details**, then filter by actor `demo@test.com`.
 
 **Expect:** `PRODUCT_CREATED`, `PRODUCT_UPDATED` (with old and new price and seller) and
 `PRODUCT_DELETED` by `admin@test.com`. For the shopper you see
-`ORDER_CREATED` and `BALANCE_RESET`. Each entry has the actor email, the
+`ORDER_CREATED`, `BALANCE_RESET` and the Extras actions with readable
+lines, e.g. "Ad reward: +1,000 DP" or "Theme changed: Classic → Winter". Each entry has the actor email, the
 entity, JSON details and a request id.
 
-### 13. Admin: analytics (≈ 40 s)
+### 14. Admin: analytics (≈ 40 s)
 
 **Do:** Open **Analytics**.
 
@@ -281,7 +312,7 @@ active products, orders by status, top products, top categories and the
 orders volume per day. Switching the language renames the top products and
 categories without a reload.
 
-### 14. The audit log cannot be changed, even with SQL (≈ 1 min)
+### 15. The audit log cannot be changed, even with SQL (≈ 1 min)
 
 **Do:** In the prepared `psql` terminal:
 
@@ -310,7 +341,7 @@ access to the app's tables."
 
 Exit with `\q`.
 
-### 15. Automated tests (≈ 1 min)
+### 16. Automated tests (≈ 1 min)
 
 **Do:** First **revert the demo thresholds** in
 `backend/app/services/tracking_service.py` back to
@@ -337,4 +368,4 @@ exactly one success and one `INSUFFICIENT_FUNDS`."
 | The catalog is empty | Run `python seed.py` in `backend`. |
 | No **Admin panel** link after the `UPDATE` | Log out and log in again as `admin@test.com`. |
 | The parcel stays in Created | Check that the demo thresholds were saved and uvicorn reloaded. |
-| Tracking tests fail in step 15 | The demo thresholds are still in `tracking_service.py`; revert them. |
+| Tracking tests fail in step 16 | The demo thresholds are still in `tracking_service.py`; revert them. |

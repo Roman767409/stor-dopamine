@@ -71,6 +71,10 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
 - Savings dashboard: total saved, balance, order statistics, spending by
   category, a 30-day chart and a week-over-week comparison.
 - Balance reset to 100 000 DP on the profile page.
+- **Extras** (see [below](#extras-a-simulated-monetization-model)): a teaching
+  model of in-app monetization with a paid DP pack (simulated payment), DP for
+  watching a simulated ad and a winter UI theme bought with DP, on the
+  **Extras** page. No real money, card data or ads are involved.
 - **DopaBot** chat assistant (see [below](#dopabot-a-rule-based-chat-assistant)):
   answers questions about the balance, savings and the latest parcel with the
   user's real data, and gives tips against impulse buying. Understands
@@ -321,7 +325,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 452 tests and runs in about two minutes.
+The suite has 496 tests and runs in about two minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -344,6 +348,7 @@ The suite has 452 tests and runs in about two minutes.
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
 | `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
+| `test_extras.py` | Extras with a controllable clock and a fake payment provider (no network): catalog and user state, `active_theme` in `/me`, 401 without a token on every endpoint; paid pack with audit details, one effect per `Idempotency-Key` (also for two parallel requests), 422 without a key, card data in the body ignored and never stored, declined payment; ad token claims, minimum watch time with the 1 s tolerance, reused, foreign, expired, forged and wrong-type tokens, an ad token is not an access token, 3 rewards per sliding 24 h; winter theme purchase, idempotency, `THEME_ALREADY_OWNED`, `INSUFFICIENT_FUNDS`, `THEME_NOT_OWNED`, unknown themes; savings dashboard and orders unchanged; balance and audit trail after a series of operations |
 | `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
 
 ## API
@@ -385,7 +390,7 @@ language → English → any available translation.
 | POST | `/api/auth/login` | Public | Returns an access and refresh token pair. 401 `INVALID_CREDENTIALS` |
 | POST | `/api/auth/refresh` | Public (refresh token in body) | Rotates the refresh token: the old one is revoked and a new pair is issued |
 | POST | `/api/auth/logout` | Public (refresh token in body) | Revokes the refresh token. 204 |
-| GET | `/api/auth/me` | User | Current user: id, email, role, `virtual_balance`, `total_saved_amount` |
+| GET | `/api/auth/me` | User | Current user: id, email, role, `virtual_balance`, `total_saved_amount`, `active_theme` |
 | GET | `/api/categories` | Public | Categories with active product counts |
 | GET | `/api/products` | Public | Active products: `page`, `page_size`, `category` (slug), `q`, `min_price`, `max_price`, `seller` (exact name), `sort`. `q` matches the base title, every translation and the seller; `title_asc` sorts by the localized title |
 | GET | `/api/products/{product_id}` | Public | One active product. 404 `PRODUCT_NOT_FOUND` |
@@ -396,6 +401,12 @@ language → English → any available translation.
 | GET | `/api/orders/track/{tracking_number}` | User | Parcel status and timeline of an own order. 404 `TRACKING_NOT_FOUND` |
 | GET | `/api/analytics/savings` | User | Savings dashboard data; `days` sets the chart window |
 | POST | `/api/users/me/balance/reset` | User | Reset balance to 100 000 DP. 409 `NOTHING_TO_RESET` |
+| GET | `/api/extras` | User | [Extras](#extras-a-simulated-monetization-model) catalog with the user's state: themes (owned, active), packs, ad rewards left and `next_available_at` |
+| POST | `/api/extras/packs/dp_pack_paid/purchase` | User | Buy 1000 DP for a simulated 2.00 EUR. Requires `Idempotency-Key`; no request body. 201 new, 200 replay; 402 `PAYMENT_DECLINED` |
+| POST | `/api/extras/ads/start` | User | Start a simulated ad: `{"ad_token", "min_seconds": 5, "expires_in": 120, "reward_dp"}`. 429 `AD_LIMIT_REACHED` |
+| POST | `/api/extras/ads/complete` | User | `{"ad_token"}` → +1000 DP. 400 `AD_TOO_EARLY` or `AD_TOKEN_INVALID`, 429 `AD_LIMIT_REACHED` |
+| POST | `/api/extras/themes/{theme_id}/purchase` | User | Buy a theme (`winter`, 1500 DP). Requires `Idempotency-Key`. 201 new, 200 replay; 400 `INSUFFICIENT_FUNDS`, 404 `THEME_NOT_FOUND`, 409 `THEME_ALREADY_OWNED` |
+| PUT | `/api/extras/theme` | User | `{"theme": "classic" \| "winter"}` selects the active theme. 409 `THEME_NOT_OWNED`; 422 for an unknown theme |
 | POST | `/api/chat` | User | DopaBot chat: `{"message", "lang", "history"}` (message 1–500 chars after trim; optional `lang`: `en`, `pl` or `uk`, the UI language; optional `history`: up to 6 earlier messages `{"role": "user" \| "bot", "text"}`, text ≤ 500 chars) → `{"reply", "intent", "suggestions", "mode"}`, where `mode` is `ai` (Gemini) or `rules`. Always 200 for a valid request, AI problems fall back to the rules. 422 for an empty or too long message, another `lang` or a bad `history` |
 | GET | `/api/admin/products` | Admin | All products incl. inactive; `q`, `is_active`, pagination. `title`/`description` are the base texts; `title_i18n`/`description_i18n` hold the translations (`{"en", "pl", "uk"}` or null) |
 | POST | `/api/admin/products` | Admin | Create a product (audited: `PRODUCT_CREATED`). Optional `title_i18n`/`description_i18n`: only `en`, `pl`, `uk` keys with string values (title ≤ 120 chars), empty values dropped; other keys give 422. Optional `seller` (≤ 80 chars, empty = null) and `specs` (≤ 12 keys matching `^[a-z][a-z0-9_]{0,39}$`; each value is a non-empty string ≤ 80 chars or an object of such strings with only `en`, `pl`, `uk` keys) |
@@ -407,10 +418,11 @@ language → English → any available translation.
 
 ## Database
 
-PostgreSQL 17. The schema is managed by Alembic (5 revisions in
+PostgreSQL 17. The schema is managed by Alembic (6 revisions in
 `backend/alembic/versions`): the initial schema, orders and order items, the
-audit log, the translation columns (`*_i18n`, filled for the seed data), and the
-product `seller` and `specs` columns (filled by `seed.py`).
+audit log, the translation columns (`*_i18n`, filled for the seed data), the
+product `seller` and `specs` columns (filled by `seed.py`), and the Extras
+theme columns of `users`.
 
 ```mermaid
 erDiagram
@@ -425,7 +437,7 @@ erDiagram
 | Table | Purpose | Key constraints |
 | --- | --- | --- |
 | `categories` | Product categories | `name` UNIQUE, `slug` UNIQUE; `name_i18n` JSONB translations (`en`, `pl`, `uk`), nullable |
-| `users` | Accounts with role and virtual balance | UUID PK; unique index on `lower(email)` (case-insensitive); CHECK `role IN ('client','admin')`; CHECK `virtual_balance >= 0`; CHECK `total_saved_amount >= 0`; default balance `100000.00` |
+| `users` | Accounts with role and virtual balance | UUID PK; unique index on `lower(email)` (case-insensitive); CHECK `role IN ('client','admin')`; CHECK `virtual_balance >= 0`; CHECK `total_saved_amount >= 0`; default balance `100000.00`; `active_theme` VARCHAR(20) default `'classic'`, `owned_themes` JSONB default `[]` (Extras) |
 | `products` | Catalog | FK `category_id → categories` ON DELETE RESTRICT; CHECK `price > 0`; `is_active` flag for soft delete; index `(is_active, category_id)`; `title_i18n`, `description_i18n` JSONB translations, nullable; `seller` VARCHAR(80) (simulated, not a separate table) and `specs` JSONB, nullable |
 | `refresh_tokens` | Refresh tokens (SHA-256 hash only) | FK `user_id → users` ON DELETE CASCADE; `token_hash` UNIQUE; `expires_at`, `revoked_at` |
 | `orders` | Orders | FK `user_id → users`; `tracking_number` UNIQUE; UNIQUE `(user_id, idempotency_key)`; CHECK `total_price > 0`; CHECK `status IN ('CREATED','PROCESSING','IN_TRANSIT','DELIVERED')`; `shipping_address` JSONB; index `(user_id, created_at DESC)` |
@@ -616,6 +628,68 @@ text, with the key removed; the user's message is never logged.
   15 seconds without a response it shows "The assistant is taking too long,
   try again" with a **Retry** button. A `0/500` counter sits under the input,
   which accepts at most 500 characters.
+
+### Extras: a simulated monetization model
+
+Extras (`app/services/extras_service.py`, catalog in
+`app/services/extras_catalog.py`) shows how in-app purchases, rewarded ads and
+cosmetic items work, **without real money or real ads**. It is a study of the
+mechanics, not a business feature.
+
+| Item | Id | What it does |
+| --- | --- | --- |
+| DP pack | `dp_pack_paid` | +1000 DP for 2.00 EUR, "paid" through `SimulatedPaymentProvider`, which always approves |
+| Rewarded ad | `dp_pack_ad` | +1000 DP after a simulated 5-second ad, at most 3 times in any 24 hours |
+| Winter theme | `winter` | Costs 1500 DP; `classic` is free and always owned |
+
+- **No payment data.** The purchase endpoints take no request body, so a card
+  number or CVC is never accepted, stored or logged. Payments go through the
+  `PaymentProvider` interface (`app/services/payments/`):
+  `charge(amount_eur, idempotency_key)` returns an approval and a payment
+  reference. A real provider would collect the card in its own hosted form.
+- **Same guarantees as checkout.** Every change locks the user row
+  (`SELECT ... FOR UPDATE`), changes the balance or the themes and writes the
+  audit entry (`DP_PACK_PURCHASED`, `AD_REWARD_GRANTED`, `THEME_PURCHASED`,
+  `THEME_CHANGED`) in one transaction. Purchases require an `Idempotency-Key`:
+  a repeated key returns the first result (200) and changes nothing.
+- **No new tables.** Themes are two `users` columns. Used idempotency keys,
+  used ad tokens and the ad limit are read from `audit_logs` (`details`
+  JSONB), which is append-only anyway.
+- **Ad sessions.** `POST /api/extras/ads/start` returns a JWT signed with the
+  app secret (`type: "ad"`, `sub`, `iat`, `jti`, 120 s lifetime); it is not
+  accepted as an access token. `complete` checks the signature, the owner,
+  that at least 5 s passed (1 s clock tolerance), that the token has not
+  expired, that its `jti` was never rewarded, and the limit of 3 rewards per
+  sliding 24 hours. Starting an ad is refused too when no reward is left.
+- **Savings stay honest.** Extras never create orders and never change
+  `total_saved_amount`, so the savings dashboard counts only the shopping the
+  user did not pay for with real money.
+- **Amounts** are `Decimal` in the code and exact strings (`"1000.00"`) in
+  the audit details; API responses use JSON numbers like the rest of the API.
+
+**The Extras page** (`/extras`, signed-in users; link in the header;
+`frontend/src/pages/ExtrasPage.jsx`) shows three cards with the user's state
+and a "Demo: no real money is charged" note:
+
+- **Winter theme**: buy for 1 500 DP, then **Turn on** / **Turn off**. The
+  theme is `data-theme="winter"` on `<html>`. `src/index.css` re-defines the
+  Tailwind palette variables the app uses (`--color-gray-*`, `--color-white`,
+  the green accents) with cold blue-white values, so no page changes its
+  classes, and the classic theme (no attribute) looks exactly as before.
+  Text keeps at least 4.5:1 contrast. Light CSS snowfall sits behind the
+  content, ignores clicks and is off with `prefers-reduced-motion`. The theme
+  comes from `active_theme` after login; `index.html` re-applies the last one
+  before the first paint, and logging out returns to classic.
+- **1 000 DP for 2 €**: a test card form (`4242 4242 4242 4242`, any future
+  date, any 3 digits) under a "Test payment" banner. Only the test number is
+  accepted. The fields have no names, are not sent, stored or logged: the
+  request is just the purchase with an `Idempotency-Key`.
+- **1 000 DP free (ad)**: a dialog shows a big "Ad" placeholder and a 5-second
+  countdown; only then the **Get 1 000 DP** button works. Closing earlier
+  gives nothing. The card shows the ads left today and, at the limit, when the
+  next one is possible.
+
+The admin **Logs** table shows readable lines for the four Extras actions.
 
 ### Home page recommendations: rules, not machine learning
 
