@@ -13,6 +13,7 @@ from app.routers import (
     health,
     orders,
     products,
+    recommendations,
     users,
 )
 
@@ -29,6 +30,7 @@ register_error_handlers(app)
 
 app.include_router(health.router)
 app.include_router(products.router)
+app.include_router(recommendations.router)
 app.include_router(categories.router)
 app.include_router(auth.router)
 app.include_router(orders.router)
