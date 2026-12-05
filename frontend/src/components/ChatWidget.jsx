@@ -1,5 +1,7 @@
-// DopaBot: floating chat assistant backed by POST /api/chat (rule-based, no AI).
-// The conversation lives only in component state and is lost on page reload.
+// DopaBot: floating chat assistant backed by POST /api/chat. The backend answers with
+// Gemini (mode "ai") or with its rule-based bot (mode "rules"); each bot reply shows which.
+// The conversation lives only in component state and is lost on page reload; the last
+// HISTORY_SIZE messages are sent with every request so the AI mode keeps the context.
 // Interface texts follow the UI language. The bot answers in the language of the message
 // (English, Polish or Ukrainian); for a neutral message it uses the UI language sent as `lang`.
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -10,8 +12,18 @@ import api from '../api'
 import { useAuth } from '../context/AuthContext'
 import { focusRing } from '../utils/styles'
 
+// Limits of POST /api/chat: message and history texts up to 500 characters, 6 history items
 const MAX_LENGTH = 500
+const HISTORY_SIZE = 6
 const COUNTER_THRESHOLD = 50
+// The backend itself waits for the model up to ~8 s, then answers with the rules
+const REQUEST_TIMEOUT_MS = 15000
+
+// Caption under a bot reply: who answered
+const MODE_KEYS = {
+  ai: 'chat.mode.ai',
+  rules: 'chat.mode.rules',
+}
 
 // Starting quick replies: the button sends exactly the text it shows, in the UI language
 const INITIAL_SUGGESTIONS = [
@@ -24,8 +36,12 @@ const INITIAL_SUGGESTIONS = [
 const ERROR_KEYS = {
   auth: 'chat.errors.auth',
   validation: 'chat.errors.validation',
+  timeout: 'chat.errors.timeout',
   retry: 'chat.errors.retry',
 }
+
+// Error kinds that offer the Retry button
+const RETRYABLE = new Set(['timeout', 'retry'])
 
 const smallButton = `rounded-full px-3 py-1.5 text-xs font-medium bg-gray-200 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200 ${focusRing}`
 
@@ -37,10 +53,31 @@ function greetingMessage() {
 // Maps a failed request to one of the error kinds.
 // 401 reaches here only after api.js failed to refresh the tokens.
 function errorKind(error) {
+  // With clarifyTimeoutError axios reports its own timeout as ETIMEDOUT
+  if (error?.code === 'ETIMEDOUT') return 'timeout'
   const status = error?.response?.status
   if (status === 401) return 'auth'
   if (status === 422) return 'validation'
   return 'retry'
+}
+
+// The first `max` characters, counting emoji as one (the backend counts code points)
+function truncate(text, max) {
+  const chars = Array.from(text)
+  return chars.length > max ? chars.slice(0, max).join('') : text
+}
+
+// The last HISTORY_SIZE messages of the conversation in the API format. The greeting is
+// UI text, not part of the conversation; long bot replies (AI answers go up to 800
+// characters) are cut to the backend's 500-character limit.
+function buildHistory(messages) {
+  return messages
+    .filter((message) => !message.isGreeting && message.text?.trim())
+    .slice(-HISTORY_SIZE)
+    .map((message) => ({
+      role: message.from === 'user' ? 'user' : 'bot',
+      text: truncate(message.text.trim(), MAX_LENGTH).trim(),
+    }))
 }
 
 function ChatWidget() {
@@ -116,6 +153,11 @@ function ChatWidget() {
     if (!trimmed || trimmed.length > MAX_LENGTH || !user || sendingRef.current) return
     sendingRef.current = true
 
+    // Earlier messages only: on Retry the last one is the unanswered message being resent
+    const earlier =
+      isRetry && messages.at(-1)?.from === 'user' ? messages.slice(0, -1) : messages
+    const history = buildHistory(earlier)
+
     if (!isRetry) {
       addMessage({ from: 'user', text: trimmed })
       setDraft('')
@@ -129,14 +171,18 @@ function ChatWidget() {
       const { data } = await api.post(
         '/api/chat',
         // lang: the UI language, used by the bot only when the message is neutral ("ok")
-        { message: trimmed, lang: i18n.resolvedLanguage },
-        { signal: controller.signal }
+        { message: trimmed, lang: i18n.resolvedLanguage, history },
+        {
+          signal: controller.signal,
+          timeout: REQUEST_TIMEOUT_MS,
+          transitional: { clarifyTimeoutError: true },
+        }
       )
       // Suggestions from the bot are already in the reply's language
       const suggestions = Array.isArray(data.suggestions)
         ? data.suggestions.slice(0, 3).map((suggestion) => ({ label: suggestion }))
         : []
-      addMessage({ from: 'bot', text: data.reply, suggestions })
+      addMessage({ from: 'bot', text: data.reply, mode: data.mode, suggestions })
     } catch (requestError) {
       // Cancelled because the user changed or the widget unmounted: nothing to show
       if (axios.isCancel(requestError)) return
@@ -204,6 +250,12 @@ function ChatWidget() {
                   {message.isGreeting ? t('chat.greeting') : message.text}
                 </p>
 
+                {message.from === 'bot' && MODE_KEYS[message.mode] && (
+                  <p className="-mt-2 self-start px-1 text-xs text-gray-500">
+                    {t(MODE_KEYS[message.mode])}
+                  </p>
+                )}
+
                 {/* Quick replies only under the latest bot answer */}
                 {index === lastBotIndex && user && message.suggestions?.length > 0 && (
                   <div className="flex flex-wrap gap-2">
@@ -242,7 +294,7 @@ function ChatWidget() {
                 className="flex flex-col items-start gap-2 rounded-xl border border-red-200 p-3 text-sm text-red-600"
               >
                 <p>{t(ERROR_KEYS[error.kind], { max: MAX_LENGTH })}</p>
-                {error.kind === 'retry' && user && (
+                {RETRYABLE.has(error.kind) && user && (
                   <button
                     type="button"
                     aria-label={t('chat.retryLabel')}
@@ -286,11 +338,16 @@ function ChatWidget() {
                     {t('chat.send')}
                   </button>
                 </div>
-                {remaining < COUNTER_THRESHOLD && (
-                  <p id="chat-counter" className="px-4 text-xs text-gray-600">
-                    {t('chat.charactersLeft', { count: remaining })}
-                  </p>
-                )}
+                <div className="flex items-start gap-2 px-4 text-xs text-gray-600">
+                  {/* Near the limit: a translated warning that the input refers to */}
+                  {remaining < COUNTER_THRESHOLD && (
+                    <p id="chat-counter">{t('chat.charactersLeft', { count: remaining })}</p>
+                  )}
+                  {/* Always visible; screen readers get the warning above instead */}
+                  <span aria-hidden="true" className="ml-auto shrink-0 tabular-nums">
+                    {draft.length}/{MAX_LENGTH}
+                  </span>
+                </div>
               </form>
             ) : (
               !isLoading && (
