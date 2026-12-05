@@ -60,6 +60,15 @@ class User(Base):
     total_saved_amount: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, server_default="0.00"
     )
+    # Extras: the selected UI theme and the bought ones (ids from extras_catalog).
+    # "classic" is free and never stored in owned_themes. Assign a new list to
+    # owned_themes: in-place changes of a JSONB list are not tracked.
+    active_theme: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="classic"
+    )
+    owned_themes: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

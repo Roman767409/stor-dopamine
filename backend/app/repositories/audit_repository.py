@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -76,6 +76,42 @@ def search_entries(
         .limit(page_size)
     ).all()
     return list(items), total
+
+
+# The user's newest `action` entry whose details contain every pair of `match`
+# (JSONB @>), e.g. {"idempotency_key": "..."}; None if there is none.
+# The actor index keeps this to the user's own entries.
+def find_user_entry(
+    db: Session, user_id: uuid.UUID, action: str, match: dict
+) -> AuditLog | None:
+    return db.scalars(
+        select(AuditLog)
+        .where(
+            AuditLog.actor_user_id == user_id,
+            AuditLog.action == action,
+            AuditLog.details.contains(match),
+        )
+        .order_by(AuditLog.id.desc())
+        .limit(1)
+    ).first()
+
+
+# created_at of the user's `action` entries in the last `window` (database clock),
+# oldest first
+def user_entry_times_since(
+    db: Session, user_id: uuid.UUID, action: str, window: timedelta
+) -> list[datetime]:
+    return list(
+        db.scalars(
+            select(AuditLog.created_at)
+            .where(
+                AuditLog.actor_user_id == user_id,
+                AuditLog.action == action,
+                AuditLog.created_at > func.now() - window,
+            )
+            .order_by(AuditLog.created_at, AuditLog.id)
+        ).all()
+    )
 
 
 # Distinct action names, sorted alphabetically

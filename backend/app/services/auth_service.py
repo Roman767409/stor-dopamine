@@ -33,6 +33,8 @@ def user_to_dict(user: User) -> dict:
         "virtual_balance": float(user.virtual_balance),
         "total_saved_amount": float(user.total_saved_amount),
         "created_at": user.created_at.isoformat(),
+        # UI theme chosen in Extras ("classic" by default)
+        "active_theme": user.active_theme,
     }
 
 
