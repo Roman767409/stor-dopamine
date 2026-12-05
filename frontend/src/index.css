@@ -1,1 +1,71 @@
 @import "tailwindcss";
+
+/*
+ * Winter theme (Extras). <html data-theme="winter"> re-defines the Tailwind palette
+ * variables the app uses (--color-gray-*, --color-white, the green accents), so
+ * every page turns cold blue-white without changing its classes. The classic theme
+ * has no attribute and keeps Tailwind's defaults. Text/background pairs keep at
+ * least 4.5:1 contrast, borders of form fields at least 3:1.
+ * Unlayered and with :root, so it wins over Tailwind's @layer theme values.
+ */
+:root[data-theme="winter"] {
+  --color-white: #fbfdff;
+  --color-gray-50: #f5f9fd;
+  --color-gray-100: #e7f0f9;
+  --color-gray-200: #d6e6f5;
+  --color-gray-300: #b9d1e8;
+  --color-gray-400: #6a89a6;
+  --color-gray-500: #557089;
+  --color-gray-600: #3d5873;
+  --color-gray-700: #2b4560;
+  --color-gray-800: #1c324a;
+  --color-gray-900: #0f2a45;
+  /* Accents: icy blue instead of green */
+  --color-green-100: #dcefff;
+  --color-green-400: #1d74b0;
+  --color-green-700: #165c8c;
+  --color-green-800: #114a72;
+  /* Error text stays red, a bit darker for the tinted background */
+  --color-red-600: #c4000a;
+
+  background-color: #f1f7fd;
+  color: #0b1f33;
+  color-scheme: light;
+}
+
+/*
+ * Light snowfall behind the content: two layers of CSS dots, no images or scripts.
+ * z-index -1 keeps it under the page, and it never takes clicks.
+ */
+:root[data-theme="winter"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, #c3daf0 0 2px, transparent 2.5px),
+    radial-gradient(circle, #d6e7f7 0 1.5px, transparent 2px);
+  background-size:
+    180px 180px,
+    110px 110px;
+  background-position:
+    0 0,
+    40px 60px;
+  animation: winter-snow 30s linear infinite;
+}
+
+@keyframes winter-snow {
+  to {
+    background-position:
+      60px 720px,
+      100px 500px;
+  }
+}
+
+/* No falling snow for people who asked for less motion */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="winter"] body::before {
+    display: none;
+  }
+}

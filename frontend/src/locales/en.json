@@ -36,6 +36,7 @@
     "home": "Home",
     "shop": "Shop",
     "about": "About us",
+    "extras": "Extras",
     "myOrders": "My orders",
     "dashboard": "Savings dashboard",
     "tracking": "Track parcel",
@@ -299,6 +300,83 @@
     "confirmText": "Your orders and savings stay as they are.",
     "confirmButton": "Reset balance"
   },
+  "extras": {
+    "title": "Extras",
+    "intro": "A winter look for the shop and extra DP. Everything here is a simulation that shows how in-app purchases work.",
+    "demo": "Demo: no real money is charged. Payments and ads are simulated.",
+    "loadError": "Could not load Extras",
+    "owned": "Owned",
+    "active": "Active",
+    "simulated": "Simulated",
+    "themes": {
+      "classic": "Classic",
+      "winter": "Winter"
+    },
+    "theme": {
+      "title": "Winter theme",
+      "text": "Cold blue-white colors and light snowfall on every page.",
+      "buy": "Buy for {{price}}",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "bought": "Winter theme bought. Turn it on whenever you like.",
+      "enabled": "Winter theme is on",
+      "disabled": "Classic theme is back",
+      "error": "Could not change the theme"
+    },
+    "paid": {
+      "title": "{{dp}} for {{price}}",
+      "text": "Top up your balance with a test card payment.",
+      "buy": "Buy",
+      "done": "{{dp}} added to your balance"
+    },
+    "ad": {
+      "cardTitle": "{{dp}} free (ad)",
+      "free": "Free",
+      "cardText": "Watch a {{seconds}}-second simulated ad.",
+      "left": "Ads left today: {{remaining}} of {{limit}}",
+      "nextAt": "Next ad: {{time}}",
+      "watch": "Watch ad",
+      "title": "Advertisement",
+      "label": "Ad",
+      "placeholder": "Your ad could be here",
+      "starting": "Loading the ad…",
+      "countdown_one": "{{count}} second",
+      "countdown_other": "{{count}} seconds",
+      "closeHint": "Closing the window before the end gives no reward.",
+      "ready": "Thanks for watching! You can get your DP now.",
+      "claim": "Get {{dp}}",
+      "claiming": "Getting your DP…",
+      "close": "Close",
+      "restart": "Watch again",
+      "done": "{{dp}} added for watching the ad",
+      "errors": {
+        "tooEarly_one": "The ad has not finished yet. Wait {{count}} more second.",
+        "tooEarly_other": "The ad has not finished yet. Wait {{count}} more seconds.",
+        "limit": "You have watched all ads for today.",
+        "limitUntil": "You have watched all ads for today. Next ad: {{time}}.",
+        "invalid": "This ad session has expired. Watch the ad again.",
+        "startFailed": "Could not start the ad. Try again.",
+        "claimFailed": "Could not get the reward. Try again."
+      }
+    },
+    "card": {
+      "title": "Test payment",
+      "banner": "Test payment: no real money, card data is not stored or sent",
+      "summary": "{{dp}} for {{price}}",
+      "number": "Card number",
+      "expiry": "Expiry date (MM/YY)",
+      "cvc": "CVC",
+      "hint": "Use the test card {{card}}, any future date and any 3 digits.",
+      "pay": "Pay {{price}}",
+      "paying": "Paying…",
+      "errors": {
+        "testNumber": "Use the test card number {{card}}",
+        "expiry": "Enter a future date as MM/YY",
+        "cvc": "Enter 3 digits",
+        "failed": "The payment did not go through. Try again."
+      }
+    }
+  },
   "auth": {
     "welcome": "Welcome!",
     "signUpTitle": "Sign up",
@@ -433,7 +511,16 @@
           "is_active": "visibility",
           "seller": "seller",
           "specs": "specifications"
-        }
+        },
+        "dpPackPurchased": "DP pack bought: +{{dp}} for {{price}} (simulated payment)",
+        "dpPackPurchasedNoAmounts": "DP pack bought (simulated payment)",
+        "adReward": "Ad reward: +{{dp}}",
+        "adRewardNoAmount": "Ad reward",
+        "themePurchased": "Theme bought: {{theme}} · {{price}}",
+        "themePurchasedNoPrice": "Theme bought: {{theme}}",
+        "themePurchasedNoTheme": "Theme bought",
+        "themeChanged": "Theme changed: {{from}} → {{to}}",
+        "themeChangedNoNames": "Theme changed"
       }
     },
     "analytics": {
@@ -507,7 +594,14 @@
     "INVALID_DATE_RANGE": "\"From\" date must not be later than \"To\" date.",
     "INVALID_PRICE_RANGE": "Min price must not be greater than max price.",
     "generic": "Something went wrong, please try again.",
-    "network": "Could not reach the server. Check your connection and try again."
+    "network": "Could not reach the server. Check your connection and try again.",
+    "AD_TOO_EARLY": "The ad has not finished yet.",
+    "AD_LIMIT_REACHED": "You have watched all ads for today.",
+    "AD_TOKEN_INVALID": "The ad session has expired. Watch the ad again.",
+    "THEME_NOT_OWNED": "Buy this theme first.",
+    "THEME_ALREADY_OWNED": "You already own this theme.",
+    "THEME_NOT_FOUND": "Theme not found.",
+    "PAYMENT_DECLINED": "The payment was declined."
   },
   "status": {
     "CREATED": "Created",

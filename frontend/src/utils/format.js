@@ -67,3 +67,10 @@ export function addDays(value, days) {
   date.setDate(date.getDate() + days)
   return date
 }
+
+// Simulated real-money price in euros: "€2.00" (en) / "2,00 €" (pl, uk)
+export function formatEur(amount) {
+  return new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }).format(
+    toNumber(amount)
+  )
+}

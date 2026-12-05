@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../api'
+import { applyTheme } from '../utils/theme'
 
 const ACCESS_KEY = 'access_token'
 const REFRESH_KEY = 'refresh_token'
@@ -53,6 +54,14 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   // Завантаження потрібне лише тоді, коли є збережений токен, який треба перевірити
   const [isLoading, setIsLoading] = useState(() => readItem(ACCESS_KEY) !== null)
+
+  // The Extras theme follows the signed-in user (active_theme from the backend);
+  // guests and logged-out visitors get the classic one. While the session is
+  // checked, the theme that index.html applied from storage stays as it is.
+  const activeTheme = user?.active_theme
+  useEffect(() => {
+    if (!isLoading) applyTheme(activeTheme)
+  }, [activeTheme, isLoading])
 
   // При завантаженні сторінки пробуємо відновити сесію за збереженими токенами
   useEffect(() => {
@@ -134,7 +143,12 @@ export function AuthProvider({ children }) {
     return me
   }
 
-  const value = { user, isLoading, register, login, logout, updateBalance, refreshUser }
+  // Merges user fields returned by the server (e.g. active_theme after a theme change)
+  function updateUser(fields) {
+    setUser((prev) => (prev ? { ...prev, ...fields } : prev))
+  }
+
+  const value = { user, isLoading, register, login, logout, updateBalance, updateUser, refreshUser }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

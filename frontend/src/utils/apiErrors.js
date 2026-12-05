@@ -18,6 +18,14 @@ const KNOWN_CODES = new Set([
   'NOTHING_TO_RESET',
   'INVALID_DATE_RANGE',
   'INVALID_PRICE_RANGE',
+  // Extras
+  'AD_TOO_EARLY',
+  'AD_LIMIT_REACHED',
+  'AD_TOKEN_INVALID',
+  'THEME_NOT_OWNED',
+  'THEME_ALREADY_OWNED',
+  'THEME_NOT_FOUND',
+  'PAYMENT_DECLINED',
 ])
 
 // { code, message } from the response body, or null (network error, aborted request)

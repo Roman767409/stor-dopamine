@@ -1,5 +1,31 @@
-// Base modal dialog: dark backdrop, closes on Esc and on a click outside the panel
+// Base modal dialog: dark backdrop, closes on Esc and on a click outside the panel.
+// Tab and Shift+Tab stay inside the dialog while it is open.
 import { useEffect, useId, useRef } from 'react'
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+// Keeps keyboard focus inside `panel`: Tab on the last control goes to the first one
+// and Shift+Tab on the first one (or on the panel itself) goes to the last one
+function trapFocus(event, panel) {
+  if (!panel) return
+  const controls = [...panel.querySelectorAll(FOCUSABLE)]
+  if (controls.length === 0) {
+    event.preventDefault()
+    panel.focus()
+    return
+  }
+  const first = controls[0]
+  const last = controls[controls.length - 1]
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || active === panel || !panel.contains(active))) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 
 function Modal({ title, onClose, children }) {
   const titleId = useId()
@@ -17,6 +43,7 @@ function Modal({ title, onClose, children }) {
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') onCloseRef.current()
+      else if (event.key === 'Tab') trapFocus(event, panelRef.current)
     }
 
     const previousOverflow = document.body.style.overflow

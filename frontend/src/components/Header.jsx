@@ -14,6 +14,8 @@ const links = [
   { href: '/', key: 'header.home' },
   { href: '/shop', key: 'header.shop' },
   { href: '/about', key: 'header.about' },
+  // Only for signed-in users: the page needs an account
+  { href: '/extras', key: 'header.extras', signedIn: true },
 ]
 
 // Links in the profile menu
@@ -47,6 +49,7 @@ function Header() {
   const { count: favoritesCount } = useFavorites()
   const { count: compareCount } = useCompare()
   const { user, isLoading, logout } = useAuth()
+  const visibleLinks = links.filter((link) => !link.signedIn || (!isLoading && user))
 
   // Close the profile menu on a click outside it or on Escape
   useEffect(() => {
@@ -84,7 +87,7 @@ function Header() {
 
         {/* Menu for wide screens */}
         <nav className="hidden md:flex gap-6 lg:gap-8 text-sm">
-          {links.map((link) => (
+          {visibleLinks.map((link) => (
             <Link key={link.href} to={link.href} className="whitespace-nowrap">
               {t(link.key)}
             </Link>
@@ -196,7 +199,7 @@ function Header() {
       {/* Drop-down menu for phones */}
       {isMenuOpen && (
         <nav className="md:hidden absolute left-0 right-0 top-full z-10 flex flex-col bg-white border-b border-gray-200 shadow-md">
-          {links.map((link) => (
+          {visibleLinks.map((link) => (
             <Link
               key={link.href}
               to={link.href}

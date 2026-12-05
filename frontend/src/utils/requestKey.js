@@ -14,3 +14,9 @@ export function isLanguageReload(resultKey, requestKey) {
   const current = JSON.parse(requestKey)
   return JSON.stringify(stored.slice(0, -1)) === JSON.stringify(current.slice(0, -1))
 }
+
+// A fresh Idempotency-Key for a write request (checkout-style): reuse the same key
+// when retrying the same purchase, create a new one for a new purchase
+export function makeIdempotencyKey() {
+  return crypto.randomUUID()
+}

@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>frontend</title>
+    <script>
+      // Applies the saved Extras theme before the first paint (see src/utils/theme.js).
+      // Only for a signed-in visitor: without tokens the page is always classic.
+      try {
+        if (localStorage.getItem('theme') === 'winter' && localStorage.getItem('access_token')) {
+          document.documentElement.dataset.theme = 'winter'
+        }
+      } catch {
+        // Storage is unavailable: classic theme
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

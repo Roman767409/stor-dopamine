@@ -42,6 +42,7 @@
     "home": "Strona główna",
     "shop": "Sklep",
     "about": "O nas",
+    "extras": "Dodatki",
     "myOrders": "Moje zamówienia",
     "dashboard": "Panel oszczędności",
     "tracking": "Śledzenie przesyłki",
@@ -317,6 +318,87 @@
     "confirmText": "Twoje zamówienia i oszczędności pozostaną bez zmian.",
     "confirmButton": "Przywróć saldo"
   },
+  "extras": {
+    "title": "Dodatki",
+    "intro": "Zimowy wygląd sklepu i dodatkowe DP. Wszystko tutaj to symulacja, która pokazuje, jak działają zakupy w aplikacjach.",
+    "demo": "Demo: żadne prawdziwe pieniądze nie są pobierane. Płatności i reklamy są symulowane.",
+    "loadError": "Nie udało się wczytać dodatków",
+    "owned": "Kupiony",
+    "active": "Aktywny",
+    "simulated": "Symulacja",
+    "themes": {
+      "classic": "Klasyczny",
+      "winter": "Zimowy"
+    },
+    "theme": {
+      "title": "Motyw zimowy",
+      "text": "Chłodne biało-niebieskie kolory i lekki śnieg na każdej stronie.",
+      "buy": "Kup za {{price}}",
+      "turnOn": "Włącz",
+      "turnOff": "Wyłącz",
+      "bought": "Kupiono motyw zimowy. Włącz go, kiedy zechcesz.",
+      "enabled": "Motyw zimowy jest włączony",
+      "disabled": "Wrócił motyw klasyczny",
+      "error": "Nie udało się zmienić motywu"
+    },
+    "paid": {
+      "title": "{{dp}} za {{price}}",
+      "text": "Doładuj saldo testową płatnością kartą.",
+      "buy": "Kup",
+      "done": "Dodano {{dp}} do salda"
+    },
+    "ad": {
+      "cardTitle": "{{dp}} za darmo (reklama)",
+      "free": "Za darmo",
+      "cardText": "Obejrzyj symulowaną reklamę ({{seconds}} s).",
+      "left": "Pozostało reklam na dziś: {{remaining}} z {{limit}}",
+      "nextAt": "Następna reklama: {{time}}",
+      "watch": "Obejrzyj reklamę",
+      "title": "Reklama",
+      "label": "Reklama",
+      "placeholder": "Tu może być Twoja reklama",
+      "starting": "Wczytywanie reklamy…",
+      "countdown_one": "{{count}} sekunda",
+      "countdown_few": "{{count}} sekundy",
+      "countdown_many": "{{count}} sekund",
+      "countdown_other": "{{count}} sekundy",
+      "closeHint": "Zamknięcie okna przed końcem oznacza brak nagrody.",
+      "ready": "Dziękujemy za obejrzenie! Możesz teraz odebrać DP.",
+      "claim": "Odbierz {{dp}}",
+      "claiming": "Odbieranie DP…",
+      "close": "Zamknij",
+      "restart": "Obejrzyj ponownie",
+      "done": "Dodano {{dp}} za obejrzenie reklamy",
+      "errors": {
+        "tooEarly_one": "Reklama jeszcze trwa. Poczekaj jeszcze {{count}} sekundę.",
+        "tooEarly_few": "Reklama jeszcze trwa. Poczekaj jeszcze {{count}} sekundy.",
+        "tooEarly_many": "Reklama jeszcze trwa. Poczekaj jeszcze {{count}} sekund.",
+        "tooEarly_other": "Reklama jeszcze trwa. Poczekaj jeszcze {{count}} sekundy.",
+        "limit": "Obejrzano już wszystkie reklamy na dziś.",
+        "limitUntil": "Obejrzano już wszystkie reklamy na dziś. Następna reklama: {{time}}.",
+        "invalid": "Sesja reklamy wygasła. Obejrzyj reklamę ponownie.",
+        "startFailed": "Nie udało się uruchomić reklamy. Spróbuj ponownie.",
+        "claimFailed": "Nie udało się odebrać nagrody. Spróbuj ponownie."
+      }
+    },
+    "card": {
+      "title": "Płatność testowa",
+      "banner": "Płatność testowa: bez prawdziwych pieniędzy, dane karty nie są zapisywane ani wysyłane",
+      "summary": "{{dp}} za {{price}}",
+      "number": "Numer karty",
+      "expiry": "Data ważności (MM/RR)",
+      "cvc": "CVC",
+      "hint": "Użyj karty testowej {{card}}, dowolnej przyszłej daty i dowolnych 3 cyfr.",
+      "pay": "Zapłać {{price}}",
+      "paying": "Płatność…",
+      "errors": {
+        "testNumber": "Użyj numeru karty testowej {{card}}",
+        "expiry": "Podaj przyszłą datę w formacie MM/RR",
+        "cvc": "Podaj 3 cyfry",
+        "failed": "Płatność nie powiodła się. Spróbuj ponownie."
+      }
+    }
+  },
   "auth": {
     "welcome": "Witaj!",
     "signUpTitle": "Rejestracja",
@@ -457,7 +539,16 @@
           "is_active": "widoczność",
           "seller": "sprzedawca",
           "specs": "specyfikacja"
-        }
+        },
+        "dpPackPurchased": "Kupiono pakiet DP: +{{dp}} za {{price}} (symulowana płatność)",
+        "dpPackPurchasedNoAmounts": "Kupiono pakiet DP (symulowana płatność)",
+        "adReward": "Nagroda za reklamę: +{{dp}}",
+        "adRewardNoAmount": "Nagroda za reklamę",
+        "themePurchased": "Kupiono motyw: {{theme}} · {{price}}",
+        "themePurchasedNoPrice": "Kupiono motyw: {{theme}}",
+        "themePurchasedNoTheme": "Kupiono motyw",
+        "themeChanged": "Zmieniono motyw: {{from}} → {{to}}",
+        "themeChangedNoNames": "Zmieniono motyw"
       }
     },
     "analytics": {
@@ -537,7 +628,14 @@
     "INVALID_DATE_RANGE": "Data „od” nie może być późniejsza niż data „do”.",
     "INVALID_PRICE_RANGE": "Cena minimalna nie może być wyższa niż maksymalna.",
     "generic": "Coś poszło nie tak, spróbuj ponownie.",
-    "network": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie."
+    "network": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+    "AD_TOO_EARLY": "Reklama jeszcze się nie skończyła.",
+    "AD_LIMIT_REACHED": "Obejrzano już wszystkie reklamy na dziś.",
+    "AD_TOKEN_INVALID": "Sesja reklamy wygasła. Obejrzyj reklamę ponownie.",
+    "THEME_NOT_OWNED": "Najpierw kup ten motyw.",
+    "THEME_ALREADY_OWNED": "Masz już ten motyw.",
+    "THEME_NOT_FOUND": "Nie znaleziono motywu.",
+    "PAYMENT_DECLINED": "Płatność została odrzucona."
   },
   "status": {
     "CREATED": "Utworzone",

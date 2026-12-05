@@ -18,6 +18,7 @@ import OrdersPage from './pages/OrdersPage'
 import OrderDetailsPage from './pages/OrderDetailsPage'
 import DashboardPage from './pages/DashboardPage'
 import ProfilePage from './pages/ProfilePage'
+import ExtrasPage from './pages/ExtrasPage'
 import AdminProductsPage from './pages/AdminProductsPage'
 import AdminLogsPage from './pages/AdminLogsPage'
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage'
@@ -101,6 +102,14 @@ function AppLayout() {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/extras"
+          element={
+            <ProtectedRoute>
+              <ExtrasPage />
             </ProtectedRoute>
           }
         />

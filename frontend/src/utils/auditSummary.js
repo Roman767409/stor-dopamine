@@ -1,6 +1,6 @@
 // Short human-readable summary of an audit log entry for the admin "Logs" table.
 // The raw details stay available as formatted JSON behind the "Show" button.
-import { formatNumber } from './format'
+import { formatEur, formatNumber } from './format'
 
 const SEPARATOR = ' · '
 
@@ -112,12 +112,61 @@ function balanceReset(details, t, formatDp) {
   })
 }
 
+// Extras amounts are exact decimal strings ("1000.00"); amount() reads them too.
+
+// Translated theme name; an unknown (future) theme shows its id
+function themeName(id, t) {
+  const theme = text(id)
+  if (!theme) return null
+  const key = `extras.themes.${theme}`
+  return t(key, { defaultValue: theme })
+}
+
+function formatEurSafe(value) {
+  return value === null ? null : formatEur(value)
+}
+
+function dpPackPurchased(details, t, formatDp) {
+  const dp = amount(details.dp_amount)
+  const price = formatEurSafe(amount(details.price_eur))
+  if (dp === null || price === null) return t('admin.logs.summary.dpPackPurchasedNoAmounts')
+  return t('admin.logs.summary.dpPackPurchased', { dp: formatDp(dp), price })
+}
+
+function adRewardGranted(details, t, formatDp) {
+  const dp = amount(details.dp_amount)
+  return dp === null
+    ? t('admin.logs.summary.adRewardNoAmount')
+    : t('admin.logs.summary.adReward', { dp: formatDp(dp) })
+}
+
+function themePurchased(details, t, formatDp) {
+  const theme = themeName(details.theme, t)
+  if (!theme) return t('admin.logs.summary.themePurchasedNoTheme')
+  const price = amount(details.price_dp)
+  return price === null
+    ? t('admin.logs.summary.themePurchasedNoPrice', { theme })
+    : t('admin.logs.summary.themePurchased', { theme, price: formatDp(price) })
+}
+
+function themeChanged(details, t) {
+  const from = themeName(details.from, t)
+  const to = themeName(details.to, t)
+  return from && to
+    ? t('admin.logs.summary.themeChanged', { from, to })
+    : t('admin.logs.summary.themeChangedNoNames')
+}
+
 const SUMMARIES = {
   ORDER_CREATED: orderCreated,
   PRODUCT_CREATED: productCreated,
   PRODUCT_UPDATED: productUpdated,
   PRODUCT_DELETED: productDeleted,
   BALANCE_RESET: balanceReset,
+  DP_PACK_PURCHASED: dpPackPurchased,
+  AD_REWARD_GRANTED: adRewardGranted,
+  THEME_PURCHASED: themePurchased,
+  THEME_CHANGED: themeChanged,
 }
 
 // entry: a log item from GET /api/admin/logs; t: i18next t(); formatDp: utils/format formatDp.
