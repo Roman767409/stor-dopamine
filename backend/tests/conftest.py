@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from dotenv import dotenv_values
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, text, update
 from sqlalchemy.engine import make_url
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -193,7 +193,12 @@ def admin_user(client, register_and_login, db_session) -> dict:
 
 @pytest.fixture
 def make_product(db_session):
-    """Factory: inserts a product straight into the DB (isolated from seeded data)."""
+    """Factory: inserts a product straight into the DB (isolated from seeded data).
+
+    The products are deactivated after the test, so they never push the seeded
+    products off the first page of the catalog in later tests.
+    """
+    created: list[uuid.UUID] = []
 
     def factory(
         price: str | Decimal = "100.00",
@@ -213,7 +218,15 @@ def make_product(db_session):
         db_session.add(product)
         db_session.commit()
         db_session.refresh(product)
+        created.append(product.id)
         return product
 
-    return factory
+    yield factory
+
+    if created:
+        db_session.rollback()
+        db_session.execute(
+            update(Product).where(Product.id.in_(created)).values(is_active=False)
+        )
+        db_session.commit()
 
