@@ -75,7 +75,19 @@
     "hours": "Godziny",
     "minutes": "Minuty",
     "seconds": "Sekundy",
-    "buyNow": "Kup teraz"
+    "buyNow": "Kup teraz",
+    "recommendations": {
+      "popularTitle": "Teraz popularne",
+      "personalizedTitle": "Polecane dla Ciebie",
+      "reasons": {
+        "popular": "Teraz popularne",
+        "new": "Nowość w sklepie",
+        "categoryPurchased": "Bo kupujesz w kategorii „{{category}}”",
+        "categoryFavorite": "Bo podoba Ci się kategoria „{{category}}”",
+        "categoryCompared": "Bo porównujesz produkty z kategorii „{{category}}”",
+        "categoryCart": "Na podstawie Twojego koszyka ({{category}})"
+      }
+    }
   },
   "shop": {
     "title": "Sklep",

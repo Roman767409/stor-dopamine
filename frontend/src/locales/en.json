@@ -63,7 +63,19 @@
     "hours": "Hours",
     "minutes": "Minutes",
     "seconds": "Seconds",
-    "buyNow": "Buy Now"
+    "buyNow": "Buy Now",
+    "recommendations": {
+      "popularTitle": "Popular right now",
+      "personalizedTitle": "Recommended for you",
+      "reasons": {
+        "popular": "Popular right now",
+        "new": "New in the store",
+        "categoryPurchased": "Because you bought from {{category}}",
+        "categoryFavorite": "Because you liked {{category}}",
+        "categoryCompared": "Because you compared {{category}}",
+        "categoryCart": "Because of your cart ({{category}})"
+      }
+    }
   },
   "shop": {
     "title": "Shop",

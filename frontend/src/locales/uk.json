@@ -75,7 +75,19 @@
     "hours": "Години",
     "minutes": "Хвилини",
     "seconds": "Секунди",
-    "buyNow": "Купити зараз"
+    "buyNow": "Купити зараз",
+    "recommendations": {
+      "popularTitle": "Популярне зараз",
+      "personalizedTitle": "Рекомендовано для вас",
+      "reasons": {
+        "popular": "Популярне зараз",
+        "new": "Новинка в магазині",
+        "categoryPurchased": "Бо ви купували в категорії «{{category}}»",
+        "categoryFavorite": "Бо вам до вподоби категорія «{{category}}»",
+        "categoryCompared": "Бо ви порівнювали товари з категорії «{{category}}»",
+        "categoryCart": "На основі вашого кошика ({{category}})"
+      }
+    }
   },
   "shop": {
     "title": "Магазин",
