@@ -50,6 +50,11 @@ assert re.fullmatch(r"[A-Za-z0-9_]+", TEST_DB_NAME), "Unexpected test database n
 
 # Point the application at the test database before it is imported
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# No real Gemini calls in tests, even if .env has a key: the AI mode is off by
+# default (load_dotenv does not override variables that are already set) and the
+# AI tests turn it on with a fake provider
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["AI_CHAT_ENABLED"] = "false"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -107,6 +112,19 @@ def test_database():
     _seed()
     yield TEST_DATABASE_URL
     app_database.engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def no_real_llm(monkeypatch):
+    """Safety net: a test that forgets to mock the provider gets an error, not a network call."""
+    import app.services.llm as llm
+    import app.services.llm.gemini as gemini
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("Real LLM provider used in tests; mock it")
+
+    monkeypatch.setattr(llm, "get_provider", refuse)
+    monkeypatch.setattr(gemini.genai, "Client", refuse)
 
 
 @pytest.fixture

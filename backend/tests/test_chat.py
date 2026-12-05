@@ -23,7 +23,9 @@ def ask(client, headers, message, lang=None):
     response = client.post(CHAT_URL, json=payload, headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"reply", "intent", "suggestions"}
+    assert set(body) == {"reply", "intent", "suggestions", "mode"}
+    # The AI mode is off in tests unless a test turns it on
+    assert body["mode"] == "rules"
     assert len(body["suggestions"]) <= 3
     return body
 
