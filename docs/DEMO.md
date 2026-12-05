@@ -95,6 +95,24 @@ language stays. Continue the demo in English.
 form shows that the email is already registered, because emails are unique
 regardless of case.
 
+**Recommendations (≈ 40 s):** Open the home page and scroll down to the block
+above the footer. The new account has no history, so it is titled **Popular
+right now**: the best-selling products of the last 30 days (or the newest
+ones, "New in the store"). Click the heart on one card, e.g. a product from
+**Home**.
+
+**Expect:** About a second later the title changes to **Recommended for you**
+without a page reload. The cards are other products of the same category with
+a small gray line "Because you liked Home"; the liked product itself is not
+shown. **PL** and **UA** translate the title and the reasons at once. After
+the purchase in step 6 the home page shows "Because you bought from …" for
+that category.
+
+**Say:** "These are fixed rules, not machine learning: popularity over 30 days
+and category points 3 for a purchase, 2 for favorites or comparison, 1 for the
+cart. Favorites, comparison and cart live in the browser, so the page sends
+their product ids to the API."
+
 ### 3. Catalog and search (≈ 1 min)
 
 **Do:** Open **Shop**. Type `lamp` or `mug` in the search box, then pick a

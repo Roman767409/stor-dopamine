@@ -53,6 +53,15 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
   `localStorage` per user; unavailable products are removed automatically. The
   order and the labels of the specification rows are defined by the frontend
   (`utils/specs.js` and the `specs.*` translations).
+- Home page recommendations (see
+  [below](#home-page-recommendations-rules-not-machine-learning)): a block of up to 8
+  products titled **Popular right now** for guests and new accounts, and
+  **Recommended for you** once the user has bought something or has products in
+  favorites, comparison or cart. Each card has a small gray reason line, e.g.
+  "Because you liked Home" or "New in the store". The frontend sends the ids of
+  those browser lists (the last 20 of each) and asks again 600 ms after they
+  change or at once after a language switch, keeping the old cards on screen
+  meanwhile. On an error or an empty answer the block is simply not shown.
 - Checkout with a shipping address. The test card form is client-side only;
   no card data is sent to the backend. Orders are idempotent through the
   `Idempotency-Key` header.
@@ -269,7 +278,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 363 tests and runs in about two minutes.
+The suite has 398 tests and runs in about two minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -291,6 +300,7 @@ The suite has 363 tests and runs in about two minutes.
 | `test_audit_immutability.py` | direct `UPDATE`/`DELETE` on `audit_logs` fails; `ORDER_CREATED` is written once per idempotency key |
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
+| `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
 
 ## API
 
@@ -301,7 +311,8 @@ and response models.
 Roles: **Public**: no token needed. **User**: any signed-in user (client or
 admin), via `Authorization: Bearer <access_token>`. **Admin**: `admin` role
 only. Without a token the API returns 401; with a wrong role it returns 403
-`FORBIDDEN`.
+`FORBIDDEN`. **Public, optional token**: works without a token; a token, if
+sent, must be valid (otherwise 401) and personalizes the response.
 
 **Localized texts.** Responses are localized by the `Accept-Language` header
 (`en`, `pl`, `uk`; `ua` is treated as `uk`). Only the first language in the
@@ -334,6 +345,7 @@ language → English → any available translation.
 | GET | `/api/categories` | Public | Categories with active product counts |
 | GET | `/api/products` | Public | Active products: `page`, `page_size`, `category` (slug), `q`, `min_price`, `max_price`, `seller` (exact name), `sort`. `q` matches the base title, every translation and the seller; `title_asc` sorts by the localized title |
 | GET | `/api/products/{product_id}` | Public | One active product. 404 `PRODUCT_NOT_FOUND` |
+| GET | `/api/recommendations` | Public, optional token | Home page picks (see [below](#home-page-recommendations-rules-not-machine-learning)): `limit` (1–12, default 8) and optional `favorite_ids`, `compare_ids`, `cart_ids` (comma-separated UUIDs, ≤ 20 each). Returns `{"strategy": "popular" \| "personalized", "items"}`; each item has the catalog list fields plus `reason` (`popular`, `new`, `category_purchased`, `category_favorite`, `category_compared`, `category_cart`) and `reason_category` (localized category name or null). No token → guest; a bad token → 401; a bad UUID, more than 20 ids or `limit` out of range → 422 |
 | POST | `/api/orders` | User | Checkout. Requires the `Idempotency-Key` header. 201 new order, 200 replay of the same key; 400 `INSUFFICIENT_FUNDS`, 409 `PRODUCT_UNAVAILABLE` |
 | GET | `/api/orders` | User | Own order history, newest first, paginated |
 | GET | `/api/orders/{order_id}` | User | Own order details with lines. 404 `ORDER_NOT_FOUND` |
@@ -486,3 +498,32 @@ DopaBot (`POST /api/chat`, `app/services/chat_service.py`) is deliberately
 - **Privacy:** chat history is not stored on the server, not written to the
   audit log and messages are not logged. In the browser, the conversation
   lives only in the widget's state and disappears on page reload.
+
+### Home page recommendations: rules, not machine learning
+
+`GET /api/recommendations` (`app/services/recommendation_service.py`) picks
+products for the home page with a few fixed rules. There is no machine
+learning, no AI and no external service, and the result is the same every
+time for the same data.
+
+- **Popular.** A product's popularity is how many units of it were ordered in
+  the last 30 days, by all users. If fewer products than `limit` were sold in
+  that window, products sold earlier come next, and then the newest active
+  products. Sold products get `reason: "popular"`, the newest ones
+  `reason: "new"`. Guests always get this list.
+- **Personalized.** For a signed-in user every category gets points:
+  **3** for each different product of it the user has bought, **2** for each
+  product in favorites, **2** for each product in the comparison and **1** for
+  each product in the cart. Products of categories with points come first:
+  more points first, then more popular, then newer. Products the user already
+  bought or has in favorites, comparison or cart are not shown. The reason is
+  the strongest signal of the category (bought → favorite → compared → cart),
+  e.g. `category_purchased`, and `reason_category` names that category.
+- **Fill-in.** If there are not enough such products, the list is filled with
+  popular ones, without repeats. A user with no signals at all gets the plain
+  popular list (`strategy: "popular"`).
+- **Data from the client.** Cart, favorites and comparison live only in the
+  browser (`localStorage`), so the frontend sends their product ids in the
+  query. Unknown or inactive ids are simply ignored. Purchases come from the
+  `orders` and `order_items` tables. No new tables are used.
+- Only active products are returned; all ranking happens in one SQL query.
