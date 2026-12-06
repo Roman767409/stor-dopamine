@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import api from '../api'
 import RecommendationsSection from '../components/RecommendationsSection'
+import { focusRing } from '../utils/styles'
 
 // `key` is the translation key of the label
 const timer = [
@@ -43,9 +45,13 @@ function HomePage() {
           <h1 className="text-4xl md:text-5xl font-bold leading-tight">
             {t('home.heroTitle')}
           </h1>
-          <button className="self-start bg-gray-200 hover:bg-gray-300 rounded-full px-8 py-3 font-medium">
+          {/* Real link to the catalog: /shop is public, so guests go there too */}
+          <Link
+            to="/shop"
+            className={`self-start bg-gray-200 hover:bg-gray-300 rounded-full px-8 py-3 font-medium ${focusRing}`}
+          >
             {t('home.startNow')}
-          </button>
+          </Link>
         </div>
         <div className="bg-gray-200 rounded-xl h-72" />
       </section>
