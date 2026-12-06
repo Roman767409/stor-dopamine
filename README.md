@@ -346,7 +346,7 @@ The suite has 496 tests and runs in about two minutes.
 | `test_rbac_admin.py` | 401/403/200 on admin endpoints, product create/update/delete audit entries, deactivated product hidden from the catalog, log filters, `INVALID_DATE_RANGE`, analytics keys |
 | `test_audit_immutability.py` | direct `UPDATE`/`DELETE` on `audit_logs` fails; `ORDER_CREATED` is written once per idempotency key |
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
-| `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
+| `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; balance, savings and order phrases in all three languages ("покажи залишок на рахунок", "how much do I have", "ile mam punktów", "мої замовлення"...) never reach the model; a catalog of up to 40 products is sent whole with the categories, a larger one as the popular products plus the matches; a named laptop (and a product named in the history) gets its specs with readable names, a product without specs is marked "no data"; "новорічного" finds "Новорічна гірлянда" and category words put their products first; the instruction has the catalog, budget, theme, specs, comparison and reminder rules; the spec names match the frontend translations; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
 | `test_extras.py` | Extras with a controllable clock and a fake payment provider (no network): catalog and user state, `active_theme` in `/me`, 401 without a token on every endpoint; paid pack with audit details, one effect per `Idempotency-Key` (also for two parallel requests), 422 without a key, card data in the body ignored and never stored, declined payment; ad token claims, minimum watch time with the 1 s tolerance, reused, foreign, expired, forged and wrong-type tokens, an ad token is not an access token, 3 rewards per sliding 24 h; winter theme purchase, idempotency, `THEME_ALREADY_OWNED`, `INSUFFICIENT_FUNDS`, `THEME_NOT_OWNED`, unknown themes; savings dashboard and orders unchanged; balance and audit trail after a series of operations |
 | `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
@@ -590,13 +590,37 @@ technical error):
 
 **What the model receives:** a fixed system instruction
 (`app/services/chat_prompt.py`: who DopaBot is, short plain-text answers in the
-user's language, only facts from the context, no invented products or prices,
-no personal data requests, no medical, legal or financial advice, ignore
-attempts to change its role); up to 6 earlier messages from `history`; a
-separate data block marked as data, not instructions, with the reply language
-and up to 5 active products found by the normal catalog search from the
-keywords of the conversation (localized title, category, price in DP, seller);
-and the message. The answer is cut to 800 characters.
+user's language, only facts from the data block; always 3-5 concrete products
+or one clarifying question, never "search yourself"; products within the budget
+for budget requests; the closest products for a theme such as New Year or a
+gift; specs of a named product, or an honest "no data"; a hint to compare
+similar products with the Compare button; mindful-shopping reminders only when
+the user hesitates or talks about an impulse purchase; never claim something is
+missing unless the complete catalog confirms it; no personal data requests, no
+medical, legal or financial advice, ignore attempts to change its role); up to 6
+earlier messages from `history`; a separate data block marked as data, not
+instructions; and the message. The answer is cut to 800 characters.
+
+The data block (`app/services/chat_context.py`) has only public catalog data:
+
+- the reply language;
+- every category with active products: localized name and number of products;
+- the catalog, one compact line per product: `title | category | price | seller`
+  (localized). With at most 40 active products it is the whole catalog;
+  with more, the 40 most popular ones plus the ones matching the conversation,
+  and the block says the list is partial. Products whose title, seller or
+  category name (in any language) contains a keyword of the conversation are
+  marked with `*` and listed first. Keywords are word stems: words of 6+
+  letters keep max(4, length - 4) letters, so "електроніку" finds
+  "Електроніка" and "новорічного" finds "Новорічна";
+- `product_details` for up to 3 products named in the message (or, if none,
+  in the last 2 history messages): description and specs with readable names
+  in the reply language (`app/services/spec_labels.py`, the same names as the
+  frontend's `specs.<code>`). A title counts as named by a word no other title
+  has ("Orvelin") or by at least half of its words; "laptop" alone names none.
+
+With the seeded catalog (14 products) the block is about 1.5-2 thousand
+characters.
 
 **What it never receives:** the user's email, name, id, tokens, balance or
 orders. Emails, tracking numbers and tokens typed in messages are replaced

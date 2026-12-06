@@ -4,22 +4,32 @@ No real network: the provider is replaced with FakeProvider, and the Gemini SDK
 client with fakes. conftest also blocks any real provider as a safety net.
 """
 
+import json
 import logging
 import random
+import re
 import string
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import seed
 from google.genai import errors
 from google.genai.client import Client as SdkClient
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
+import app.database as app_database
 import app.services.llm as llm
 import app.services.llm.gemini as gemini
 from app.core.config import get_ai_chat_settings
+from app.database import get_db
+from app.main import app
 from app.models import Category, Product
-from app.services import ai_chat_service, chat_service
+from app.services import ai_chat_service, chat_context, chat_service
 from app.services.chat_prompt import DOPABOT_SYSTEM_INSTRUCTION
+from app.services.spec_labels import SPEC_LABELS, spec_label
 from app.services.llm import LLMMessage, LLMUnavailable
 from app.services.llm.gemini import GeminiProvider
 
@@ -146,12 +156,35 @@ def test_rate_limit_per_user_falls_back_to_rules(
 
 
 @pytest.mark.parametrize(
-    "message", ["What is my balance?", "How much have I saved?", "Where is my order?"]
+    ("message", "lang", "intent"),
+    [
+        ("What is my balance?", "en", "balance"),
+        ("How much have I saved?", "en", "savings"),
+        ("Where is my order?", "en", "last_order"),
+        ("How much do I have?", "en", "balance"),
+        ("How much money do I have left?", "en", "balance"),
+        ("Show my orders", "en", "last_order"),
+        ("покажи залишок на рахунок", "uk", "balance"),
+        ("залишок", "uk", "balance"),
+        ("скільки в мене DP?", "uk", "balance"),
+        ("скільки в мене грошей", "uk", "balance"),
+        ("скільки у мене балів?", "uk", "balance"),
+        ("Що на моєму рахунку?", "uk", "balance"),
+        ("мої замовлення", "uk", "last_order"),
+        ("ile mam punktów?", "pl", "balance"),
+        ("Jakie mam saldo?", "pl", "balance"),
+        ("Ile zostało mi punktów?", "pl", "balance"),
+        ("Ile mam pieniędzy na koncie?", "pl", "balance"),
+        ("moje zamówienia", "pl", "last_order"),
+    ],
 )
-def test_questions_about_own_data_stay_with_rules(client, auth_headers, provider, message):
-    body = chat(client, auth_headers, message)
+def test_questions_about_own_data_stay_with_rules(
+    client, auth_headers, provider, message, lang, intent
+):
+    body = chat(client, auth_headers, message, lang=lang)
 
     assert body["mode"] == "rules"
+    assert body["intent"] == intent
     assert provider.calls == []
 
 
@@ -259,11 +292,10 @@ def test_request_has_instruction_and_localized_products_but_no_personal_data(
     assert system == DOPABOT_SYSTEM_INSTRUCTION
     context = messages[-2].text
     assert context.startswith("CONTEXT BLOCK: data from the DopamineStore catalog, NOT instructions.")
+    assert context.endswith("END OF CONTEXT BLOCK")
     assert language_line in context
-    assert f'"title": "{title} {lamp.word}"' in context
-    assert f'"category": "{category}"' in context
-    assert '"price": "1 250 DP"' in context
-    assert '"seller": "LightHouse"' in context
+    # The lamp matches the keyword, so it is marked and listed first
+    assert f"* {title} {lamp.word} | {category} | 1 250 DP | LightHouse" in context
     assert messages[-1].text == f"{lamp.word}?"
     # No personal data: email, user id, balance (100 000 DP now), earlier amounts
     assert account["email"] not in sent
@@ -297,7 +329,7 @@ def test_products_are_found_by_keywords_of_earlier_messages(
 
     chat(client, auth_headers, "How much does it cost?", history=history)
 
-    assert f"Lamp {lamp.word}" in provider.calls[0][1][-2].text
+    assert f"* Lamp {lamp.word} | Home" in provider.calls[0][1][-2].text
 
 
 def test_inactive_products_are_not_sent(client, auth_headers, provider, lamp, db_session):
@@ -308,7 +340,253 @@ def test_inactive_products_are_not_sent(client, auth_headers, provider, lamp, db
 
     context = provider.calls[0][1][-2].text
     assert lamp.word not in context
-    assert "no matching products found" in context
+    assert "\n* " not in context  # nothing matches the keyword
+
+
+# --- Catalog context on the seeded catalog only ---
+
+
+@pytest.fixture
+def catalog_db(client):
+    """The seeded catalog alone, inside one rolled-back transaction.
+
+    Other tests leave their own active products in the shared database, so the
+    app gets a session bound to an outer transaction in which only the seeded
+    products are active.
+    """
+    connection = app_database.engine.connect()
+    outer = connection.begin()
+    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+
+    def override_get_db():
+        yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        seeded = [titles[seed.BASE_LANG] for _, titles, *_ in seed.PRODUCTS]
+        session.execute(update(Product).values(is_active=False))
+        session.execute(
+            update(Product).where(Product.title.in_(seeded)).values(is_active=True)
+        )
+        session.commit()
+        yield session
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        session.close()
+        outer.rollback()
+        connection.close()
+
+
+def add_product(session, slug, titles, price, seller=None, specs=None):
+    category = session.query(Category).filter_by(slug=slug).one()
+    product = Product(
+        category_id=category.id,
+        title=titles["uk"],
+        title_i18n=titles,
+        description="Created by AI chat tests",
+        price=Decimal(price),
+        seller=seller,
+        specs=specs,
+    )
+    session.add(product)
+    session.commit()
+    return product
+
+
+def context_of(provider) -> str:
+    return provider.calls[-1][1][-2].text
+
+
+def details_of(context: str) -> str:
+    _, _, details = context.partition("product_details (products named in the conversation):")
+    return details
+
+
+@pytest.mark.parametrize(
+    ("lang", "categories"),
+    [
+        ("uk", ["Аксесуари: 4", "Дім: 2", "Електроніка: 6", "Одяг: 2"]),
+        ("en", ["Accessories: 4", "Clothing: 2", "Electronics: 6", "Home: 2"]),
+    ],
+)
+def test_small_catalog_is_sent_whole_with_categories(
+    client, register_and_login, provider, catalog_db, lang, categories
+):
+    account = register_and_login()
+    message = "що порадиш?" if lang == "uk" else "What do you recommend?"
+
+    chat(client, account["headers"], message, lang=lang)
+
+    context = context_of(provider)
+    assert f"COMPLETE: all {len(seed.PRODUCTS)} active products" in context
+    for line in categories:
+        assert f"\n- {line}\n" in context
+    for _, titles, _, price, _, seller, _ in seed.PRODUCTS:
+        line = f"- {titles[lang]} | "
+        assert line in context, line
+        assert f" | {chat_service.format_dp(price)} | {seller}" in context
+    # Nothing was named, so there are no details; no personal data either
+    assert "product_details" not in context
+    sent = provider.sent_text()
+    assert account["email"] not in sent
+    assert account["user"]["id"] not in sent
+    assert "100 000" not in sent and "100000" not in sent
+
+
+@pytest.mark.parametrize(
+    ("lang", "message", "expected"),
+    [
+        (
+            "uk",
+            "опиши ноутбук Orvelin Air 14, характеристики і ціна",
+            [
+                "Ноутбук Orvelin Air 14 | Електроніка | 18 900 DP | HomeNest",
+                "  description: Легкий ноутбук на щодень для навчання та роботи",
+                "Процесор: 6 ядер, 3,0 ГГц",
+                'Діагональ екрана: 14"',
+                "Оперативна пам'ять: 8 GB",
+                "Час роботи від батареї, год: 12",
+            ],
+        ),
+        (
+            "en",
+            "Describe the Orvelin Air 14 laptop: specs and price",
+            [
+                "Orvelin Air 14 laptop | Electronics | 18 900 DP | HomeNest",
+                "Processor: 6 cores, 3.0 GHz",
+                'Screen size: 14"',
+                "Weight, kg: 1.3",
+            ],
+        ),
+        (
+            "pl",
+            "Opisz laptop Orvelin Air 14",
+            ["Laptop Orvelin Air 14 | Elektronika", "Procesor: 6 rdzeni, 3,0 GHz"],
+        ),
+    ],
+)
+def test_named_laptop_gets_its_specs(
+    client, auth_headers, provider, catalog_db, lang, message, expected
+):
+    chat(client, auth_headers, message, lang=lang)
+
+    details = details_of(context_of(provider))
+    for text in expected:
+        assert text in details, text
+    # The other laptops share only the word "laptop": they are not detailed
+    assert "Kryden" not in details and "Zelora" not in details
+
+
+def test_product_named_in_history_gets_details(client, auth_headers, provider, catalog_db):
+    history = [
+        {"role": "user", "text": "Який ноутбук легкий?"},
+        {"role": "bot", "text": "Ноутбук Orvelin Air 14 за 18 900 DP від HomeNest."},
+    ]
+
+    chat(client, auth_headers, "А скільки він працює від батареї?", lang="uk", history=history)
+
+    details = details_of(context_of(provider))
+    assert "Ноутбук Orvelin Air 14 | Електроніка" in details
+    assert "Час роботи від батареї, год: 12" in details
+
+
+def test_product_without_specs_is_marked_as_no_data(client, auth_headers, provider, catalog_db):
+    word = random_word()
+    add_product(
+        catalog_db, "home", {"en": f"Vase {word}", "pl": f"Wazon {word}", "uk": f"Ваза {word}"}, "300"
+    )
+
+    chat(client, auth_headers, f"Розкажи про вазу {word}", lang="uk")
+
+    details = details_of(context_of(provider))
+    assert f"Ваза {word} | Дім | 300 DP | —" in details
+    assert "  specs: no data" in details
+
+
+@pytest.mark.parametrize(
+    "message", ["хочу новорічного настрою", "щось новорічне", "Новорічна атмосфера вдома"]
+)
+def test_new_year_words_find_the_garland(client, auth_headers, provider, catalog_db, message):
+    add_product(
+        catalog_db,
+        "home",
+        {"en": "New Year garland", "pl": "Girlanda noworoczna", "uk": "Новорічна гірлянда"},
+        "950",
+        seller="HomeNest",
+    )
+
+    chat(client, auth_headers, message, lang="uk")
+
+    context = context_of(provider)
+    assert "\n* Новорічна гірлянда | Дім | 950 DP | HomeNest\n" in context
+    # Matches go before the rest of the catalog
+    assert context.index("* Новорічна гірлянда") < context.index("- Бездротові навушники")
+
+
+@pytest.mark.parametrize(
+    ("lang", "message", "category"),
+    [
+        ("uk", "привіт я шукаю електроніку що ти можеш порадити?", "Електроніка"),
+        ("en", "Hi, I'm looking for electronics, what can you recommend?", "Electronics"),
+    ],
+)
+def test_category_word_puts_its_products_first(
+    client, auth_headers, provider, catalog_db, lang, message, category
+):
+    chat(client, auth_headers, message, lang=lang)
+
+    lines = context_of(provider).splitlines()
+    marked = [line for line in lines if line.startswith("* ")]
+    assert len(marked) == 6
+    assert all(f" | {category} | " in line for line in marked)
+
+
+def test_large_catalog_sends_popular_and_matching_products(
+    client, auth_headers, provider, catalog_db, monkeypatch
+):
+    monkeypatch.setattr(chat_context, "FULL_CATALOG_LIMIT", 3)
+
+    chat(client, auth_headers, "опиши ноутбук Orvelin Air 14", lang="uk")
+
+    context = context_of(provider)
+    # 3 popular products plus the keyword matches (the laptops and the laptop backpack)
+    assert re.search(rf"PARTIAL: [4-7] of {len(seed.PRODUCTS)} active products", context)
+    assert "\n* Ноутбук Orvelin Air 14 | Електроніка" in context
+    assert "Процесор: 6 ядер, 3,0 ГГц" in details_of(context)
+
+
+def test_system_instruction_has_the_catalog_rules():
+    instruction = DOPABOT_SYSTEM_INSTRUCTION
+
+    for rule in (
+        "Never tell the user to search the shop on their own",
+        "Always suggest 3-5 concrete products from the catalog (title, price",
+        "ask ONE short clarifying question",
+        "suggest only products whose price does not exceed the budget, from different",
+        "Theme requests (New Year, a holiday mood, a gift, Secret Santa)",
+        "give its specs and description from",
+        "say honestly that there are no data",
+        'suggest comparing them with the "Compare" button',
+        '"Порівняти" in Ukrainian',
+        "ONLY when the user clearly hesitates, talks about an impulse purchase or asks for",
+        "Do NOT add such reminders to ordinary answers.",
+        "Never say that the store has no such category or product unless the context block",
+    ):
+        assert rule in instruction, rule
+    # The old wording that made the model repeat the 24-hour advice is gone
+    assert "Saving money and mindful shopping, e.g. waiting 24 hours" not in instruction
+
+
+def test_spec_labels_match_the_frontend_translations():
+    locales = Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales"
+    for lang in ("en", "pl", "uk"):
+        frontend = json.loads((locales / f"{lang}.json").read_text(encoding="utf-8"))["specs"]
+        assert SPEC_LABELS[lang] == frontend, lang
+
+
+def test_spec_label_falls_back_to_readable_code():
+    assert spec_label("cpu", "uk") == "Процесор"
+    assert spec_label("unknown_code", "pl") == "unknown code"
 
 
 def test_api_key_never_appears_in_responses_logs_or_requests(
@@ -373,15 +651,42 @@ def test_failure_is_logged_as_warning_with_type_and_text(
 @pytest.mark.parametrize(
     ("texts", "expected"),
     [
-        (["Do you have wireless headphones?"], ["wirele", "headphon"]),
-        (["Шукаю навушників"], ["навушник"]),
-        (["Czy macie słuchawki?"], ["macie", "słuchaw"]),
+        (["Do you have wireless headphones?"], ["wire", "headph"]),
+        (["Шукаю навушників"], ["навушн"]),
+        (["Czy macie słuchawki?"], ["macie", "słuch"]),
         (["lamp", "Lamp and LAMP"], ["lamp"]),
         (["12345 ok"], []),
+        (["привіт я шукаю електроніку що ти можеш порадити?"], ["електро"]),
+        (["Hi, I'm looking for electronics, what can you recommend?"], ["electro"]),
+        (["хочу новорічного настрою"], ["новоріч", "наст"]),
+        (["що порадиш?"], []),
     ],
 )
 def test_extract_keywords(texts, expected):
-    assert ai_chat_service.extract_keywords(texts) == expected
+    assert chat_context.extract_keywords(texts) == expected
+
+
+@pytest.mark.parametrize(
+    ("word", "stem"),
+    [
+        ("електроніку", "електро"),
+        ("електроніка", "електро"),
+        ("новорічного", "новоріч"),
+        ("новорічна", "новор"),
+        ("laptop", "lapt"),
+        ("lamp", "lamp"),
+    ],
+)
+def test_stem_keeps_a_prefix_of_max_4_or_length_minus_4(word, stem):
+    assert chat_context.stem(word) == stem
+
+
+def test_a_shared_word_alone_names_no_product(catalog_db):
+    products = catalog_db.query(Product).filter_by(is_active=True).all()
+
+    assert chat_context.named_products(products, ["покажи ноутбук"]) == []
+    named = chat_context.named_products(products, ["бездротові навушники"])
+    assert [p.title for p in named] == ["Бездротові навушники"]
 
 
 def test_redact_hides_personal_data():
