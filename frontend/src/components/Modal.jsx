@@ -57,9 +57,10 @@ function Modal({ title, onClose, children }) {
     }
   }, [])
 
+  // z-[60]: the modal dialog also covers the chat window and its button (z-50)
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-gray-900/50 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}

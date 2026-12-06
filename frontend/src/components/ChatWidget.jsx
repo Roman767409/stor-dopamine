@@ -4,7 +4,7 @@
 // HISTORY_SIZE messages are sent with every request so the AI mode keeps the context.
 // Interface texts follow the UI language. The bot answers in the language of the message
 // (English, Polish or Ukrainian); for a neutral message it uses the UI language sent as `lang`.
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import axios from 'axios'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -44,6 +44,36 @@ const ERROR_KEYS = {
 const RETRYABLE = new Set(['timeout', 'retry'])
 
 const smallButton = `rounded-full px-3 py-1.5 text-xs font-medium bg-gray-200 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200 ${focusRing}`
+
+// The visible part of the layout viewport from window.visualViewport, as "top bottom height"
+// in px: top/bottom are the hidden parts (e.g. the on-screen keyboard). A string keeps the
+// snapshot stable for useSyncExternalStore. Empty without the API or while pinch-zoomed.
+function subscribeViewport(callback) {
+  const viewport = window.visualViewport
+  window.addEventListener('resize', callback)
+  viewport?.addEventListener('resize', callback)
+  viewport?.addEventListener('scroll', callback)
+  return () => {
+    window.removeEventListener('resize', callback)
+    viewport?.removeEventListener('resize', callback)
+    viewport?.removeEventListener('scroll', callback)
+  }
+}
+
+function viewportSnapshot() {
+  const viewport = window.visualViewport
+  if (!viewport || viewport.scale > 1.01) return ''
+  const top = Math.max(0, Math.round(viewport.offsetTop))
+  const bottom = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+  return `${top} ${bottom} ${Math.round(viewport.height)}`
+}
+
+// CSS variables for .chat-panel and .chat-toggle (see index.css)
+function viewportStyle(snapshot) {
+  if (!snapshot) return undefined
+  const [top, bottom, height] = snapshot.split(' ')
+  return { '--vv-top': `${top}px`, '--vv-bottom': `${bottom}px`, '--vv-height': `${height}px` }
+}
 
 // The greeting text is not stored: it is translated on every render, so it follows the language
 function greetingMessage() {
@@ -98,6 +128,8 @@ function ChatWidget() {
   const abortRef = useRef(null)
   const refocusRef = useRef(false)
   const panelRef = useRef(null)
+  // Keeps the window and its input above the on-screen keyboard
+  const viewport = viewportStyle(useSyncExternalStore(subscribeViewport, viewportSnapshot, () => ''))
   const listRef = useRef(null)
   const inputRef = useRef(null)
   const toggleRef = useRef(null)
@@ -215,9 +247,11 @@ function ChatWidget() {
           onKeyDown={(event) => {
             if (event.key === 'Escape') closeChat()
           }}
-          className="fixed z-50 inset-x-2 top-2 bottom-20 sm:inset-auto sm:right-4 sm:bottom-24 sm:w-[360px] sm:h-[520px] flex flex-col overflow-hidden bg-white border border-gray-200 rounded-xl shadow-md outline-none"
+          style={viewport}
+          // Size and position: .chat-panel in index.css (limited by the visible screen height)
+          className="chat-panel z-50 flex flex-col overflow-hidden bg-white border border-gray-200 rounded-xl shadow-md outline-none"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
               <h2 className="font-semibold">DopaBot</h2>
@@ -236,7 +270,7 @@ function ChatWidget() {
             ref={listRef}
             aria-live="polite"
             aria-label={t('chat.messages')}
-            className="flex-1 overflow-y-auto p-4 flex flex-col gap-3"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 flex flex-col gap-3"
           >
             {messages.map((message, index) => (
               <Fragment key={message.id}>
@@ -309,7 +343,7 @@ function ChatWidget() {
             )}
           </div>
 
-          <div className="border-t border-gray-200 p-3">
+          <div className="shrink-0 border-t border-gray-200 p-3">
             {user ? (
               <form onSubmit={handleSubmit} className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
@@ -373,7 +407,8 @@ function ChatWidget() {
         onClick={() => setIsOpen((open) => !open)}
         aria-label={isOpen ? t('chat.closeToggle') : t('chat.open')}
         aria-expanded={isOpen}
-        className={`fixed bottom-4 right-4 z-50 w-14 h-14 rounded-full bg-gray-900 hover:bg-gray-700 text-white text-2xl shadow-md flex items-center justify-center ${focusRing}`}
+        style={viewport}
+        className={`chat-toggle z-50 w-14 h-14 rounded-full bg-gray-900 hover:bg-gray-700 text-white text-2xl shadow-md flex items-center justify-center ${focusRing}`}
       >
         <span aria-hidden="true">{isOpen ? '✕' : '💬'}</span>
       </button>

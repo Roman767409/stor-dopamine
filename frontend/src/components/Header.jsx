@@ -139,7 +139,7 @@ function Header() {
                   <span>👤</span>
                 </button>
                 {isProfileOpen && (
-                  <div className="absolute right-0 top-full mt-3 z-20 w-56 bg-white border border-gray-200 rounded-xl shadow-md p-4 flex flex-col gap-3">
+                  <div className="absolute right-0 top-full mt-3 z-[45] w-56 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain bg-white border border-gray-200 rounded-xl shadow-md p-4 flex flex-col gap-3">
                     <p className="text-sm text-gray-600 truncate" title={user.email}>
                       {user.email}
                     </p>
@@ -196,9 +196,10 @@ function Header() {
         </div>
       </div>
 
-      {/* Drop-down menu for phones */}
+      {/* Drop-down menu for phones: above the compare bar (z-40); on low screens it scrolls
+          and ends above the chat button */}
       {isMenuOpen && (
-        <nav className="md:hidden absolute left-0 right-0 top-full z-10 flex flex-col bg-white border-b border-gray-200 shadow-md">
+        <nav className="md:hidden absolute left-0 right-0 top-full z-[45] max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain flex flex-col bg-white border-b border-gray-200 shadow-md">
           {visibleLinks.map((link) => (
             <Link
               key={link.href}

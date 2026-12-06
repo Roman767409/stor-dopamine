@@ -69,3 +69,58 @@
     display: none;
   }
 }
+
+/*
+ * DopaBot (ChatWidget): the toggle button and the chat window.
+ * --vv-top, --vv-bottom and --vv-height come from window.visualViewport (set by the
+ * component): the parts of the layout viewport hidden by the on-screen keyboard, so
+ * the window shrinks above the keyboard and its input stays visible. Without them
+ * the window is limited by 100dvh.
+ */
+.chat-toggle {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(var(--vv-bottom, 0px) + max(1rem, env(safe-area-inset-bottom)));
+}
+
+/* Desktop and tablets: 360x520 above the toggle, never taller than the screen */
+.chat-panel {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(var(--vv-bottom, 0px) + max(1rem, env(safe-area-inset-bottom)) + 5rem);
+  width: 360px;
+  height: 520px;
+  max-height: calc(
+    var(--vv-height, 100dvh) - max(1rem, env(safe-area-inset-bottom)) - 5rem -
+      max(1rem, env(safe-area-inset-top))
+  );
+}
+
+/* Phones in portrait (narrower than 640 px): full width, above the toggle */
+@media (max-width: 639.98px) {
+  .chat-panel {
+    top: calc(var(--vv-top, 0px) + max(0.5rem, env(safe-area-inset-top)));
+    left: max(0.5rem, env(safe-area-inset-left));
+    right: max(0.5rem, env(safe-area-inset-right));
+    bottom: calc(var(--vv-bottom, 0px) + max(1rem, env(safe-area-inset-bottom)) + 4rem);
+    width: auto;
+    height: auto;
+    max-height: none;
+  }
+}
+
+/* Low screens (phones in landscape): full height, the toggle stays to the right */
+@media (max-height: 499.98px) {
+  .chat-panel {
+    top: calc(var(--vv-top, 0px) + max(0.5rem, env(safe-area-inset-top)));
+    bottom: calc(var(--vv-bottom, 0px) + max(0.5rem, env(safe-area-inset-bottom)));
+    left: auto;
+    right: calc(max(1rem, env(safe-area-inset-right)) + 4rem);
+    width: min(
+      36rem,
+      calc(100% - max(0.5rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)) - 4rem)
+    );
+    height: auto;
+    max-height: none;
+  }
+}

@@ -37,7 +37,7 @@ function CompareBar() {
 
       <section
         aria-label={t('compare.barLabel')}
-        className="fixed z-40 bottom-4 left-4 right-20 md:left-1/2 md:right-auto md:-translate-x-1/2 md:max-w-[calc(100vw-11rem)] flex flex-col md:flex-row md:items-center gap-3 md:gap-4 bg-white border border-gray-200 rounded-xl shadow-md p-3"
+        className="fixed z-40 bottom-4 left-4 right-20 md:left-1/2 md:right-auto md:-translate-x-1/2 md:max-w-[calc(100vw-11rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain flex flex-col md:flex-row md:items-center gap-3 md:gap-4 bg-white border border-gray-200 rounded-xl shadow-md p-3"
       >
         <ul className="grid grid-cols-2 lg:flex gap-2 min-w-0">
           {ids.map((id) => {
