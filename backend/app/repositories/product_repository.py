@@ -36,6 +36,16 @@ def list_active(db: Session) -> list[Product]:
     )
 
 
+# Number of active products
+def count_active(db: Session) -> int:
+    return (
+        db.scalar(
+            select(func.count()).select_from(Product).where(Product.is_active.is_(True))
+        )
+        or 0
+    )
+
+
 # Екранує спецсимволи LIKE, щоб введений текст шукався буквально
 def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -52,6 +62,42 @@ def _text_matches(q: str):
             for lang in SUPPORTED_LANGS
         ),
         Product.seller.ilike(pattern, escape="\\"),
+    )
+
+
+# Case-insensitive substring match on the category name and every translation,
+# so "електроні", "electroni" and "elektroni" all match the Electronics category
+def _category_matches(q: str):
+    pattern = f"%{_escape_like(q)}%"
+    return or_(
+        Category.name.ilike(pattern, escape="\\"),
+        *(
+            Category.name_i18n[lang].astext.ilike(pattern, escape="\\")
+            for lang in SUPPORTED_LANGS
+        ),
+    )
+
+
+# Up to `limit` active products whose title (any translation), seller or category
+# name (any translation) contains q; sorted by the title in `lang`. Used by the AI
+# chat context; the shop search keeps matching titles and sellers only.
+def search_active_by_text_or_category(
+    db: Session, *, q: str, limit: int, lang: str = DEFAULT_LANG
+) -> list[Product]:
+    return list(
+        db.scalars(
+            select(Product)
+            .options(joinedload(Product.category))
+            .join(Category, Product.category_id == Category.id)
+            .where(
+                Product.is_active.is_(True),
+                or_(_text_matches(q), _category_matches(q)),
+            )
+            .order_by(*_sort_order("title_asc", lang))
+            .limit(limit)
+        )
+        .unique()
+        .all()
     )
 
 

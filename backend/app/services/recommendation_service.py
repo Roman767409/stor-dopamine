@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from app.core.lang import DEFAULT_LANG, localized
-from app.models import User
+from app.models import Product, User
 from app.repositories import recommendation_repository
 from app.repositories.recommendation_repository import RankedProduct
 from app.services.product_service import product_to_dict
@@ -113,6 +113,13 @@ def _category_signals(
 
     owned_ids = client_ids | {product_id for product_id, _ in purchased}
     return dict(weights), signals, owned_ids
+
+
+# Up to `limit` active products in the popular order (no user data involved)
+def popular_products(db: Session, limit: int) -> list[Product]:
+    since = _utc_now() - timedelta(days=POPULAR_WINDOW_DAYS)
+    rows = recommendation_repository.ranked_products(db, since=since, limit=limit)
+    return [row.product for row in rows]
 
 
 def _popular_response(db: Session, since: datetime, limit: int, lang: str) -> dict:
