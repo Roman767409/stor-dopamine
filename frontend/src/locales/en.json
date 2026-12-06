@@ -64,6 +64,7 @@
     "hours": "Hours",
     "minutes": "Minutes",
     "seconds": "Seconds",
+    "countdownLabel": "Time left until the New Year",
     "buyNow": "Buy Now",
     "recommendations": {
       "popularTitle": "Popular right now",
