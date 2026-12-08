@@ -342,10 +342,12 @@ Use the backend on `dopaminestore_demo` (preparation step 4).
    library and no machine learning: a straight-line trend over four weeks plus
    one coefficient per weekday, computed on the server in plain Python."
 3. **Advice.** **Expect:** cards grouped into "Needs attention",
-   "Opportunities" and "Good to know": the smartwatch is falling, a laptop and
-   the Ombrelis sunglasses have no sales, electronics bring over 60 % of the
-   revenue, the Veltano sunglasses grow ("Consider ordering more stock: sales
-   grew by …"). **Do:** Switch to **PL** and **UA**: the advice and the product
+   "Opportunities" and "Good to know": the smartwatch is falling, the Voltrin
+   power bank sells a lot but earns little (thin margin), the Ombrelis
+   sunglasses have no sales, the Veltano sunglasses grow ("Consider ordering
+   more stock: sales grew by …"), and the Amberlune perfume earns well per unit
+   but sells rarely. The other ~145 products of the catalog sell steadily, so
+   they add no false alarms. **Do:** Switch to **PL** and **UA**: the advice and the product
    names change language. Click a product name: it opens its shop page.
 4. **Products.** **Do:** Click the **Revenue** header twice (descending, then
    ascending), open **Worst** and **No sales**, then click **Home** in the

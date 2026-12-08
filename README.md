@@ -169,8 +169,10 @@ stor_dopamine/
 │   │   ├── services/                   # business logic and transactions
 │   │   └── repositories/               # database queries
 │   ├── alembic/                        # migrations (7 revisions)
-│   ├── tests/                          # pytest suite (624 tests)
-│   ├── seed.py                         # demo categories and products
+│   ├── tests/                          # pytest suite (661 tests)
+│   ├── seed.py                         # demo catalog: seeds categories and products
+│   ├── seed_catalog_data.py            # catalog data: 4 more categories, 86 more products
+│   ├── seed_catalog_data_2.py          # catalog data: 2 more categories, 60 more products
 │   ├── seed_demo_history.py            # 90 days of demo orders (separate demo DB only)
 │   ├── docker-compose.yml              # PostgreSQL 17 container
 │   ├── requirements.txt
@@ -230,10 +232,41 @@ python seed.py
 uvicorn app.main:app --reload
 ```
 
-`seed.py` adds 4 categories and 14 products (including 3 laptops and 3 pairs of
-sunglasses to compare) with sellers and specs. It can be run repeatedly: it only
-adds products that are missing (matched by base title) and fills empty
-translations, sellers and specs; values that are already set are not changed.
+`seed.py` adds the demo catalog: 10 categories and 160 products with en/pl/uk
+titles and descriptions, a seller, specs and a purchase cost (`cost_price`,
+admin-only). The original 4 categories and 14 products are defined in
+`seed.py`; the rest is in `seed_catalog_data.py` (86 products) and
+`seed_catalog_data_2.py` (60 products). It can be run repeatedly: it
+only adds what is missing (categories by slug or base name, products by base
+title) and fills empty translations, sellers, specs and costs; values that are
+already set, e.g. edited by an admin, are never changed.
+
+| Category (slug) | Products | Examples | Prices, DP |
+| --- | --- | --- | --- |
+| Electronics (`electronics`) | 18 | 4 laptops, 4 headphones, 4 smartwatches, 3 speakers, monitor | 890 – 44 900 |
+| Phones & Tablets (`phones-tablets`) | 19 | 5 smartphones, 4 tablets, 4 power banks, e-reader, chargers | 350 – 54 990 |
+| Accessories (`accessories`) | 17 | 4 sunglasses, 4 backpacks, wallet, wristwatch, gloves | 590 – 5 900 |
+| Clothing (`clothing`) | 17 | 5 pairs of sneakers, parka, jeans, linen shirt, New Year sweater | 450 – 8 900 |
+| Home (`home`) | 17 | 4 coffee machines, kettle, robot vacuum, New Year lights | 450 – 21 900 |
+| Sports & Outdoors (`sport-outdoor`) | 18 | tent, sleeping bag, city bike, scooter, headlamp | 320 – 24 900 |
+| Beauty & Health (`beauty-health`) | 17 | creams, 2 perfumes, hair dryer, curler, gift set | 190 – 3 900 |
+| Books & Games (`books-games`) | 17 | 6 books, 5 board and card games, puzzle, gamepad, headset | 290 – 2 490 |
+| Kids & Toys (`kids-toys`) | 10 | 3 construction sets, plush bear, RC car, doll's house | 390 – 3 490 |
+| Pet Supplies (`pets`) | 10 | 3 dry cat foods, dog food, cat tree, feeder, carrier | 290 – 2 890 |
+
+All brands, models, authors and sellers (10: TechHub, StyleLab, SportZone,
+HomeNest, PixelPort, Northtrail, Glowberry, PageTurn, LittleLoft, Purrfield)
+are made up. Products of one kind (laptops, headphones, smartwatches, speakers,
+smartphones, tablets, power banks, sunglasses, backpacks, running shoes, coffee
+machines, board games, construction sets, dry cat food) share one set of spec
+codes, so the Compare page lines them up; most groups come from 2-4 sellers at
+different price levels. Costs are mostly 55-80 % of the price; a few are
+outside on purpose for the sales analytics (a power bank, flagship phones and
+pet food with a thin margin, a perfume and a few small items with a wide one).
+Product images are not set (`image_url` is empty). The Shop pages, search,
+filters and sorting are done by the API (12 products per page), so the size of
+the catalog does not change what the browser loads; on phones the home page
+shows the categories as one row that scrolls sideways.
 
 ### 3. Frontend
 
@@ -350,13 +383,14 @@ The suite has 624 tests and runs in about two and a half minutes.
 | `test_checkout.py` | order totals and tracking number format, idempotent replay, insufficient funds, unavailable products, server-side prices, **concurrent checkout race** |
 | `test_orders_tracking.py` | own orders only, `compute_status` boundaries (29/30 s, 599/600 s, 7199/7200 s), tracking after shifting `created_at`, status never goes back |
 | `test_seller_specs.py` | `seller` and `specs` in every product response, localized spec values, admin create/update/clear with audit, 422 on bad keys and values, search by seller, `seller` filter, seed data and its idempotency |
+| `test_seed_catalog.py` | the seeded catalog: 10 categories, about 160 products, 8-20 per category, the second extension's 2 categories with 8-10 products and 3-5 in each older one, no duplicate slugs, names or titles, every en/pl/uk text filled, only known spec codes, positive prices and costs below them, 6-8 sellers, comparison groups with one set of spec codes, the database matches the data; running the seed twice changes no row, admin changes survive it |
 | `test_rbac_admin.py` | 401/403/200 on admin endpoints, product create/update/delete audit entries, deactivated product hidden from the catalog, log filters, `INVALID_DATE_RANGE`, analytics keys |
 | `test_audit_immutability.py` | direct `UPDATE`/`DELETE` on `audit_logs` fails; `ORDER_CREATED` is written once per idempotency key |
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
-| `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; balance, savings and order phrases in all three languages ("покажи залишок на рахунок", "how much do I have", "ile mam punktów", "мої замовлення"...) never reach the model; a catalog of up to 40 products is sent whole with the categories, a larger one as the popular products plus the matches; a named laptop (and a product named in the history) gets its specs with readable names, a product without specs is marked "no data"; "новорічного" finds "Новорічна гірлянда" and category words put their products first; the instruction has the catalog, budget, theme, specs, comparison and reminder rules; the spec names match the frontend translations; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
+| `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; balance, savings and order phrases in all three languages ("покажи залишок на рахунок", "how much do I have", "ile mam punktów", "мої замовлення"...) never reach the model; a catalog of up to 40 products is sent whole with the categories, a larger one as the popular products plus the matches; on the whole seeded catalog (PARTIAL): every category with its count, "електроніку" marks every Electronics product without detailing any, a budget ("до 5000", "5 000", "5,000", also from the history) brings the priciest products of every category within it, a named laptop gets only its own details, New Year words mark the festive products, the block stays under 10 000 characters; a named laptop (and a product named in the history) gets its specs with readable names, a product without specs is marked "no data"; "новорічного" finds "Новорічна гірлянда" and category words put their products first; the instruction has the catalog, budget, theme, specs, comparison and reminder rules; the spec names match the frontend translations; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
 | `test_extras.py` | Extras with a controllable clock and a fake payment provider (no network): catalog and user state, `active_theme` in `/me`, 401 without a token on every endpoint; paid pack with audit details, one effect per `Idempotency-Key` (also for two parallel requests), 422 without a key, card data in the body ignored and never stored, declined payment; ad token claims, minimum watch time with the 1 s tolerance, reused, foreign, expired, forged and wrong-type tokens, an ad token is not an access token, 3 rewards per sliding 24 h; winter theme purchase, idempotency, `THEME_ALREADY_OWNED`, `INSUFFICIENT_FUNDS`, `THEME_NOT_OWNED`, unknown themes; savings dashboard and orders unchanged; balance and audit trail after a series of operations |
-| `test_sales_analytics.py` | Sales analytics: 401/403/200 on every endpoint (also 401 before a 422 about the parameters); default period, the previous period, `INVALID_DATE_RANGE`, `DATE_RANGE_TOO_LONG`, 365 days allowed; on a small fixed data set: KPIs and their change, profit only from lines with a cost and its coverage, price snapshot used for revenue, period boundaries (first second in, end excluded), daily series with zero days, categories, sellers, Extras from the audit log; per product units, revenue, orders, growth, profit, margin (also of the list price without sales), last sale, age, products created after the period left out, `include_inactive`, `category_id` (400 `CATEGORY_NOT_FOUND`), sorting with empty values last, `limit`, ABC boundaries; localized titles and categories; no emails in any response; every insight rule fires and does not fire, `INSUFFICIENT_DATA`, severity order and the cap of 20; forecast math on a straight line and a weekend pattern, never below 0, the endpoint on a linear history, `INSUFFICIENT_DATA`, `INVALID_HORIZON`; CSV injection escaping, BOM, headers, negative numbers kept as numbers, `ANALYTICS_EXPORTED` audit entry; `cost_price` admin-only (absent from public responses), audited, clearable, 422 on bad values, DB CHECK, seed values 55–80 %; the demo script needs `--confirm`, keeps balances ≥ 0, writes one `ORDER_CREATED` per order, produces the promised insights and refuses a second run. Runs in rolled-back transactions on a 2020 period |
+| `test_sales_analytics.py` | Sales analytics: 401/403/200 on every endpoint (also 401 before a 422 about the parameters); default period, the previous period, `INVALID_DATE_RANGE`, `DATE_RANGE_TOO_LONG`, 365 days allowed; on a small fixed data set: KPIs and their change, profit only from lines with a cost and its coverage, price snapshot used for revenue, period boundaries (first second in, end excluded), daily series with zero days, categories, sellers, Extras from the audit log; per product units, revenue, orders, growth, profit, margin (also of the list price without sales), last sale, age, products created after the period left out, `include_inactive`, `category_id` (400 `CATEGORY_NOT_FOUND`), sorting with empty values last, `limit`, ABC boundaries; localized titles and categories; no emails in any response; every insight rule fires and does not fire, `INSUFFICIENT_DATA`, severity order and the cap of 20; forecast math on a straight line and a weekend pattern, never below 0, the endpoint on a linear history, `INSUFFICIENT_DATA`, `INVALID_HORIZON`; CSV injection escaping, BOM, headers, negative numbers kept as numbers, `ANALYTICS_EXPORTED` audit entry; `cost_price` admin-only (absent from public responses), audited, clearable, 422 on bad values, DB CHECK, costs of the original seed products 55–80 %, of the whole catalog below the price and mostly 55–80 %; the demo script needs `--confirm`, keeps balances ≥ 0, writes one `ORDER_CREATED` per order, produces the promised insights (growing best seller, declining, never sold, low and high margin) without false warnings from the steady products and refuses a second run. Runs in rolled-back transactions on a 2020 period |
 | `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
 
 ## API
@@ -620,8 +654,11 @@ The data block (`app/services/chat_context.py`) has only public catalog data:
 - every category with active products: localized name and number of products;
 - the catalog, one compact line per product: `title | category | price | seller`
   (localized). With at most 40 active products it is the whole catalog;
-  with more, the 40 most popular ones plus the ones matching the conversation,
-  and the block says the list is partial. Products whose title, seller or
+  with more, the 40 most popular ones plus up to 30 matching the conversation
+  (enough for a whole category) and, when the user names a budget ("до 5000",
+  "under 5,000 DP", also in an earlier message), the 2 priciest products of
+  every category within it; a number in the title of a named product
+  ("Kestro Rugged 20000") is not a budget. The block says the list is partial. Products whose title, seller or
   category name (in any language) contains a keyword of the conversation are
   marked with `*` and listed first. Keywords are word stems: words of 6+
   letters keep max(4, length - 4) letters, so "електроніку" finds
@@ -630,10 +667,13 @@ The data block (`app/services/chat_context.py`) has only public catalog data:
   in the last 2 history messages): description and specs with readable names
   in the reply language (`app/services/spec_labels.py`, the same names as the
   frontend's `specs.<code>`). A title counts as named by a word no other title
-  has ("Orvelin") or by at least half of its words; "laptop" alone names none.
+  has ("Orvelin") or by at least half of its words; "laptop" alone names none,
+  and neither does a word of a category name ("електроніку" does not name
+  "Електрочайник"). Mood words ("настрій", "mood", "nastrój") are not keywords.
 
-With the seeded catalog (14 products) the block is about 1.5-2 thousand
-characters.
+With the seeded catalog (160 products, 10 categories, PARTIAL) the block is
+about 3.3-5.4 thousand characters (roughly 830-1 350 tokens): 40-64 product
+lines plus the details of a named product.
 
 **What it never receives:** the user's email, name, id, tokens, balance or
 orders. Emails, tracking numbers and tokens typed in messages are replaced
@@ -895,12 +935,18 @@ new library:
 
 **Demo history.** A fresh database has no orders, so the analytics would be
 empty. `backend/seed_demo_history.py` writes 90 days of plausible orders through
-the real tables: 10 demo buyers (`demo_*@example.com`, unknown random
-passwords, two of them registered in the last 30 days), orders with
+the real tables: 20 demo buyers (`demo_*@example.com`, unknown random
+passwords, four of them registered in the last 30 days), orders with
 `order_items` and the price snapshot, an `ORDER_CREATED` audit entry with the
 same `created_at` for each order, checkout's balance changes, and a few Extras
-events. Two products are steady best sellers, one grows, one declines, several
-sell slowly and one never sells; Friday to Sunday sell more. When a demo buyer
+events. Scenario products show every advice of the analytics: two steady best
+sellers, one growing (restock), one declining, a popular power bank with a
+thin margin, a rarely sold perfume with a wide one, several slow sellers and
+one product that never sells; their orders are random, with more on Friday to
+Sunday. The rest of the catalog sells steadily, cheaper products and products
+with a wide margin more often (from every 2 to every 25 days): evenly spaced
+sales never look like a drop or a stop, so they add no false warnings, and the
+wide-margin tip stays with the perfume. When a demo buyer
 cannot afford an order, a `BALANCE_RESET` (the app's own reset to 100 000 DP)
 is recorded first, so balances never go below zero. Seeded products get an
 older `created_at`, so the catalog is older than its sales.
