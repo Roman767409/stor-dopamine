@@ -225,6 +225,26 @@ PRODUCTS = [
 
 BASE_LANG = "uk"
 
+# Purchase cost of each seeded product (by its base title), roughly 55-80 % of the
+# price: cheap accessories and home goods have the widest margin, laptops the
+# narrowest. Used by the admin analytics for profit and margin; never shown publicly.
+COST_PRICES: dict[str, Decimal] = {
+    "Бездротові навушники": Decimal("2925.00"),  # 65 % of 4500
+    "Механічна клавіатура": Decimal("2240.00"),  # 70 % of 3200
+    "Рюкзак для ноутбука": Decimal("1080.00"),  # 60 % of 1800
+    "Смарт-годинник": Decimal("5175.00"),  # 75 % of 6900
+    "Кросівки для бігу": Decimal("2535.00"),  # 65 % of 3900
+    "Настільна лампа": Decimal("495.00"),  # 55 % of 900
+    "Термокружка": Decimal("247.50"),  # 55 % of 450
+    "Худі оверсайз": Decimal("1260.00"),  # 60 % of 2100
+    "Ноутбук Orvelin Air 14": Decimal("15120.00"),  # 80 % of 18900
+    "Ноутбук Zelora Book 15": Decimal("22230.00"),  # 78 % of 28500
+    "Ноутбук Kryden Force 16": Decimal("35920.00"),  # 80 % of 44900
+    "Сонцезахисні окуляри Solvira Classic": Decimal("498.40"),  # 56 % of 890
+    "Сонцезахисні окуляри Veltano Sport": Decimal("1170.00"),  # 60 % of 1950
+    "Сонцезахисні окуляри Ombrelis Pilot": Decimal("1972.00"),  # 58 % of 3400
+}
+
 
 # Adds missing categories (matched by slug) and fills their empty translations
 def _seed_categories(session) -> tuple[dict[str, Category], int, int]:
@@ -272,6 +292,7 @@ def _seed_products(session, categories: dict[str, Category]) -> tuple[int, int]:
                     image_url=image_url,
                     seller=seller,
                     specs=specs,
+                    cost_price=COST_PRICES.get(titles[BASE_LANG]),
                 )
             )
             added += 1
@@ -285,6 +306,11 @@ def _seed_products(session, categories: dict[str, Category]) -> tuple[int, int]:
             if not getattr(product, field):
                 setattr(product, field, value)
                 updated += 1
+        # 0 is a valid cost, so only NULL counts as missing
+        cost = COST_PRICES.get(titles[BASE_LANG])
+        if product.cost_price is None and cost is not None:
+            product.cost_price = cost
+            updated += 1
     return added, updated
 
 

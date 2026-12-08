@@ -20,6 +20,7 @@ EDITABLE_FIELDS = (
     "title_i18n",
     "description_i18n",
     "price",
+    "cost_price",
     "category_id",
     "image_url",
     "is_active",
@@ -67,6 +68,9 @@ def product_to_admin_dict(product: Product, lang: str = DEFAULT_LANG) -> dict:
         "title_i18n": _i18n_out(product.title_i18n),
         "description_i18n": _i18n_out(product.description_i18n),
         "price": float(product.price),
+        "cost_price": (
+            float(product.cost_price) if product.cost_price is not None else None
+        ),
         "image_url": product.image_url,
         "seller": product.seller,
         "specs": localized_specs(product.specs, lang),
@@ -129,6 +133,7 @@ def create_product(
             title_i18n=data.title_i18n,
             description_i18n=data.description_i18n,
             price=data.price,
+            cost_price=data.cost_price,
             category_id=data.category_id,
             image_url=data.image_url,
             seller=data.seller,

@@ -115,6 +115,9 @@ class Product(Base):
         JSONB(none_as_null=True), nullable=True
     )
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Purchase cost for the admin analytics (profit, margin); admin-only, never in
+    # public responses. NULL means "unknown", so profit is computed without it.
+    cost_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
@@ -133,6 +136,10 @@ class Product(Base):
 
     __table_args__ = (
         CheckConstraint("price > 0", name="ck_products_price_positive"),
+        CheckConstraint(
+            "cost_price IS NULL OR cost_price >= 0",
+            name="ck_products_cost_price_nonneg",
+        ),
         Index("ix_products_active_category", "is_active", "category_id"),
     )
 

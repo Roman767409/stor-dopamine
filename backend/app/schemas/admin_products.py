@@ -17,6 +17,8 @@ SPEC_KEY_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,39}")
 
 Title = Annotated[str, Field(min_length=1, max_length=TITLE_MAX_LENGTH)]
 Price = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+# Purchase cost; 0 is allowed (e.g. a free sample), negative is not
+CostPrice = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 CategoryId = Annotated[int, Field(ge=1)]
 ImageUrl = Annotated[str, Field(max_length=IMAGE_URL_MAX_LENGTH)]
 Seller = Annotated[str, Field(max_length=SELLER_MAX_LENGTH)]
@@ -132,6 +134,8 @@ class AdminProductOut(BaseModel):
     title_i18n: I18nTextOut | None
     description_i18n: I18nTextOut | None
     price: float
+    # Admin-only purchase cost; null when unknown
+    cost_price: float | None
     image_url: str | None
     seller: str | None
     # Localized by Accept-Language: spec code -> text
@@ -159,6 +163,7 @@ class AdminProductCreate(BaseModel):
     title_i18n: I18nTextIn | None = None
     description_i18n: I18nTextIn | None = None
     price: Price
+    cost_price: CostPrice | None = None
     category_id: CategoryId
     image_url: ImageUrl | None = None
     is_active: bool = True
@@ -198,6 +203,8 @@ class AdminProductUpdate(BaseModel):
     title_i18n: I18nTextIn | None = None
     description_i18n: I18nTextIn | None = None
     price: Price | None = None
+    # null clears the cost (unknown)
+    cost_price: CostPrice | None = None
     category_id: CategoryId | None = None
     image_url: ImageUrl | None = None
     is_active: bool | None = None
@@ -207,7 +214,7 @@ class AdminProductUpdate(BaseModel):
     specs: SpecsIn | None = None
 
     # These columns are NOT NULL, so an explicit null is rejected
-    # (description, image_url, seller and specs may be cleared with null)
+    # (description, cost_price, image_url, seller and specs may be cleared with null)
     @field_validator("title", "price", "category_id", "is_active", mode="after")
     @classmethod
     def not_null(cls, value):
