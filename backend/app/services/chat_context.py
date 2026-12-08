@@ -6,7 +6,9 @@ The block has:
 - the catalog, one compact line per product (title, category, price, seller):
   all active products when there are at most FULL_CATALOG_LIMIT of them, otherwise
   the FULL_CATALOG_LIMIT most popular ones plus the ones found by the keywords of
-  the conversation. Products matching the keywords come first and are marked;
+  the conversation and, when the user names a budget ("до 5000"), the priciest
+  products within it from every category. Products matching the keywords come
+  first and are marked;
 - details (description and specs with readable names) of up to 3 products whose
   title is named in the message or, if none is, in the latest history messages.
 
@@ -16,8 +18,9 @@ always sees the catalog, so it never has to guess that something is missing.
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -32,9 +35,15 @@ MAX_DETAILED_PRODUCTS = 3
 # Latest history messages (any role) checked for product names when the message
 # itself names none, e.g. "and its battery?" after the bot listed a product
 DETAIL_HISTORY_MESSAGES = 2
-# Products found by keywords in a large catalog (the rest are the popular ones)
-MAX_KEYWORD_PRODUCTS = 20
+# Products found by keywords in a large catalog (the rest are the popular ones);
+# enough for the largest seeded category (19) plus a few title matches
+MAX_KEYWORD_PRODUCTS = 30
 MAX_KEYWORDS = 8
+# Budget in a large catalog: the priciest products at or under the largest amount
+# of the message (or of the latest user message with one), per category
+MIN_BUDGET = 100
+BUDGET_PRODUCTS_PER_CATEGORY = 2
+MAX_BUDGET_PRODUCTS = 20
 MIN_WORD_LENGTH = 3
 # Words of 6+ letters keep a prefix of max(4, len - 4) letters, so inflected forms
 # still match by substring: "електроніку" -> "електро" (in "Електроніка"),
@@ -56,23 +65,25 @@ STOPWORDS = frozenset(
     did not yes from into more most less than then them they she him her its our
     out all one two new also just very really maybe store shop product products item
     items dopabot hello thanks thank recommend recommendation suggest advise advice
-    hey hiya describe under budget
+    hey hiya describe under budget mood
     jak jest czy mam masz się nie tak dla jaki jaka jakie jakiś coś mnie mój moje
     pokaż szukam chcę chce kupić kupic proszę może można który która które ile cena
     ceny tani tanie tanio najlepszy najlepsze dobry dobre polecasz poleć produkt
     produkty sklep albo oraz też już cześć witam możesz możecie doradzić doradzisz
-    polecić polecisz opisz budżet
+    polecić polecisz opisz budżet nastrój nastroju nastrojem
     які яка який яке якісь що для мене мені мій моя моє мої покажи шукаю хочу
     купити будь ласка можна скільки ціна ціни дешевий дешеві найкращий найкращі
     щось чи має маєте порадь порадиш товар товари магазин або також вже дуже
     вас вам нас нам так ось тут там цей ця це ці про над під без привіт вітаю
     можеш можете порадити порадите порекомендуй порекомендуєш радиш опиши
-    бюджет
+    бюджет настрій настрою настроєм настрої
     """.split()
 )
 
 _WORD = re.compile(r"[^\W\d_]+")
 _NUMBER = re.compile(r"\d+")
+# An amount with optional thousands separators: "5000", "5 000", "5,000", "5.000"
+_AMOUNT = re.compile(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+(?![\d.,]?\d)|\d+")
 
 
 @dataclass
@@ -92,6 +103,8 @@ class CatalogContext:
     matched: int = 0
     # Active products in the whole catalog; more than len(products) = partial list
     total: int = 0
+    # Budget named in the conversation (see extract_budget), if any
+    budget: Decimal | None = None
     details: list[ProductDetails] = field(default_factory=list)
 
     @property
@@ -130,6 +143,23 @@ def extract_keywords(texts: Sequence[str]) -> list[str]:
     return keywords
 
 
+# Largest amount of at least MIN_BUDGET in the first text that has one, e.g.
+# "до 5 000 DP" -> 5000. Smaller numbers are model names ("Air 14"), not budgets;
+# so are the numbers in `ignore`: those of the products named in the
+# conversation ("павербанк Kestro Rugged 20000").
+def extract_budget(texts: Sequence[str], ignore: Collection[str] = ()) -> Decimal | None:
+    for text in texts:
+        amounts = [
+            Decimal(digits)
+            for match in _AMOUNT.findall(text)
+            if (digits := re.sub(r"\D", "", match)) not in ignore
+        ]
+        amounts = [amount for amount in amounts if amount >= MIN_BUDGET]
+        if amounts:
+            return max(amounts)
+    return None
+
+
 # --- Building the context ---
 
 
@@ -155,6 +185,18 @@ def find_context(
     ]
     products = _candidate_products(db, total, message_keywords + history_keywords)
 
+    recent = [text for _, text in list(history)[-DETAIL_HISTORY_MESSAGES:]][::-1]
+    detailed = named_products(products, [message]) or named_products(products, recent)
+
+    # Numbers in the titles of the named products are model names, not a budget
+    budget = extract_budget(
+        [message, *(text for role, text in reversed(history) if role == "user")],
+        ignore={number for product in detailed for number in _title_numbers(product)},
+    )
+    if budget is not None and total > FULL_CATALOG_LIMIT:
+        known = {product.id for product in products}
+        products += [p for p in _budget_products(db, budget) if p.id not in known]
+
     # Keyword matches first (message keywords weigh more), then by category and title
     scored = [
         (_keyword_score(product, message_keywords, history_keywords), product)
@@ -170,20 +212,19 @@ def find_context(
     )
     ordered = [product for _, product in matched] + rest
 
-    recent = [text for _, text in list(history)[-DETAIL_HISTORY_MESSAGES:]][::-1]
-    detailed = named_products(products, [message]) or named_products(products, recent)
-
     return CatalogContext(
         categories=categories,
         products=[product_data(product, lang) for product in ordered],
         matched=len(matched),
         total=total,
+        budget=budget,
         details=[product_details(product, lang) for product in detailed],
     )
 
 
 # The whole active catalog if it is small; otherwise the most popular products plus
-# the ones whose title, seller or category name contains a keyword
+# the ones whose title, seller or category name contains a keyword (the budget
+# products are added by find_context)
 def _candidate_products(db: Session, total: int, keywords: list[str]) -> list[Product]:
     if total <= FULL_CATALOG_LIMIT:
         return product_repository.list_active(db)
@@ -200,6 +241,24 @@ def _candidate_products(db: Session, total: int, keywords: list[str]) -> list[Pr
                 found[product.id] = product
                 extra += 1
     return list(found.values())
+
+
+# The priciest products of every category within the budget
+def _budget_products(db: Session, budget: Decimal) -> list[Product]:
+    return product_repository.priciest_active_within(
+        db,
+        max_price=budget,
+        per_category=BUDGET_PRODUCTS_PER_CATEGORY,
+        limit=MAX_BUDGET_PRODUCTS,
+    )
+
+
+# Numbers in a product title (base and every translation), e.g. {"20000"}
+def _title_numbers(product: Product) -> set[str]:
+    titles = [product.title]
+    if isinstance(product.title_i18n, dict):
+        titles += [text for text in product.title_i18n.values() if isinstance(text, str)]
+    return {re.sub(r"\D", "", match) for title in titles for match in _AMOUNT.findall(title)}
 
 
 # Lower-cased titles (base and every translation), seller and category names
@@ -246,14 +305,28 @@ def _token_matches(token: str, words: set[str]) -> bool:
     return any(word.startswith(token) or token.startswith(word) for word in words)
 
 
+# Lower-cased category names (base and every translation) of the products
+def _category_names(products: Sequence[Product]) -> set[str]:
+    names = set()
+    for product in products:
+        names.add(product.category.name.lower())
+        if isinstance(product.category.name_i18n, dict):
+            names |= {text.lower() for text in product.category.name_i18n.values() if isinstance(text, str)}
+    return names
+
+
 # Up to 3 products whose title is named in the texts, best match first.
 # A title counts as named when the texts contain a word found in no other product
 # title (e.g. "Orvelin"), or at least 2 of its words and at least half of them
-# ("бездротові навушники"). A shared word alone ("ноутбук") names nothing.
+# ("бездротові навушники"). A shared word alone ("ноутбук") names nothing, and
+# neither does a word of a category name: "електроніку" asks for the category, not
+# for "Електрочайник".
 def named_products(products: Sequence[Product], texts: Sequence[str]) -> list[Product]:
+    categories = _category_names(products)
     words: set[str] = set()
     for text in texts:
-        words |= set(word_stems(text)) | set(_NUMBER.findall(text))
+        words |= {w for w in word_stems(text) if not any(w in name for name in categories)}
+        words |= set(_NUMBER.findall(text))
     if not words:
         return []
 
@@ -333,6 +406,11 @@ def context_block(reply_lang: str, catalog: CatalogContext) -> str:
             f"PARTIAL: {len(catalog.products)} of {catalog.total} active products, "
             "the most popular ones and the ones matching the conversation"
         )
+        if catalog.budget is not None:
+            scope += (
+                ", plus the priciest ones of every category within the budget of "
+                f"{chat_service.format_dp(catalog.budget)} named in the conversation"
+            )
     lines.append(
         f"catalog ({scope}; format: title | category | price | seller; "
         "* = matches the keywords of the conversation, listed first):"
