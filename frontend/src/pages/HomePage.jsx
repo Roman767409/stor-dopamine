@@ -76,6 +76,7 @@ function HomePage() {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const newYearTitleId = useId()
+  const categoriesTitleId = useId()
   // Featured categories from GET /api/categories; empty if the request fails
   const [categories, setCategories] = useState([])
 
@@ -118,13 +119,23 @@ function HomePage() {
 
       {/* Featured Categories */}
       <section className="flex flex-col gap-8">
-        <h2 className="text-2xl font-bold text-center">{t('home.featuredCategories')}</h2>
-        {/* Centered wrapping row; card widths repeat the former 2/3/5-column grid */}
-        <div className="flex flex-wrap justify-center gap-6">
+        <h2 id={categoriesTitleId} className="text-2xl font-bold text-center">
+          {t('home.featuredCategories')}
+        </h2>
+        {/* Phones: one row that scrolls sideways (10 categories would be five rows of
+            big tiles), reaching the screen edges. From sm up: a centered wrapping row
+            of 3, then 5 per line (10 categories = two full rows). Focusable, so the
+            row can be scrolled with the keyboard too. */}
+        <div
+          role="region"
+          aria-labelledby={categoriesTitleId}
+          tabIndex={0}
+          className={`-mx-6 px-6 pb-2 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-6 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap sm:justify-center sm:gap-6 sm:overflow-visible ${focusRing}`}
+        >
           {categories.map((category) => (
             <div
               key={category.slug}
-              className="flex flex-col items-center gap-3 w-[calc(50%-0.75rem)] sm:w-[calc(100%/3-1rem)] md:w-[calc(20%-1.2rem)]"
+              className="shrink-0 snap-start flex flex-col items-center gap-3 w-32 sm:w-[calc(100%/3-1rem)] md:w-[calc(20%-1.2rem)]"
             >
               <div className="bg-gray-200 rounded-xl aspect-square w-full" />
               <span className="text-sm font-medium text-center break-words">{category.name}</span>

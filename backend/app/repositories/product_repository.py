@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
@@ -94,6 +95,40 @@ def search_active_by_text_or_category(
                 or_(_text_matches(q), _category_matches(q)),
             )
             .order_by(*_sort_order("title_asc", lang))
+            .limit(limit)
+        )
+        .unique()
+        .all()
+    )
+
+
+# Up to `limit` active products priced at most max_price: the `per_category` most
+# expensive of every category. The priciest of every category come first, then
+# the second ones, and so on, so a small limit still covers every category. Used
+# by the AI chat context for budget questions ("до 5000").
+def priciest_active_within(
+    db: Session, *, max_price: Decimal, per_category: int, limit: int
+) -> list[Product]:
+    ranked = (
+        select(
+            Product.id.label("id"),
+            func.row_number()
+            .over(
+                partition_by=Product.category_id,
+                order_by=(Product.price.desc(), Product.id.asc()),
+            )
+            .label("rank"),
+        )
+        .where(Product.is_active.is_(True), Product.price <= max_price)
+        .subquery()
+    )
+    return list(
+        db.scalars(
+            select(Product)
+            .options(joinedload(Product.category))
+            .join(ranked, ranked.c.id == Product.id)
+            .where(ranked.c.rank <= per_category)
+            .order_by(ranked.c.rank.asc(), Product.price.desc(), Product.id.asc())
             .limit(limit)
         )
         .unique()
