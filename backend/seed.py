@@ -2,11 +2,17 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+import seed_catalog_data as catalog
+import seed_catalog_data_2 as catalog2
 from app.database import SessionLocal
 from app.models import Category, Product
 
+# The original 4 categories and 14 products live here unchanged; the rest of the
+# catalog is in seed_catalog_data.py (4 more categories, 86 more products) and
+# seed_catalog_data_2.py (2 more categories, 60 more products).
+
 # (slug, name translations); the Ukrainian name is stored as the base name
-CATEGORIES = [
+CORE_CATEGORIES = [
     ("electronics", {"en": "Electronics", "pl": "Elektronika", "uk": "Електроніка"}),
     ("accessories", {"en": "Accessories", "pl": "Akcesoria", "uk": "Аксесуари"}),
     ("clothing", {"en": "Clothing", "pl": "Odzież", "uk": "Одяг"}),
@@ -17,7 +23,7 @@ CATEGORIES = [
 # seller, specs); the Ukrainian title and description are stored as the base texts.
 # Sellers are made up. Specs: code -> text or {"en", "pl", "uk"}; the frontend
 # translates the codes.
-PRODUCTS = [
+CORE_PRODUCTS = [
     (
         "electronics",
         {"en": "Wireless headphones", "pl": "Słuchawki bezprzewodowe", "uk": "Бездротові навушники"},
@@ -223,7 +229,20 @@ PRODUCTS = [
     ),
 ]
 
-BASE_LANG = "uk"
+BASE_LANG = catalog.BASE_LANG
+
+# Products of the catalog extensions, in the order they were added
+EXTRA_PRODUCTS = catalog.PRODUCTS + catalog2.PRODUCTS
+
+# The whole seeded catalog: the original categories and products first. New
+# products are only ever appended, so the demo history keeps its earlier shape.
+CATEGORIES = CORE_CATEGORIES + catalog.CATEGORIES + catalog2.CATEGORIES
+PRODUCTS = CORE_PRODUCTS + [
+    (p.category, p.titles, p.descriptions, p.price, None, p.seller, p.specs)
+    for p in EXTRA_PRODUCTS
+]
+# Every seller of the seeded products
+SELLERS = catalog2.SELLERS
 
 # Purchase cost of each seeded product (by its base title), roughly 55-80 % of the
 # price: cheap accessories and home goods have the widest margin, laptops the
@@ -243,15 +262,23 @@ COST_PRICES: dict[str, Decimal] = {
     "Сонцезахисні окуляри Solvira Classic": Decimal("498.40"),  # 56 % of 890
     "Сонцезахисні окуляри Veltano Sport": Decimal("1170.00"),  # 60 % of 1950
     "Сонцезахисні окуляри Ombrelis Pilot": Decimal("1972.00"),  # 58 % of 3400
+    # The rest of the catalog: cost_pct of seed_catalog_data*.py
+    **{p.base_title: p.cost_price for p in EXTRA_PRODUCTS},
 }
 
 
-# Adds missing categories (matched by slug) and fills their empty translations
+# Adds missing categories and fills their empty translations. A category is matched
+# by slug, then by its base name (the name is unique too, so a category an admin
+# created under another slug is reused instead of failing on the unique name).
 def _seed_categories(session) -> tuple[dict[str, Category], int, int]:
-    categories = {c.slug: c for c in session.scalars(select(Category))}
+    existing = list(session.scalars(select(Category)))
+    categories = {c.slug: c for c in existing}
+    by_name = {c.name: c for c in existing}
     added = updated = 0
     for slug, names in CATEGORIES:
-        category = categories.get(slug)
+        category = categories.get(slug) or by_name.get(names[BASE_LANG])
+        if category is not None:
+            categories[slug] = category
         if category is None:
             categories[slug] = Category(
                 name=names[BASE_LANG], slug=slug, name_i18n=names

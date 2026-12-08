@@ -21,10 +21,20 @@ What it writes, all through the real tables:
 - seeded products created less than HISTORY_DAYS + 10 days ago get an older
   created_at, so the catalog looks older than its sales history.
 
-Popularity profiles (by the seeded base title): two flat best sellers, one growing
-product, one declining product, several slow ones and one product that never
-sells; orders follow a weekly pattern (more on Friday to Sunday). The random
-generator has a fixed seed, so the history has the same shape on every database.
+Two kinds of demand:
+- Scenario products (PROFILES, by the seeded base title) show every advice of the
+  analytics: two flat best sellers, one growing product (RESTOCK_BESTSELLER), one
+  declining (DECLINING), a popular one with a tiny margin (LOW_MARGIN_HIGH_VOLUME),
+  several slow ones and one that never sells (NO_SALES). Their orders are random
+  (Poisson) and follow a weekly pattern (more on Friday to Sunday).
+- The rest of the seeded catalog sells steadily: one unit every STEADY_TIERS days
+  (cheaper products more often, chosen per product by a fixed random generator,
+  overrides in STEADY_OVERRIDES). Steady sales fall on evenly spaced days, so a
+  30-day period never differs from the previous one by more than one unit: with
+  ~100 products random demand would add dozens of false DECLINING and NO_SALES
+  warnings and push the scenario advice out of the top 20.
+The random generators have fixed seeds, so the history has the same shape on
+every database.
 """
 
 import argparse
@@ -47,6 +57,9 @@ from app.database import SessionLocal, engine
 from app.models import AuditLog, Order, OrderItem, Product, User
 from app.services import tracking_service
 from app.services.extras_catalog import AD_PACK, PAID_PACK, THEMES
+from app.services.analytics_rules import HIGH_MARGIN_MIN_PCT
+from seed import COST_PRICES as SEEDED_COSTS
+from seed import PRODUCTS as SEEDED_PRODUCTS
 
 HISTORY_DAYS = 90
 RNG_SEED = 20261208
@@ -61,17 +74,27 @@ WEEKDAY_FACTORS = (0.85, 0.85, 0.9, 1.0, 1.2, 1.45, 1.3)
 # Products above this price are always bought one at a time
 MULTI_UNIT_MAX_PRICE = Decimal("5000")
 
-# (name, registered days ago); two buyers join inside the last 30 days
+# (name, registered days ago); four buyers join inside the last 30 days
 DEMO_BUYERS = [
     ("demo_anna", 96),
     ("demo_bohdan", 95),
     ("demo_kasia", 94),
     ("demo_marko", 92),
+    ("demo_iryna", 92),
+    ("demo_jan", 91),
+    ("demo_daria", 91),
+    ("demo_maksym", 90),
+    ("demo_ewa", 88),
+    ("demo_oleh", 85),
     ("demo_olena", 80),
+    ("demo_tomasz", 74),
     ("demo_piotr", 66),
+    ("demo_khrystia", 59),
     ("demo_sofia", 48),
     ("demo_taras", 41),
+    ("demo_agata", 33),
     ("demo_zofia", 24),
+    ("demo_artem", 17),
     ("demo_yurii", 12),
 ]
 
@@ -109,6 +132,8 @@ PROFILES: dict[str, Profile] = {
     "Сонцезахисні окуляри Veltano Sport": growing(0.5, 14),
     # Declining: lost to the new models
     "Смарт-годинник": declining(9, 0.3),
+    # Popular, but the cost is 93 % of the price: LOW_MARGIN_HIGH_VOLUME
+    "Павербанк Voltrin 10000": flat(5),
     # Steady middle
     "Механічна клавіатура": flat(3),
     "Рюкзак для ноутбука": flat(2.5),
@@ -122,6 +147,22 @@ PROFILES: dict[str, Profile] = {
     "Ноутбук Kryden Force 16": flat(0.25),
     # Never sold
     "Сонцезахисні окуляри Ombrelis Pilot": flat(0),
+}
+
+# Steady demand of the rest of the seeded catalog: days between two sales, by
+# price (upper bound, exclusive). The choices skip 4.3-7.5 days on purpose: such
+# products sell 5-6 units a month, where losing one sale of today (see
+# steady_events) could already look like a 30 % drop.
+STEADY_TIERS: list[tuple[Decimal, tuple[float, ...]]] = [
+    (Decimal("1000"), (2, 3, 4, 8)),
+    (Decimal("5000"), (3, 4, 8, 10)),
+    (Decimal("15000"), (8, 10, 12, 15)),
+    (Decimal("Infinity"), (15, 20, 25)),
+]
+# Fixed intervals; at most 25 days, so every product sells within any 30 days
+STEADY_OVERRIDES: dict[str, float] = {
+    # 55 % margin and about one sale a month: HIGH_MARGIN_LOW_VOLUME
+    "Парфумована вода Amberlune Noir": 24,
 }
 
 # Extras: expected events per day over the whole store
@@ -194,9 +235,66 @@ def pick_lines(
     return lines
 
 
+# Days between two sales of every seeded product outside PROFILES, by base title.
+# Pure and deterministic: the same catalog always gets the same intervals.
+# Products with a wide margin get the faster half of their tier: sold rarely they
+# would all get HIGH_MARGIN_LOW_VOLUME and bury the perfume scenario under a
+# dozen near-identical tips.
+def steady_intervals(rng_seed: int = RNG_SEED) -> dict[str, float]:
+    rng = random.Random(rng_seed + 1)
+    intervals = {}
+    for _, titles, _, price, *_ in SEEDED_PRODUCTS:
+        title = titles["uk"]
+        if title in PROFILES:
+            continue
+        choices = next(choices for limit, choices in STEADY_TIERS if price < limit)
+        cost = SEEDED_COSTS.get(title)
+        if cost is not None and (price - cost) / price * 100 >= HIGH_MARGIN_MIN_PCT:
+            choices = choices[: max(1, len(choices) // 2)]
+        interval = rng.choice(choices)
+        intervals[title] = STEADY_OVERRIDES.get(title, interval)
+    return intervals
+
+
+# One single-unit order every `interval` days per product, from a random first day.
+# Only the day is spaced evenly; the time of day is random. Sales after `latest`
+# (the last 3 hours) are moved earlier on the same day, or dropped before 3:00 UTC.
+def steady_events(
+    steady: list[tuple[Product, float]],
+    buyers: list[Buyer],
+    now: datetime,
+    rng: random.Random,
+) -> list[Event]:
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    first_day = today - timedelta(days=HISTORY_DAYS - 1)
+    latest = now - timedelta(hours=3)
+    events = []
+    for product, interval in steady:
+        offset = rng.uniform(0, interval)
+        while offset < HISTORY_DAYS:
+            day_start = first_day + timedelta(days=int(offset))
+            offset += interval
+            at = time_of_day(rng, day_start)
+            if at > latest:
+                if latest <= day_start:
+                    continue
+                at = day_start + (latest - day_start) * rng.random()
+            candidates = [b for b in buyers if b.joined_at < at]
+            if candidates:
+                events.append(Event(at, "order", rng.choice(candidates), [(product, 1)]))
+    return events
+
+
 # Every order and Extras event, oldest first. Pure: reads nothing from the DB.
+# `steady` products are added by steady_events, with their own random generator,
+# so they never change the random scenario orders.
 def build_events(
-    products: dict[str, Product], buyers: list[Buyer], now: datetime, rng: random.Random
+    products: dict[str, Product],
+    buyers: list[Buyer],
+    now: datetime,
+    rng: random.Random,
+    steady: list[tuple[Product, float]] = (),
+    steady_rng: random.Random | None = None,
 ) -> list[Event]:
     titles = list(PROFILES)
     ordered = [products[title] for title in titles]
@@ -232,6 +330,9 @@ def build_events(
     for buyer in rng.sample(buyers[:6], THEME_BUYERS):
         at = buyer.joined_at + timedelta(days=rng.randrange(5, 30), hours=rng.randrange(9, 22))
         events.append(Event(at, "theme", buyer))
+
+    if steady:
+        events += steady_events(steady, buyers, now, steady_rng or random.Random(RNG_SEED + 2))
 
     events.sort(key=lambda event: event.at)
     return events
@@ -388,12 +489,15 @@ def demo_users_exist(session) -> bool:
 
 
 # Seeded products by base title; with duplicate titles the oldest row (the seeded
-# one) wins, because the rows come newest first
-def load_products(session) -> dict[str, Product]:
+# one) wins, because the rows come newest first. Every scenario product must be
+# there; a missing steady product (e.g. a database seeded by an older seed.py) is
+# only skipped.
+def load_products(session, titles: list[str] | None = None) -> dict[str, Product]:
+    titles = list(PROFILES) if titles is None else titles
     found = {
         p.title: p
         for p in session.scalars(
-            select(Product).where(Product.title.in_(list(PROFILES))).order_by(Product.created_at.desc())
+            select(Product).where(Product.title.in_(titles)).order_by(Product.created_at.desc())
         )
     }
     missing = [title for title in PROFILES if title not in found]
@@ -410,7 +514,9 @@ def seed_history(session, now: datetime | None = None, rng_seed: int = RNG_SEED)
     rng = random.Random(rng_seed)
     if demo_users_exist(session):
         raise SystemExit("Demo history is already there (demo_* users exist); nothing done.")
-    products = load_products(session)
+    intervals = steady_intervals(rng_seed)
+    products = load_products(session, [*PROFILES, *intervals])
+    steady = [(products[title], days) for title, days in intervals.items() if title in products]
 
     # The catalog should look older than its sales history
     oldest = now - timedelta(days=HISTORY_DAYS + 10)
@@ -436,7 +542,10 @@ def seed_history(session, now: datetime | None = None, rng_seed: int = RNG_SEED)
     session.flush()
 
     writer = Writer(session, rng, now)
-    for event in build_events(products, buyers, now, rng):
+    events = build_events(
+        products, buyers, now, rng, steady=steady, steady_rng=random.Random(rng_seed + 2)
+    )
+    for event in events:
         writer.apply(event)
 
     for buyer in buyers:
@@ -444,7 +553,7 @@ def seed_history(session, now: datetime | None = None, rng_seed: int = RNG_SEED)
         buyer.user.total_saved_amount = buyer.saved
         buyer.user.owned_themes = list(buyer.themes)
     session.flush()
-    return {**writer.stats, "buyers": len(buyers)}
+    return {**writer.stats, "buyers": len(buyers), "steady_products": len(steady)}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -479,7 +588,8 @@ def main(argv: list[str] | None = None) -> int:
         f"  Done: {stats['buyers']} demo buyers, {stats['orders']} orders, "
         f"{stats['units']} units, {stats['revenue']} DP; "
         f"{stats['resets']} balance resets, {stats['packs']} DP packs, "
-        f"{stats['ads']} ad rewards, {stats['themes']} themes."
+        f"{stats['ads']} ad rewards, {stats['themes']} themes; "
+        f"{stats['steady_products']} products with steady demand."
     )
     return 0
 
