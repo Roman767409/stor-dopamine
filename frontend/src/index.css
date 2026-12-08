@@ -124,3 +124,36 @@
     max-height: none;
   }
 }
+
+/*
+ * Admin analytics charts (src/components/analytics). The colors are variables, so the
+ * winter theme changes them together with the rest of the palette: most of them point
+ * at the Tailwind palette variables that :root[data-theme="winter"] already redefines.
+ */
+:root {
+  --chart-actual: var(--color-gray-900);
+  --chart-previous: var(--color-gray-400);
+  --chart-forecast: var(--color-green-700);
+  --chart-band: var(--color-green-100);
+  --chart-grid: var(--color-gray-200);
+  --chart-axis: var(--color-gray-600);
+  --chart-guide: var(--color-gray-400);
+  --chart-up: var(--color-green-700);
+  --chart-down: var(--color-red-600);
+  /* Categories: distinct hues with at least 3:1 contrast against white */
+  --chart-cat-1: #1f2937;
+  --chart-cat-2: #15803d;
+  --chart-cat-3: #b45309;
+  --chart-cat-4: #6d28d9;
+  --chart-cat-5: #be123c;
+  --chart-cat-6: #0e7490;
+}
+
+:root[data-theme="winter"] {
+  --chart-cat-1: #0f2a45;
+  --chart-cat-2: #1d74b0;
+  --chart-cat-3: #7c5cc4;
+  --chart-cat-4: #0f8a8a;
+  --chart-cat-5: #b4467a;
+  --chart-cat-6: #5b7a96;
+}

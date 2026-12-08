@@ -74,3 +74,32 @@ export function formatEur(amount) {
     toNumber(amount)
   )
 }
+
+// Percent value as the API sends it (12.5 means 12.5 %): "12.5%" (en) / "12,5%" (pl, uk)
+export function formatPercent(value, maximumFractionDigits = 1) {
+  return new Intl.NumberFormat(getLocale(), { style: 'percent', maximumFractionDigits }).format(
+    toNumber(value) / 100
+  )
+}
+
+// Change in percent with its sign: "+12.5%", "-3%", "0%"
+export function formatSignedPercent(value, maximumFractionDigits = 1) {
+  return new Intl.NumberFormat(getLocale(), {
+    style: 'percent',
+    maximumFractionDigits,
+    signDisplay: 'exceptZero',
+  }).format(toNumber(value) / 100)
+}
+
+// Short number for chart axes: 12500 -> "12.5K" (en) / "12,5 tys." (pl) / "12,5 тис." (uk)
+export function formatCompact(value) {
+  return new Intl.NumberFormat(getLocale(), {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(toNumber(value))
+}
+
+// Number with at most `digits` decimals and no trailing zeros: 97.9 -> "97.9", 98 -> "98"
+export function formatDecimal(value, digits = 1) {
+  return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits }).format(toNumber(value))
+}

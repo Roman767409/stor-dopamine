@@ -1,6 +1,6 @@
 // Short human-readable summary of an audit log entry for the admin "Logs" table.
 // The raw details stay available as formatted JSON behind the "Show" button.
-import { formatEur, formatNumber } from './format'
+import { formatEur, formatLocalDate, formatNumber } from './format'
 
 const SEPARATOR = ' · '
 
@@ -11,6 +11,7 @@ const FIELD_KEYS = {
   title_i18n: 'admin.logs.summary.fields.title_i18n',
   description_i18n: 'admin.logs.summary.fields.description_i18n',
   price: 'admin.logs.summary.fields.price',
+  cost_price: 'admin.logs.summary.fields.cost_price',
   category_id: 'admin.logs.summary.fields.category_id',
   image_url: 'admin.logs.summary.fields.image_url',
   is_active: 'admin.logs.summary.fields.is_active',
@@ -81,7 +82,7 @@ function productUpdated(details, t, formatDp) {
   ]
   const fields = Object.keys(changes).map((field) => {
     const change = changes[field]
-    if (field === 'price' && isObject(change)) {
+    if ((field === 'price' || field === 'cost_price') && isObject(change)) {
       const oldPrice = amount(change.old)
       const newPrice = amount(change.new)
       if (oldPrice !== null && newPrice !== null) {
@@ -157,6 +158,29 @@ function themeChanged(details, t) {
     : t('admin.logs.summary.themeChangedNoNames')
 }
 
+// "2026-11-09" -> "9 Nov 2026" in the UI language; anything else is shown as it is
+function isoDay(value) {
+  const day = text(value)
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return day
+  return formatLocalDate(`${day}T00:00:00Z`)
+}
+
+function analyticsExported(details, t) {
+  const type = text(details.type)
+  const typeName = type ? t(`admin.logs.summary.exportTypes.${type}`, { defaultValue: type }) : null
+  const from = isoDay(details.from)
+  const to = isoDay(details.to)
+  const parts = [
+    typeName
+      ? t('admin.logs.summary.analyticsExported', { type: typeName })
+      : t('admin.logs.summary.analyticsExportedNoType'),
+  ]
+  if (from && to) parts.push(`${from} – ${to}`)
+  const rows = amount(details.rows)
+  if (rows !== null) parts.push(t('admin.logs.summary.rows', { count: rows, value: formatNumber(rows) }))
+  return parts.join(SEPARATOR)
+}
+
 const SUMMARIES = {
   ORDER_CREATED: orderCreated,
   PRODUCT_CREATED: productCreated,
@@ -167,6 +191,7 @@ const SUMMARIES = {
   AD_REWARD_GRANTED: adRewardGranted,
   THEME_PURCHASED: themePurchased,
   THEME_CHANGED: themeChanged,
+  ANALYTICS_EXPORTED: analyticsExported,
 }
 
 // entry: a log item from GET /api/admin/logs; t: i18next t(); formatDp: utils/format formatDp.

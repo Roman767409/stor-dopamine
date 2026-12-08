@@ -41,6 +41,9 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
     description: product?.description ?? '',
     category_id: String(product?.category?.id ?? categories[0]?.id ?? ''),
     price: product ? String(product.price) : '',
+    // Optional purchase cost (admin-only, for the analytics); '' = unknown
+    cost_price:
+      product?.cost_price === null || product?.cost_price === undefined ? '' : String(product.cost_price),
     image_url: product?.image_url ?? '',
     seller: product?.seller ?? '',
     is_active: product?.is_active ?? true,
@@ -79,6 +82,11 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
     if (!PRICE_PATTERN.test(price) || Number(price) <= 0) {
       nextErrors.price = ['admin.products.form.priceInvalid']
     }
+    // Cost may be 0, never negative; empty means "unknown"
+    const costPrice = values.cost_price.trim()
+    if (costPrice && !PRICE_PATTERN.test(costPrice)) {
+      nextErrors.cost_price = ['admin.products.form.costPriceInvalid']
+    }
     const imageUrl = values.image_url.trim()
     if (imageUrl && !/^https?:\/\//.test(imageUrl)) {
       nextErrors.image_url = ['admin.products.form.urlInvalid']
@@ -103,6 +111,7 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
       description: values.description.trim(),
       category_id: Number(values.category_id),
       price: values.price.trim(),
+      cost_price: values.cost_price.trim() || null,
       image_url: values.image_url.trim() || null,
       seller: values.seller.trim() || null,
       is_active: values.is_active,
@@ -162,6 +171,18 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
             onChange={(event) => update('price', event.target.value)}
           />
         </div>
+        <FormField
+          id="product-cost-price"
+          label={t('admin.products.form.costPrice')}
+          hint={t('admin.products.form.costPriceHint')}
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          value={values.cost_price}
+          error={errorText('cost_price')}
+          onChange={(event) => update('cost_price', event.target.value)}
+        />
         <FormField
           id="product-image"
           label={t('admin.products.form.imageUrl')}
