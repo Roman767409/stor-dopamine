@@ -4,17 +4,26 @@ from helpers import error_code
 
 
 def test_list_returns_seeded_products(client):
-    # Seed titles are stored in Ukrainian; ask for Ukrainian explicitly
-    response = client.get(
-        "/api/products", params={"page_size": 50}, headers={"Accept-Language": "uk"}
-    )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["total"] >= 8
-    titles = {p["title"] for p in body["items"]}
+    # Seed titles are stored in Ukrainian; ask for Ukrainian explicitly. The catalog
+    # is larger than one page, so walk through all of them.
+    titles, seen, page, total = set(), 0, 1, None
+    while total is None or seen < total:
+        response = client.get(
+            "/api/products",
+            params={"page_size": 50, "page": page},
+            headers={"Accept-Language": "uk"},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        total = body["total"]
+        assert body["items"], page
+        for product in body["items"]:
+            assert {"id", "title", "price", "category", "category_slug"} <= product.keys()
+            titles.add(product["title"])
+        seen += len(body["items"])
+        page += 1
+    assert total >= 8
     assert "Термокружка" in titles
-    for product in body["items"]:
-        assert {"id", "title", "price", "category", "category_slug"} <= product.keys()
 
 
 def test_search_by_title_is_case_insensitive(client, make_product):

@@ -343,16 +343,14 @@ def test_inactive_products_are_not_sent(client, auth_headers, provider, lamp, db
     assert "\n* " not in context  # nothing matches the keyword
 
 
-# --- Catalog context on the seeded catalog only ---
+# --- Catalog context on seeded products only ---
 
 
-@pytest.fixture
-def catalog_db(client):
-    """The seeded catalog alone, inside one rolled-back transaction.
+def _only_active(products):
+    """A session in which only the given seeded products are active.
 
     Other tests leave their own active products in the shared database, so the
-    app gets a session bound to an outer transaction in which only the seeded
-    products are active.
+    app gets a session bound to an outer rolled-back transaction.
     """
     connection = app_database.engine.connect()
     outer = connection.begin()
@@ -363,7 +361,7 @@ def catalog_db(client):
 
     app.dependency_overrides[get_db] = override_get_db
     try:
-        seeded = [titles[seed.BASE_LANG] for _, titles, *_ in seed.PRODUCTS]
+        seeded = [titles[seed.BASE_LANG] for _, titles, *_ in products]
         session.execute(update(Product).values(is_active=False))
         session.execute(
             update(Product).where(Product.title.in_(seeded)).values(is_active=True)
@@ -375,6 +373,18 @@ def catalog_db(client):
         session.close()
         outer.rollback()
         connection.close()
+
+
+@pytest.fixture
+def catalog_db(client):
+    """A small catalog: only the original 14 seeded products (COMPLETE mode)."""
+    yield from _only_active(seed.CORE_PRODUCTS)
+
+
+@pytest.fixture
+def full_catalog_db(client):
+    """The whole seeded catalog, larger than FULL_CATALOG_LIMIT (PARTIAL mode)."""
+    yield from _only_active(seed.PRODUCTS)
 
 
 def add_product(session, slug, titles, price, seller=None, specs=None):
@@ -418,10 +428,10 @@ def test_small_catalog_is_sent_whole_with_categories(
     chat(client, account["headers"], message, lang=lang)
 
     context = context_of(provider)
-    assert f"COMPLETE: all {len(seed.PRODUCTS)} active products" in context
+    assert f"COMPLETE: all {len(seed.CORE_PRODUCTS)} active products" in context
     for line in categories:
         assert f"\n- {line}\n" in context
-    for _, titles, _, price, _, seller, _ in seed.PRODUCTS:
+    for _, titles, _, price, _, seller, _ in seed.CORE_PRODUCTS:
         line = f"- {titles[lang]} | "
         assert line in context, line
         assert f" | {chat_service.format_dp(price)} | {seller}" in context
@@ -537,7 +547,7 @@ def test_category_word_puts_its_products_first(
 
     lines = context_of(provider).splitlines()
     marked = [line for line in lines if line.startswith("* ")]
-    assert len(marked) == 6
+    assert len(marked) == sum(slug == "electronics" for slug, *_ in seed.CORE_PRODUCTS)
     assert all(f" | {category} | " in line for line in marked)
 
 
@@ -550,9 +560,173 @@ def test_large_catalog_sends_popular_and_matching_products(
 
     context = context_of(provider)
     # 3 popular products plus the keyword matches (the laptops and the laptop backpack)
-    assert re.search(rf"PARTIAL: [4-7] of {len(seed.PRODUCTS)} active products", context)
+    assert re.search(rf"PARTIAL: [4-7] of {len(seed.CORE_PRODUCTS)} active products", context)
     assert "\n* Ноутбук Orvelin Air 14 | Електроніка" in context
     assert "Процесор: 6 ядер, 3,0 ГГц" in details_of(context)
+
+
+# --- The whole seeded catalog (PARTIAL mode) ---
+
+# A sane upper bound of the context block for one question, in characters
+MAX_CONTEXT_CHARS = 10_000
+
+
+def catalog_lines(context: str) -> list[str]:
+    return [line for line in context.splitlines() if line.startswith(("* ", "- ")) and line.count(" | ") == 3]
+
+
+def seeded_titles(lang: str, category: str | None = None, contains: str = "") -> set[str]:
+    return {
+        titles[lang]
+        for slug, titles, *_ in seed.PRODUCTS
+        if (category is None or slug == category) and contains in titles[lang]
+    }
+
+
+def test_full_catalog_is_partial_with_every_category(
+    client, auth_headers, provider, full_catalog_db
+):
+    assert len(seed.PRODUCTS) > chat_context.FULL_CATALOG_LIMIT
+
+    chat(client, auth_headers, "що порадиш?", lang="uk")
+
+    context = context_of(provider)
+    assert re.search(rf"PARTIAL: \d+ of {len(seed.PRODUCTS)} active products", context)
+    for slug, names in seed.CATEGORIES:
+        count = sum(category == slug for category, *_ in seed.PRODUCTS)
+        assert f"\n- {names['uk']}: {count}\n" in context
+    # Nothing matched: the popular products only
+    assert len(catalog_lines(context)) == chat_context.FULL_CATALOG_LIMIT
+    assert len(context) < MAX_CONTEXT_CHARS
+
+
+@pytest.mark.parametrize(
+    ("lang", "message", "category"),
+    [
+        ("uk", "привіт я шукаю електроніку що ти можеш порадити?", "Електроніка"),
+        ("en", "Hi, I'm looking for electronics, what can you recommend?", "Electronics"),
+    ],
+)
+def test_full_catalog_category_word_marks_the_whole_category(
+    client, auth_headers, provider, full_catalog_db, lang, message, category
+):
+    chat(client, auth_headers, message, lang=lang)
+
+    context = context_of(provider)
+    marked = {line[2:].split(" | ")[0] for line in catalog_lines(context) if line.startswith("* ")}
+    electronics = seeded_titles(lang, "electronics")
+    assert electronics <= marked
+    # Other matches only by the title itself, e.g. "Електронна книга", "Електрочайник"
+    stem = chat_context.stem(category.lower())
+    assert all(stem in title.lower() for title in marked - electronics)
+    # A category word names no single product ("Електрочайник" is not detailed)
+    assert "product_details" not in context
+    assert len(context) < MAX_CONTEXT_CHARS
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["Що подарувати до 5000?", "бюджет 5 000 DP, порадь щось", "Gift ideas under 5,000 DP"],
+)
+def test_full_catalog_budget_brings_products_within_it_from_every_category(
+    client, auth_headers, provider, full_catalog_db, message
+):
+    chat(client, auth_headers, message, lang="uk")
+
+    context = context_of(provider)
+    listed = {line[2:].split(" | ")[0] for line in catalog_lines(context)}
+    budget = Decimal("5000")
+    for slug, _ in seed.CATEGORIES:
+        within = sorted(
+            (price, titles["uk"])
+            for category, titles, _, price, *_ in seed.PRODUCTS
+            if category == slug and price <= budget
+        )
+        # The priciest product of every category that still fits the budget
+        assert within[-1][1] in listed, slug
+    assert "within the budget of 5 000 DP named in the conversation" in context
+    assert len(context) < MAX_CONTEXT_CHARS
+
+
+def test_full_catalog_budget_from_history(client, auth_headers, provider, full_catalog_db):
+    history = [
+        {"role": "user", "text": "Шукаю подарунок, бюджет до 1000"},
+        {"role": "bot", "text": "Для кого подарунок?"},
+    ]
+
+    chat(client, auth_headers, "Для сестри", lang="uk", history=history)
+
+    listed = {line[2:].split(" | ")[0] for line in catalog_lines(context_of(provider))}
+    # Two of the priciest products under 1000 DP of the Books & Games category
+    books = sorted(
+        (price, titles["uk"])
+        for category, titles, _, price, *_ in seed.PRODUCTS
+        if category == "books-games" and price <= 1000
+    )
+    assert {title for _, title in books[-2:]} <= listed
+
+
+def test_full_catalog_named_laptop_gets_only_its_details(
+    client, auth_headers, provider, full_catalog_db
+):
+    chat(client, auth_headers, "опиши ноутбук Orvelin Air 14, характеристики і ціна", lang="uk")
+
+    context = context_of(provider)
+    assert "\n* Ноутбук Orvelin Air 14 | Електроніка | 18 900 DP | HomeNest" in context
+    details = details_of(context)
+    assert "Процесор: 6 ядер, 3,0 ГГц" in details
+    for other in ("Kryden", "Zelora", "Talvo"):
+        assert other not in details, other
+    # Every laptop is in the list, so the model can compare them
+    for title in seeded_titles("uk", "electronics", "Ноутбук "):
+        assert f"* {title} | " in context, title
+    assert len(context) < MAX_CONTEXT_CHARS
+
+
+@pytest.mark.parametrize(
+    "message", ["хочу новорічного настрою", "щось новорічне", "Новорічна атмосфера вдома"]
+)
+def test_full_catalog_new_year_words_mark_the_festive_products(
+    client, auth_headers, provider, full_catalog_db, message
+):
+    chat(client, auth_headers, message, lang="uk")
+
+    context = context_of(provider)
+    marked = {line[2:].split(" | ")[0] for line in catalog_lines(context) if line.startswith("* ")}
+    festive = {title for title in seeded_titles("uk") if "оворічн" in title}
+    assert len(festive) >= 3
+    assert festive <= marked
+    # "настрою" is not a keyword, so the desk lamp does not match
+    assert "Настільна лампа" not in marked
+
+
+def test_extract_budget():
+    budget = chat_context.extract_budget
+    assert budget(["до 5000"]) == Decimal("5000")
+    assert budget(["бюджет 5 000 DP"]) == Decimal("5000")
+    assert budget(["under 5,000 DP"]) == Decimal("5000")
+    assert budget(["do 5.000 zł"]) == Decimal("5000")
+    assert budget(["між 3000 і 7000"]) == Decimal("7000")
+    # Model numbers are not budgets; the first text with an amount wins
+    assert budget(["опиши ноутбук Orvelin Air 14", "Kryden Force 16"]) is None
+    assert budget(["для сестри", "до 1000", "до 9000"]) == Decimal("1000")
+    # Numbers of a named product are its model name
+    assert budget(["павербанк Kestro Rugged 20000 до 3000"], ignore={"20000"}) == Decimal("3000")
+    assert budget(["павербанк Kestro Rugged 20000"], ignore={"20000"}) is None
+
+
+def test_full_catalog_named_product_number_is_not_a_budget(
+    client, auth_headers, provider, full_catalog_db
+):
+    chat(client, auth_headers, "розкажи про павербанк Kestro Rugged 20000", lang="uk")
+
+    context = context_of(provider)
+    assert "Павербанк Kestro Rugged 20000 | " in details_of(context)
+    assert "within the budget" not in context
+
+    chat(client, auth_headers, "а павербанк Kestro Rugged 20000 до 3000 є?", lang="uk")
+
+    assert "within the budget of 3 000 DP" in context_of(provider)
 
 
 def test_system_instruction_has_the_catalog_rules():
@@ -658,7 +832,7 @@ def test_failure_is_logged_as_warning_with_type_and_text(
         (["12345 ok"], []),
         (["привіт я шукаю електроніку що ти можеш порадити?"], ["електро"]),
         (["Hi, I'm looking for electronics, what can you recommend?"], ["electro"]),
-        (["хочу новорічного настрою"], ["новоріч", "наст"]),
+        (["хочу новорічного настрою"], ["новоріч"]),
         (["що порадиш?"], []),
     ],
 )

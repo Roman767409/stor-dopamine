@@ -86,9 +86,24 @@ def test_localized_falls_back_to_english_then_base():
 # --- Public catalog, product and categories ---
 
 
+# Every page of the catalog: the seeded catalog is larger than one page
+def whole_catalog(client, headers) -> list[dict]:
+    items, page = [], 1
+    while True:
+        response = client.get(
+            "/api/products", params={"page_size": 50, "page": page}, headers=headers
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        items += body["items"]
+        if not body["items"] or len(items) >= body["total"]:
+            return items
+        page += 1
+
+
 @pytest.mark.parametrize("lang", LANGS)
 def test_catalog_titles_and_categories_follow_accept_language(client, lang):
-    items = catalog(client, lang_header(lang))
+    items = whole_catalog(client, lang_header(lang))
     titles = {p["title"] for p in items}
     assert {names[lang] for names in SEED_TITLES.values()} <= titles
 

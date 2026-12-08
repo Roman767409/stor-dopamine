@@ -1014,16 +1014,32 @@ def test_negative_cost_price_is_rejected_by_the_database(iso):
     iso.session.rollback()
 
 
-def test_seeded_products_have_a_cost_price_of_55_to_80_percent(db_session):
-    titles = [titles[seed.BASE_LANG] for _, titles, *_ in seed.PRODUCTS]
-    products = db_session.scalars(select(Product).where(Product.title.in_(titles))).all()
+def _seeded(db_session, products) -> dict[str, Product]:
+    titles = [titles[seed.BASE_LANG] for _, titles, *_ in products]
+    rows = db_session.scalars(select(Product).where(Product.title.in_(titles))).all()
     seeded = {}
-    for product in sorted(products, key=lambda p: p.created_at, reverse=True):
+    # With duplicate titles the oldest row is the seeded one
+    for product in sorted(rows, key=lambda p: p.created_at, reverse=True):
         seeded[product.title] = product
-    assert len(seeded) == len(seed.PRODUCTS) == 14
-    for product in seeded.values():
+    assert len(seeded) == len(products)
+    return seeded
+
+
+def test_original_seeded_products_have_a_cost_price_of_55_to_80_percent(db_session):
+    for product in _seeded(db_session, seed.CORE_PRODUCTS).values():
         assert product.cost_price is not None
         assert Decimal("0.55") <= product.cost_price / product.price <= Decimal("0.80")
+
+
+def test_seeded_cost_prices_are_below_the_price_and_mostly_55_to_80_percent(db_session):
+    seeded = _seeded(db_session, seed.PRODUCTS)
+    ratios = {title: p.cost_price / p.price for title, p in seeded.items()}
+    assert all(0 < ratio < 1 for ratio in ratios.values())
+    usual = [r for r in ratios.values() if Decimal("0.55") <= r <= Decimal("0.80")]
+    assert len(usual) >= 0.85 * len(ratios)
+    # A few on purpose, so that the margin advice has something to show
+    assert any(r > Decimal("0.90") for r in ratios.values())
+    assert sum(r < Decimal("0.50") for r in ratios.values()) >= 3
 
 
 # --- Demo history script ---
@@ -1040,15 +1056,15 @@ def test_demo_history_has_the_promised_shape(client, iso):
     # A clean store: no orders of other tests, only the seeded catalog active
     w.session.execute(delete(OrderItem))
     w.session.execute(delete(Order))
-    w.session.execute(
-        update(Product).where(Product.title.in_(list(seed_demo_history.PROFILES))).values(is_active=True)
-    )
+    seeded = [titles[seed.BASE_LANG] for _, titles, *_ in seed.PRODUCTS]
+    w.session.execute(update(Product).where(Product.title.in_(seeded)).values(is_active=True))
     w.session.commit()
 
     stats = seed_demo_history.seed_history(w.session)
     w.session.commit()
     assert stats["buyers"] == len(seed_demo_history.DEMO_BUYERS)
     assert stats["orders"] > 300
+    assert stats["steady_products"] == len(seed.PRODUCTS) - len(seed_demo_history.PROFILES)
 
     # Balances never below zero; saved amounts match the orders
     buyers = w.session.scalars(select(User).where(User.email.like("demo\\_%@example.com"))).all()
@@ -1072,9 +1088,21 @@ def test_demo_history_has_the_promised_shape(client, iso):
     assert "RESTOCK_BESTSELLER" in by_title.get("Veltano Sport sunglasses", set())
     assert "DECLINING" in by_title.get("Smartwatch", set())
     assert "NO_SALES" in by_title.get("Ombrelis Pilot sunglasses", set())
+    assert "LOW_MARGIN_HIGH_VOLUME" in by_title.get("Voltrin 10000 power bank", set())
+    assert "HIGH_MARGIN_LOW_VOLUME" in by_title.get("Amberlune Noir eau de parfum", set())
+    # Steady demand gives no false warnings: they come only from the scenario products
+    scenario = {
+        titles["en"]
+        for _, titles, *_ in seed.PRODUCTS
+        if titles[seed.BASE_LANG] in seed_demo_history.PROFILES
+    }
+    warnings = {a["title"] for a in body["insights"] if a["severity"] == "warning"}
+    assert warnings <= scenario
 
-    products = get(client, w, "products", sort="units")["items"]
+    products = get(client, w, "products", sort="units", limit=200)["items"]
     assert by_title_units(products, "Ombrelis Pilot sunglasses") == 0
+    # Every other seeded product sold in the last 30 days
+    assert [p["title"] for p in products if p["units"] == 0] == ["Ombrelis Pilot sunglasses"]
     assert {p["title"] for p in products[:3]} >= {"Thermal mug"}
 
     summary = get(client, w, "summary")

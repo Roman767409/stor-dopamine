@@ -17,7 +17,7 @@ HOODIE_SPECS = {
     "pl": {"material": "Bawełna", "fit": "Oversize", "fabric_weight_gsm": "320"},
     "uk": {"material": "Бавовна", "fit": "Оверсайз", "fabric_weight_gsm": "320"},
 }
-SELLERS = {"TechHub", "SportZone", "HomeNest", "StyleLab"}
+SELLERS = set(seed.SELLERS)
 LAPTOP_CODES = {"screen", "cpu", "ram", "storage", "battery_hours", "weight_kg"}
 SUNGLASSES_CODES = {"lens", "uv_protection", "frame_material", "weight_g"}
 
@@ -295,7 +295,7 @@ def test_seller_filter_combines_with_category(client):
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["total"] == len(body["items"]) == 3
+    assert body["total"] == len(body["items"]) >= 3
     assert {(p["seller"], p["category_slug"]) for p in body["items"]} == {
         ("StyleLab", "accessories")
     }
