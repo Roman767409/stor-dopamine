@@ -1,7 +1,9 @@
 // Admin "Products" screen: product table from GET /api/admin/products with search, status filter,
-// pagination and add / edit / deactivate / activate through the admin API
+// pagination and add / edit / deactivate / activate through the admin API.
+// ?q=... (links from the analytics page) pre-fills the search.
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import api from '../api'
 import ConfirmModal from '../components/ConfirmModal'
 import EmptyState from '../components/EmptyState'
@@ -9,7 +11,7 @@ import ErrorState from '../components/ErrorState'
 import LoadingSkeleton from '../components/LoadingSkeleton'
 import ProductFormModal from '../components/ProductFormModal'
 import { getErrorKey, isForbidden } from '../utils/apiErrors'
-import { formatDp } from '../utils/format'
+import { formatDp, formatPercent } from '../utils/format'
 import { localizedTitle, sameTranslations } from '../utils/productTranslations'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { btnPrimary, btnSmall, errorClass, inputClass, labelClass } from '../utils/styles'
@@ -51,6 +53,7 @@ function createBody(values) {
   if (!body.title_i18n) delete body.title_i18n
   if (!body.description_i18n) delete body.description_i18n
   if (!body.seller) delete body.seller
+  if (body.cost_price === null) delete body.cost_price
   return body
 }
 
@@ -69,6 +72,11 @@ function changedFields(product, values) {
     changes.description_i18n = values.description_i18n
   }
   if (Number(values.price) !== Number(product.price)) changes.price = values.price
+  const oldCost = product.cost_price ?? null
+  const newCost = values.cost_price
+  if (newCost === null ? oldCost !== null : oldCost === null || Number(newCost) !== Number(oldCost)) {
+    changes.cost_price = newCost
+  }
   if (values.category_id !== product.category?.id) changes.category_id = values.category_id
   if (values.image_url !== (product.image_url ?? null)) changes.image_url = values.image_url
   if (values.seller !== (product.seller ?? null)) changes.seller = values.seller
@@ -79,9 +87,11 @@ function changedFields(product, values) {
 function AdminProductsPage() {
   const { t, i18n } = useTranslation()
   const language = i18n.language
-  const [search, setSearch] = useState('')
+  const [searchParams] = useSearchParams()
+  const initialSearch = (searchParams.get('q') ?? '').slice(0, 100)
+  const [search, setSearch] = useState(initialSearch)
   // Search text that actually went into the request (updated after a pause in typing)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialSearch.trim())
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
@@ -378,6 +388,14 @@ function AdminProductsPage() {
                   </td>
                   <td className="py-4 px-2 text-right whitespace-nowrap">
                     {formatDp(product.price)}
+                    {/* Margin of the list price when the admin-only cost is known */}
+                    {product.cost_price !== null && product.cost_price !== undefined && product.price > 0 && (
+                      <span className="block text-xs text-gray-600">
+                        {t('admin.products.margin', {
+                          value: formatPercent(((product.price - product.cost_price) / product.price) * 100),
+                        })}
+                      </span>
+                    )}
                   </td>
                   <td className="hidden md:table-cell py-4 px-2">
                     <ActiveBadge isActive={product.is_active} />
