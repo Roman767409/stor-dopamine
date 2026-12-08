@@ -490,8 +490,12 @@
           "en": "English",
           "pl": "Polski",
           "uk": "Українська"
-        }
-      }
+        },
+        "costPrice": "Собівартість, DP (необов’язково)",
+        "costPriceHint": "Видно лише адміністраторам. Потрібна для прибутку й маржі в аналітиці.",
+        "costPriceInvalid": "Собівартість має бути 0 або більше, не більше 2 знаків після коми"
+      },
+      "margin": "маржа {{value}}"
     },
     "logs": {
       "title": "Журнал подій",
@@ -539,7 +543,8 @@
           "image_url": "зображення",
           "is_active": "видимість",
           "seller": "продавець",
-          "specs": "характеристики"
+          "specs": "характеристики",
+          "cost_price": "собівартість"
         },
         "dpPackPurchased": "Куплено пакет DP: +{{dp}} за {{price}} (симульована оплата)",
         "dpPackPurchasedNoAmounts": "Куплено пакет DP (симульована оплата)",
@@ -549,32 +554,248 @@
         "themePurchasedNoPrice": "Куплено тему: {{theme}}",
         "themePurchasedNoTheme": "Куплено тему",
         "themeChanged": "Змінено тему: {{from}} → {{to}}",
-        "themeChangedNoNames": "Змінено тему"
+        "themeChangedNoNames": "Змінено тему",
+        "analyticsExported": "Експорт аналітики в CSV: {{type}}",
+        "analyticsExportedNoType": "Експорт аналітики в CSV",
+        "exportTypes": {
+          "products": "товари",
+          "daily": "продажі по днях"
+        },
+        "rows_one": "{{value}} рядок",
+        "rows_few": "{{value}} рядки",
+        "rows_many": "{{value}} рядків",
+        "rows_other": "{{value}} рядка"
       }
     },
     "analytics": {
       "title": "Аналітика",
       "loadError": "Не вдалося завантажити аналітику",
-      "users": "Користувачі",
-      "orders": "Замовлення",
-      "valueInPeriod_one": "{{value}} за останній {{count}} день",
-      "valueInPeriod_few": "{{value}} за останні {{count}} дні",
-      "valueInPeriod_many": "{{value}} за останні {{count}} днів",
-      "valueInPeriod_other": "{{value}} за останні {{count}} дня",
-      "totalVolume": "Загальний обсяг",
-      "newUsers": "Нові користувачі",
-      "inPeriod_one": "за останній {{count}} день",
-      "inPeriod_few": "за останні {{count}} дні",
-      "inPeriod_many": "за останні {{count}} днів",
-      "inPeriod_other": "за останні {{count}} дня",
-      "averageOrder": "Середнє замовлення",
-      "activeProducts": "Активні товари",
-      "chartLabel": "Обсяг замовлень за день (DP)",
-      "topCategories": "Топ категорій",
-      "noSales": "Продажів поки немає.",
-      "sold": "продано: {{count}}",
-      "ordersByStatus": "Замовлення за статусами",
-      "topProducts": "Топ товарів"
+      "unitsCount_one": "{{value}} шт.",
+      "unitsCount_few": "{{value}} шт.",
+      "unitsCount_many": "{{value}} шт.",
+      "unitsCount_other": "{{value}} шт.",
+      "daysCount_one": "{{value}} день",
+      "daysCount_few": "{{value}} дні",
+      "daysCount_many": "{{value}} днів",
+      "daysCount_other": "{{value}} дня",
+      "ordersCount_one": "{{value}} замовлення",
+      "ordersCount_few": "{{value}} замовлення",
+      "ordersCount_many": "{{value}} замовлень",
+      "ordersCount_other": "{{value}} замовлення",
+      "period": {
+        "label": "Період",
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дні",
+        "days_many": "{{count}} днів",
+        "days_other": "{{count}} дня",
+        "custom": "Власні дати",
+        "from": "Від",
+        "to": "До",
+        "apply": "Застосувати",
+        "errorRequired": "Оберіть обидві дати",
+        "compare": "Порівняти з попереднім періодом",
+        "comparedWith": "Порівняння з {{range}}"
+      },
+      "export": {
+        "products": "CSV товарів",
+        "daily": "CSV по днях",
+        "busy": "Готую…",
+        "error": "Не вдалося експортувати файл"
+      },
+      "empty": {
+        "title": "За цей період продажів немає",
+        "text": "Оберіть довший період або поверніться, коли з’являться перші замовлення. Порадам і прогнозу потрібна історія продажів."
+      },
+      "kpi": {
+        "orders": "Замовлення",
+        "revenue": "Виторг",
+        "units": "Продано одиниць",
+        "averageOrder": "Середній чек",
+        "buyers": "Покупці",
+        "profit": "Прибуток",
+        "previous": "було: {{value}}",
+        "profitCoverage": "З товарів із відомою собівартістю: {{share}} виторгу",
+        "profitNoSales": "За цей період продажів немає",
+        "newUsers_one": "{{value}} новий клієнт",
+        "newUsers_few": "{{value}} нові клієнти",
+        "newUsers_many": "{{value}} нових клієнтів",
+        "newUsers_other": "{{value}} нового клієнта"
+      },
+      "change": {
+        "up": "Зростання",
+        "down": "Падіння",
+        "flat": "Без змін",
+        "new": "новинка",
+        "none": "немає з чим порівняти"
+      },
+      "chart": {
+        "title": "Продажі по днях",
+        "metric": "Показник графіка",
+        "metrics": {
+          "revenue": "Виторг",
+          "orders": "Замовлення",
+          "units": "Одиниці"
+        },
+        "label": "{{metric}} по днях з {{from}} до {{to}}, разом {{total}}",
+        "labelBest": "найкращий день {{date}}: {{value}}",
+        "labelForecast_one": "прогноз на {{count}} день: разом {{total}}",
+        "labelForecast_few": "прогноз на наступні {{count}} дні: разом {{total}}",
+        "labelForecast_many": "прогноз на наступні {{count}} днів: разом {{total}}",
+        "labelForecast_other": "прогноз на наступні {{count}} дня: разом {{total}}",
+        "explore": "День на графіку: стрілками можна прочитати значення",
+        "previousValue": "попередній період ({{date}}): {{value}}",
+        "forecastValue": "прогноз: {{value}} (імовірно {{low}}–{{high}})",
+        "forecastCell": "{{value}} ({{low}}–{{high}})",
+        "legendActual": "Цей період",
+        "legendPrevious": "Попередній період",
+        "legendForecast": "Прогноз і ймовірний коридор",
+        "showTable": "Показати як таблицю",
+        "hideTable": "Сховати таблицю",
+        "date": "Дата"
+      },
+      "forecast": {
+        "toggle": "Прогноз",
+        "horizon": "Прогноз на",
+        "notForOrders": "Прогноз доступний для виторгу та одиниць.",
+        "insufficient_one": "Замало історії для прогнозу: потрібен щонайменше {{count}} день продажів, є {{days}}.",
+        "insufficient_few": "Замало історії для прогнозу: потрібно щонайменше {{count}} дні продажів, є {{days}}.",
+        "insufficient_many": "Замало історії для прогнозу: потрібно щонайменше {{count}} днів продажів, є {{days}}.",
+        "insufficient_other": "Замало історії для прогнозу: потрібно щонайменше {{count}} дня продажів, є {{days}}.",
+        "methods": {
+          "LINEAR_TREND_WEEKDAY_SEASONALITY": "Як це рахується: тренд останніх тижнів плюс звична різниця між днями тижня (у вихідні продажі інші).",
+          "default": "Як це рахується: проста статистична модель останніх продажів."
+        },
+        "trend": "Тренд за останні {{window}} днів: {{value}} на день.",
+        "disclaimer": "Це оцінка, а не гарантія."
+      },
+      "insights": {
+        "title": "Поради",
+        "groups": {
+          "warning": "Потребує уваги",
+          "success": "Можливості",
+          "info": "Варто знати"
+        },
+        "labels": {
+          "RESTOCK_BESTSELLER": "Бестселер росте",
+          "DECLINING": "Продажі падають",
+          "NO_SALES": "Немає продажів",
+          "LOW_MARGIN_HIGH_VOLUME": "Продається багато, заробляє мало",
+          "HIGH_MARGIN_LOW_VOLUME": "Добра маржа, мало продажів",
+          "CATEGORY_DOMINANCE": "Одна категорія переважає",
+          "MISSING_COST": "Немає собівартості",
+          "INSUFFICIENT_DATA": "Замало даних"
+        },
+        "text": {
+          "RESTOCK_BESTSELLER": "Розгляньте збільшення закупівлі: продажі зросли на {{growth}} ({{previous}} → {{units}}), товар у топ-{{top}} асортименту.",
+          "DECLINING": "З’ясуйте причину, перш ніж дозамовляти: продажі впали на {{drop}} ({{previous}} → {{units}}).",
+          "NO_SALES": "Розгляньте уцінку або виключення з асортименту: продажів немає вже {{days}}.",
+          "NO_SALES_NEVER": "Розгляньте уцінку або виключення з асортименту: жодного продажу за {{age}} від додавання.",
+          "LOW_MARGIN_HIGH_VOLUME": "Перевірте ціну або постачальника: продається добре ({{units}}), але маржа лише {{margin}}.",
+          "HIGH_MARGIN_LOW_VOLUME": "Просуньте товар банером, набором чи рекомендацією: маржа {{margin}}, а продано лише {{units}}.",
+          "CATEGORY_DOMINANCE": "Розвивайте інші категорії: ця дає {{share}} виторгу, тож магазин від неї залежить.",
+          "MISSING_COST": "Заповніть собівартість: {{products}} без неї, тому прибуток неповний ({{share}} виторгу без собівартості).",
+          "INSUFFICIENT_DATA": "Оберіть довший період або дочекайтеся продажів: за період {{orders}}, а порадам потрібно щонайменше {{min}}.",
+          "unknown": "Новий вид поради: подробиці є у відповіді API."
+        },
+        "insufficientTitle": "Замало даних для порад",
+        "insufficientWhy": "Коли замовлень кілька, зміни у відсотках випадкові, тому поради не показуються.",
+        "none": "Усе стабільно: порад для цього періоду немає.",
+        "more_one": "Ще {{count}} пораду не показано.",
+        "more_few": "Ще {{count}} поради не показано.",
+        "more_many": "Ще {{count}} порад не показано.",
+        "more_other": "Ще {{count}} поради не показано.",
+        "manage": "Керувати товаром",
+        "openProducts": "Відкрити керування товарами",
+        "showCategory": "Показати її товари"
+      },
+      "products": {
+        "title": "Товари",
+        "view": "Які товари показати",
+        "tabs": {
+          "best": "Найкращі",
+          "worst": "Найгірші",
+          "none": "Без продажів"
+        },
+        "tabHints": {
+          "best": "Товари з продажами за період. Натисніть заголовок стовпця, щоб відсортувати.",
+          "worst": "Товари, що продавалися, від найслабших. Натисніть заголовок стовпця, щоб відсортувати.",
+          "none": "Активні товари без жодного продажу за період."
+        },
+        "empty": {
+          "best": "За цей період не продано жодного товару.",
+          "worst": "За цей період не продано жодного товару.",
+          "none": "Кожен активний товар продався хоча б раз."
+        },
+        "allCategories": "Усі категорії",
+        "columns": {
+          "product": "Товар",
+          "category": "Категорія",
+          "units": "Одиниці",
+          "revenue": "Виторг",
+          "share": "Частка",
+          "profit": "Прибуток",
+          "margin": "Маржа",
+          "growth": "Зростання",
+          "abc": "ABC",
+          "lastSale": "Останній продаж"
+        },
+        "sortBy": "(сортувати)",
+        "abc": {
+          "A": "Клас A: один із небагатьох товарів, що дають більшість виторгу",
+          "B": "Клас B: середній внесок у виторг",
+          "C": "Клас C: малий внесок у виторг"
+        },
+        "noCost": "Немає собівартості",
+        "never": "Ніколи",
+        "inCatalog_one": "у каталозі {{value}} день",
+        "inCatalog_few": "у каталозі {{value}} дні",
+        "inCatalog_many": "у каталозі {{value}} днів",
+        "inCatalog_other": "у каталозі {{value}} дня",
+        "showAll_one": "Показати всі ({{count}})",
+        "showAll_few": "Показати всі ({{count}})",
+        "showAll_many": "Показати всі ({{count}})",
+        "showAll_other": "Показати всі ({{count}})",
+        "showLess": "Показати менше"
+      },
+      "breakdown": {
+        "categories": "Виторг за категоріями",
+        "sellers": "Виторг за продавцями",
+        "categoriesLabel": "Частка виторгу за категоріями: {{list}}",
+        "total": "Разом, DP",
+        "noSeller": "Без продавця",
+        "empty": "За цей період продажів немає."
+      },
+      "demand": {
+        "title_one": "Попит на наступний {{count}} день",
+        "title_few": "Попит на наступні {{count}} дні",
+        "title_many": "Попит на наступні {{count}} днів",
+        "title_other": "Попит на наступні {{count}} дня",
+        "history": "{{units}} за останні {{days}} днів · {{share}} одиниць",
+        "stock_one": "запас ~{{value}} шт.",
+        "stock_few": "запас ~{{value}} шт.",
+        "stock_many": "запас ~{{value}} шт.",
+        "stock_other": "запас ~{{value}} шт.",
+        "expected": "очікується {{value}} за {{days}} днів",
+        "note": "Підказка для закупівлі: кожен товар зберігає свою частку в останніх продажах, застосовану до прогнозу на наступні {{days}} днів. Даних про склад немає, тож відніміть те, що вже маєте.",
+        "empty": "За останні тижні продажів немає, планувати нема з чого."
+      },
+      "extras": {
+        "title": "Монетизація Extras",
+        "packs_one": "Куплено {{value}} пакет DP",
+        "packs_few": "Куплено {{value}} пакети DP",
+        "packs_many": "Куплено {{value}} пакетів DP",
+        "packs_other": "Куплено {{value}} пакета DP",
+        "packsDp": "нараховано {{dp}}",
+        "ads_one": "{{value}} переглянута реклама, видано DP",
+        "ads_few": "{{value}} переглянуті реклами, видано DP",
+        "ads_many": "{{value}} переглянутих реклам, видано DP",
+        "ads_other": "{{value}} переглянутої реклами, видано DP",
+        "themes_one": "Куплено {{value}} тему, витрачено DP",
+        "themes_few": "Куплено {{value}} теми, витрачено DP",
+        "themes_many": "Куплено {{value}} тем, витрачено DP",
+        "themes_other": "Куплено {{value}} теми, витрачено DP",
+        "simulation": "Це симуляція: євро не справжні гроші, дані карток не зберігаються."
+      }
     }
   },
   "chat": {
@@ -636,7 +857,8 @@
     "THEME_NOT_OWNED": "Спершу купіть цю тему.",
     "THEME_ALREADY_OWNED": "Ця тема у вас уже є.",
     "THEME_NOT_FOUND": "Тему не знайдено.",
-    "PAYMENT_DECLINED": "Оплату відхилено."
+    "PAYMENT_DECLINED": "Оплату відхилено.",
+    "DATE_RANGE_TOO_LONG": "Період може тривати не більше 365 днів."
   },
   "status": {
     "CREATED": "Створено",

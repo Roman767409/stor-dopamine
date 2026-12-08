@@ -464,8 +464,12 @@
           "en": "English",
           "pl": "Polski",
           "uk": "Українська"
-        }
-      }
+        },
+        "costPrice": "Cost price, DP (optional)",
+        "costPriceHint": "Visible only to administrators. Used for profit and margin in the analytics.",
+        "costPriceInvalid": "Cost must be 0 or more, with at most 2 decimal places"
+      },
+      "margin": "margin {{value}}"
     },
     "logs": {
       "title": "Logs",
@@ -511,7 +515,8 @@
           "image_url": "image",
           "is_active": "visibility",
           "seller": "seller",
-          "specs": "specifications"
+          "specs": "specifications",
+          "cost_price": "cost price"
         },
         "dpPackPurchased": "DP pack bought: +{{dp}} for {{price}} (simulated payment)",
         "dpPackPurchasedNoAmounts": "DP pack bought (simulated payment)",
@@ -521,28 +526,216 @@
         "themePurchasedNoPrice": "Theme bought: {{theme}}",
         "themePurchasedNoTheme": "Theme bought",
         "themeChanged": "Theme changed: {{from}} → {{to}}",
-        "themeChangedNoNames": "Theme changed"
+        "themeChangedNoNames": "Theme changed",
+        "analyticsExported": "Analytics exported to CSV: {{type}}",
+        "analyticsExportedNoType": "Analytics exported to CSV",
+        "exportTypes": {
+          "products": "products",
+          "daily": "sales per day"
+        },
+        "rows_one": "{{value}} row",
+        "rows_other": "{{value}} rows"
       }
     },
     "analytics": {
       "title": "Analytics",
       "loadError": "Could not load analytics",
-      "users": "Users",
-      "orders": "Orders",
-      "valueInPeriod_one": "{{value}} in the last day",
-      "valueInPeriod_other": "{{value}} in the last {{count}} days",
-      "totalVolume": "Total volume",
-      "newUsers": "New users",
-      "inPeriod_one": "in the last day",
-      "inPeriod_other": "in the last {{count}} days",
-      "averageOrder": "Average order",
-      "activeProducts": "Active products",
-      "chartLabel": "Orders volume per day (DP)",
-      "topCategories": "Top categories",
-      "noSales": "No sales yet.",
-      "sold": "{{count}} sold",
-      "ordersByStatus": "Orders by status",
-      "topProducts": "Top products"
+      "unitsCount_one": "{{value}} unit",
+      "unitsCount_other": "{{value}} units",
+      "daysCount_one": "{{value}} day",
+      "daysCount_other": "{{value}} days",
+      "ordersCount_one": "{{value}} order",
+      "ordersCount_other": "{{value}} orders",
+      "period": {
+        "label": "Period",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "custom": "Custom dates",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply",
+        "errorRequired": "Choose both dates",
+        "compare": "Compare with the previous period",
+        "comparedWith": "Compared with {{range}}"
+      },
+      "export": {
+        "products": "Products CSV",
+        "daily": "Daily CSV",
+        "busy": "Preparing…",
+        "error": "Could not export the file"
+      },
+      "empty": {
+        "title": "No sales in this period",
+        "text": "Choose a longer period or come back when the first orders arrive. The advice and the forecast need sales history."
+      },
+      "kpi": {
+        "orders": "Orders",
+        "revenue": "Revenue",
+        "units": "Units sold",
+        "averageOrder": "Average order",
+        "buyers": "Buyers",
+        "profit": "Profit",
+        "previous": "before: {{value}}",
+        "profitCoverage": "From products with a known cost: {{share}} of the revenue",
+        "profitNoSales": "No sales in this period",
+        "newUsers_one": "{{value}} new client registered",
+        "newUsers_other": "{{value}} new clients registered"
+      },
+      "change": {
+        "up": "Up",
+        "down": "Down",
+        "flat": "No change",
+        "new": "new",
+        "none": "nothing to compare with"
+      },
+      "chart": {
+        "title": "Sales per day",
+        "metric": "Chart metric",
+        "metrics": {
+          "revenue": "Revenue",
+          "orders": "Orders",
+          "units": "Units"
+        },
+        "label": "{{metric}} per day from {{from}} to {{to}}, total {{total}}",
+        "labelBest": "best day {{date}} with {{value}}",
+        "labelForecast_one": "forecast for {{count}} day: {{total}} in total",
+        "labelForecast_other": "forecast for the next {{count}} days: {{total}} in total",
+        "explore": "Day in the chart: use the arrow keys to read the values",
+        "previousValue": "previous period ({{date}}): {{value}}",
+        "forecastValue": "forecast: {{value}} (likely {{low}}–{{high}})",
+        "forecastCell": "{{value}} ({{low}}–{{high}})",
+        "legendActual": "This period",
+        "legendPrevious": "Previous period",
+        "legendForecast": "Forecast and likely range",
+        "showTable": "Show as table",
+        "hideTable": "Hide table",
+        "date": "Date"
+      },
+      "forecast": {
+        "toggle": "Forecast",
+        "horizon": "Forecast for",
+        "notForOrders": "The forecast is available for revenue and units.",
+        "insufficient_one": "Not enough history for a forecast: at least {{count}} day of sales is needed, there are {{days}}.",
+        "insufficient_other": "Not enough history for a forecast: at least {{count}} days of sales are needed, there are {{days}}.",
+        "methods": {
+          "LINEAR_TREND_WEEKDAY_SEASONALITY": "How it works: the trend of the last weeks plus the usual difference between the days of the week (weekends sell differently).",
+          "default": "How it works: a simple statistical model of the recent sales."
+        },
+        "trend": "Trend over the last {{window}} days: {{value}} per day.",
+        "disclaimer": "This is an estimate, not a guarantee."
+      },
+      "insights": {
+        "title": "Advice",
+        "groups": {
+          "warning": "Needs attention",
+          "success": "Opportunities",
+          "info": "Good to know"
+        },
+        "labels": {
+          "RESTOCK_BESTSELLER": "Best seller is growing",
+          "DECLINING": "Sales are falling",
+          "NO_SALES": "No sales",
+          "LOW_MARGIN_HIGH_VOLUME": "Sells a lot, earns little",
+          "HIGH_MARGIN_LOW_VOLUME": "Earns well, sells little",
+          "CATEGORY_DOMINANCE": "One category dominates",
+          "MISSING_COST": "Cost price missing",
+          "INSUFFICIENT_DATA": "Not enough data"
+        },
+        "text": {
+          "RESTOCK_BESTSELLER": "Consider ordering more stock: sales grew by {{growth}} ({{previous}} → {{units}}), and it is among the top {{top}} of products.",
+          "DECLINING": "Find out why before ordering more: sales fell by {{drop}} ({{previous}} → {{units}}).",
+          "NO_SALES": "Consider a discount or removing it: no sales for {{days}}.",
+          "NO_SALES_NEVER": "Consider a discount or removing it: not a single sale in the {{age}} since it was added.",
+          "LOW_MARGIN_HIGH_VOLUME": "Check the price or the supplier: it sells well ({{units}}), but the margin is only {{margin}}.",
+          "HIGH_MARGIN_LOW_VOLUME": "Promote it with a banner, a bundle or a recommendation: the margin is {{margin}}, but only {{units}} sold.",
+          "CATEGORY_DOMINANCE": "Widen the other categories: this one brings {{share}} of the revenue, so the store depends on it.",
+          "MISSING_COST": "Fill in the cost price of {{products}}: without it the profit is incomplete ({{share}} of the revenue has no cost).",
+          "INSUFFICIENT_DATA": "Choose a longer period or wait for more sales: there are {{orders}} in this period, the advice needs at least {{min}}.",
+          "unknown": "New kind of advice: see the details in the API response."
+        },
+        "insufficientTitle": "Not enough data for advice",
+        "insufficientWhy": "With only a few orders, percent changes are random noise, so no advice is given.",
+        "none": "Everything looks steady: no advice for this period.",
+        "more_one": "{{count}} more piece of advice is not shown.",
+        "more_other": "{{count}} more pieces of advice are not shown.",
+        "manage": "Manage product",
+        "openProducts": "Open product management",
+        "showCategory": "Show its products"
+      },
+      "products": {
+        "title": "Products",
+        "view": "Products to show",
+        "tabs": {
+          "best": "Best",
+          "worst": "Worst",
+          "none": "No sales"
+        },
+        "tabHints": {
+          "best": "Products with sales in the period. Click a column header to sort.",
+          "worst": "Products that sold, the weakest first. Click a column header to sort.",
+          "none": "Active products without a single sale in the period."
+        },
+        "empty": {
+          "best": "No product sold in this period.",
+          "worst": "No product sold in this period.",
+          "none": "Every active product sold at least once."
+        },
+        "allCategories": "All categories",
+        "columns": {
+          "product": "Product",
+          "category": "Category",
+          "units": "Units",
+          "revenue": "Revenue",
+          "share": "Share",
+          "profit": "Profit",
+          "margin": "Margin",
+          "growth": "Growth",
+          "abc": "ABC",
+          "lastSale": "Last sale"
+        },
+        "sortBy": "(sort)",
+        "abc": {
+          "A": "Class A: one of the few products that bring most of the revenue",
+          "B": "Class B: a middle contribution to the revenue",
+          "C": "Class C: a small contribution to the revenue"
+        },
+        "noCost": "No cost price",
+        "never": "Never",
+        "inCatalog_one": "in the catalog for {{value}} day",
+        "inCatalog_other": "in the catalog for {{value}} days",
+        "showAll_one": "Show all ({{count}})",
+        "showAll_other": "Show all ({{count}})",
+        "showLess": "Show fewer"
+      },
+      "breakdown": {
+        "categories": "Revenue by category",
+        "sellers": "Revenue by seller",
+        "categoriesLabel": "Share of revenue by category: {{list}}",
+        "total": "Total, DP",
+        "noSeller": "No seller",
+        "empty": "No sales in this period."
+      },
+      "demand": {
+        "title_one": "Demand for the next {{count}} day",
+        "title_other": "Demand for the next {{count}} days",
+        "history": "{{units}} in the last {{days}} days · {{share}} of units",
+        "stock_one": "stock ~{{value}} unit",
+        "stock_other": "stock ~{{value}} units",
+        "expected": "expected {{value}} in {{days}} days",
+        "note": "A hint for purchases: each product keeps its share of the recent sales, applied to the forecast of the next {{days}} days. There is no warehouse data, so subtract what you already have.",
+        "empty": "No sales in the last weeks to plan from."
+      },
+      "extras": {
+        "title": "Extras monetization",
+        "packs_one": "{{value}} DP pack bought",
+        "packs_other": "{{value}} DP packs bought",
+        "packsDp": "{{dp}} credited",
+        "ads_one": "{{value}} ad watched, DP given",
+        "ads_other": "{{value}} ads watched, DP given",
+        "themes_one": "{{value}} theme bought, DP spent",
+        "themes_other": "{{value}} themes bought, DP spent",
+        "simulation": "A simulation: the euros are not real money, and no card data is stored."
+      }
     }
   },
   "chat": {
@@ -602,7 +795,8 @@
     "THEME_NOT_OWNED": "Buy this theme first.",
     "THEME_ALREADY_OWNED": "You already own this theme.",
     "THEME_NOT_FOUND": "Theme not found.",
-    "PAYMENT_DECLINED": "The payment was declined."
+    "PAYMENT_DECLINED": "The payment was declined.",
+    "DATE_RANGE_TOO_LONG": "The period must be at most 365 days."
   },
   "status": {
     "CREATED": "Created",

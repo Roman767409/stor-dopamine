@@ -490,8 +490,12 @@
           "en": "English",
           "pl": "Polski",
           "uk": "Українська"
-        }
-      }
+        },
+        "costPrice": "Koszt zakupu, DP (opcjonalnie)",
+        "costPriceHint": "Widoczny tylko dla administratorów. Służy do liczenia zysku i marży w analityce.",
+        "costPriceInvalid": "Koszt musi wynosić 0 lub więcej, z najwyżej 2 miejscami po przecinku"
+      },
+      "margin": "marża {{value}}"
     },
     "logs": {
       "title": "Dziennik zdarzeń",
@@ -539,7 +543,8 @@
           "image_url": "zdjęcie",
           "is_active": "widoczność",
           "seller": "sprzedawca",
-          "specs": "specyfikacja"
+          "specs": "specyfikacja",
+          "cost_price": "koszt zakupu"
         },
         "dpPackPurchased": "Kupiono pakiet DP: +{{dp}} za {{price}} (symulowana płatność)",
         "dpPackPurchasedNoAmounts": "Kupiono pakiet DP (symulowana płatność)",
@@ -549,32 +554,248 @@
         "themePurchasedNoPrice": "Kupiono motyw: {{theme}}",
         "themePurchasedNoTheme": "Kupiono motyw",
         "themeChanged": "Zmieniono motyw: {{from}} → {{to}}",
-        "themeChangedNoNames": "Zmieniono motyw"
+        "themeChangedNoNames": "Zmieniono motyw",
+        "analyticsExported": "Eksport analityki do CSV: {{type}}",
+        "analyticsExportedNoType": "Eksport analityki do CSV",
+        "exportTypes": {
+          "products": "produkty",
+          "daily": "sprzedaż dzienna"
+        },
+        "rows_one": "{{value}} wiersz",
+        "rows_few": "{{value}} wiersze",
+        "rows_many": "{{value}} wierszy",
+        "rows_other": "{{value}} wiersza"
       }
     },
     "analytics": {
       "title": "Analityka",
       "loadError": "Nie udało się wczytać analityki",
-      "users": "Użytkownicy",
-      "orders": "Zamówienia",
-      "valueInPeriod_one": "{{value}} z ostatniego dnia",
-      "valueInPeriod_few": "{{value}} z ostatnich {{count}} dni",
-      "valueInPeriod_many": "{{value}} z ostatnich {{count}} dni",
-      "valueInPeriod_other": "{{value}} z ostatnich {{count}} dnia",
-      "totalVolume": "Łączna wartość",
-      "newUsers": "Nowi użytkownicy",
-      "inPeriod_one": "z ostatniego dnia",
-      "inPeriod_few": "z ostatnich {{count}} dni",
-      "inPeriod_many": "z ostatnich {{count}} dni",
-      "inPeriod_other": "z ostatnich {{count}} dnia",
-      "averageOrder": "Średnie zamówienie",
-      "activeProducts": "Aktywne produkty",
-      "chartLabel": "Wartość zamówień dziennie (DP)",
-      "topCategories": "Najlepsze kategorie",
-      "noSales": "Na razie brak sprzedaży.",
-      "sold": "sprzedano: {{count}}",
-      "ordersByStatus": "Zamówienia według statusu",
-      "topProducts": "Najlepsze produkty"
+      "unitsCount_one": "{{value}} szt.",
+      "unitsCount_few": "{{value}} szt.",
+      "unitsCount_many": "{{value}} szt.",
+      "unitsCount_other": "{{value}} szt.",
+      "daysCount_one": "{{value}} dzień",
+      "daysCount_few": "{{value}} dni",
+      "daysCount_many": "{{value}} dni",
+      "daysCount_other": "{{value}} dnia",
+      "ordersCount_one": "{{value}} zamówienie",
+      "ordersCount_few": "{{value}} zamówienia",
+      "ordersCount_many": "{{value}} zamówień",
+      "ordersCount_other": "{{value}} zamówienia",
+      "period": {
+        "label": "Okres",
+        "days_one": "{{count}} dzień",
+        "days_few": "{{count}} dni",
+        "days_many": "{{count}} dni",
+        "days_other": "{{count}} dnia",
+        "custom": "Własne daty",
+        "from": "Od",
+        "to": "Do",
+        "apply": "Zastosuj",
+        "errorRequired": "Wybierz obie daty",
+        "compare": "Porównaj z poprzednim okresem",
+        "comparedWith": "W porównaniu z {{range}}"
+      },
+      "export": {
+        "products": "CSV produktów",
+        "daily": "CSV dzienny",
+        "busy": "Przygotowuję…",
+        "error": "Nie udało się wyeksportować pliku"
+      },
+      "empty": {
+        "title": "Brak sprzedaży w tym okresie",
+        "text": "Wybierz dłuższy okres albo wróć, gdy pojawią się pierwsze zamówienia. Porady i prognoza potrzebują historii sprzedaży."
+      },
+      "kpi": {
+        "orders": "Zamówienia",
+        "revenue": "Przychód",
+        "units": "Sprzedane sztuki",
+        "averageOrder": "Średnie zamówienie",
+        "buyers": "Kupujący",
+        "profit": "Zysk",
+        "previous": "wcześniej: {{value}}",
+        "profitCoverage": "Z produktów ze znanym kosztem: {{share}} przychodu",
+        "profitNoSales": "Brak sprzedaży w tym okresie",
+        "newUsers_one": "{{value}} nowy klient",
+        "newUsers_few": "{{value}} nowych klientów",
+        "newUsers_many": "{{value}} nowych klientów",
+        "newUsers_other": "{{value}} nowego klienta"
+      },
+      "change": {
+        "up": "Wzrost",
+        "down": "Spadek",
+        "flat": "Bez zmian",
+        "new": "nowość",
+        "none": "brak danych do porównania"
+      },
+      "chart": {
+        "title": "Sprzedaż dzienna",
+        "metric": "Miara wykresu",
+        "metrics": {
+          "revenue": "Przychód",
+          "orders": "Zamówienia",
+          "units": "Sztuki"
+        },
+        "label": "{{metric}} dziennie od {{from}} do {{to}}, razem {{total}}",
+        "labelBest": "najlepszy dzień {{date}}: {{value}}",
+        "labelForecast_one": "prognoza na {{count}} dzień: razem {{total}}",
+        "labelForecast_few": "prognoza na kolejne {{count}} dni: razem {{total}}",
+        "labelForecast_many": "prognoza na kolejne {{count}} dni: razem {{total}}",
+        "labelForecast_other": "prognoza na kolejne {{count}} dnia: razem {{total}}",
+        "explore": "Dzień na wykresie: użyj strzałek, aby odczytać wartości",
+        "previousValue": "poprzedni okres ({{date}}): {{value}}",
+        "forecastValue": "prognoza: {{value}} (prawdopodobnie {{low}}–{{high}})",
+        "forecastCell": "{{value}} ({{low}}–{{high}})",
+        "legendActual": "Ten okres",
+        "legendPrevious": "Poprzedni okres",
+        "legendForecast": "Prognoza i prawdopodobny zakres",
+        "showTable": "Pokaż jako tabelę",
+        "hideTable": "Ukryj tabelę",
+        "date": "Data"
+      },
+      "forecast": {
+        "toggle": "Prognoza",
+        "horizon": "Prognoza na",
+        "notForOrders": "Prognoza jest dostępna dla przychodu i sztuk.",
+        "insufficient_one": "Za mało historii na prognozę: potrzebny jest co najmniej {{count}} dzień sprzedaży, jest {{days}}.",
+        "insufficient_few": "Za mało historii na prognozę: potrzeba co najmniej {{count}} dni sprzedaży, jest {{days}}.",
+        "insufficient_many": "Za mało historii na prognozę: potrzeba co najmniej {{count}} dni sprzedaży, jest {{days}}.",
+        "insufficient_other": "Za mało historii na prognozę: potrzeba co najmniej {{count}} dnia sprzedaży, jest {{days}}.",
+        "methods": {
+          "LINEAR_TREND_WEEKDAY_SEASONALITY": "Jak to działa: trend z ostatnich tygodni plus zwykła różnica między dniami tygodnia (w weekendy sprzedaż wygląda inaczej).",
+          "default": "Jak to działa: prosty model statystyczny ostatniej sprzedaży."
+        },
+        "trend": "Trend z ostatnich {{window}} dni: {{value}} dziennie.",
+        "disclaimer": "To szacunek, a nie gwarancja."
+      },
+      "insights": {
+        "title": "Porady",
+        "groups": {
+          "warning": "Wymaga uwagi",
+          "success": "Szanse",
+          "info": "Warto wiedzieć"
+        },
+        "labels": {
+          "RESTOCK_BESTSELLER": "Bestseller rośnie",
+          "DECLINING": "Sprzedaż spada",
+          "NO_SALES": "Brak sprzedaży",
+          "LOW_MARGIN_HIGH_VOLUME": "Dużo sprzedaży, mały zarobek",
+          "HIGH_MARGIN_LOW_VOLUME": "Dobra marża, mało sprzedaży",
+          "CATEGORY_DOMINANCE": "Jedna kategoria dominuje",
+          "MISSING_COST": "Brak kosztu zakupu",
+          "INSUFFICIENT_DATA": "Za mało danych"
+        },
+        "text": {
+          "RESTOCK_BESTSELLER": "Rozważ większe zamówienie: sprzedaż wzrosła o {{growth}} ({{previous}} → {{units}}), a produkt jest w czołówce {{top}} asortymentu.",
+          "DECLINING": "Sprawdź przyczynę, zanim zamówisz więcej: sprzedaż spadła o {{drop}} ({{previous}} → {{units}}).",
+          "NO_SALES": "Rozważ obniżkę albo wycofanie: brak sprzedaży od {{days}}.",
+          "NO_SALES_NEVER": "Rozważ obniżkę albo wycofanie: ani jednej sprzedaży przez {{age}} od dodania.",
+          "LOW_MARGIN_HIGH_VOLUME": "Sprawdź cenę albo dostawcę: sprzedaje się dobrze ({{units}}), ale marża to tylko {{margin}}.",
+          "HIGH_MARGIN_LOW_VOLUME": "Wypromuj go banerem, zestawem albo rekomendacją: marża wynosi {{margin}}, a sprzedano tylko {{units}}.",
+          "CATEGORY_DOMINANCE": "Rozwijaj inne kategorie: ta przynosi {{share}} przychodu, więc sklep od niej zależy.",
+          "MISSING_COST": "Uzupełnij koszt zakupu dla: {{products}}. Bez niego zysk jest niepełny ({{share}} przychodu bez kosztu).",
+          "INSUFFICIENT_DATA": "Wybierz dłuższy okres albo poczekaj na więcej sprzedaży: w tym okresie jest {{orders}}, porady potrzebują co najmniej {{min}}.",
+          "unknown": "Nowy rodzaj porady: szczegóły są w odpowiedzi API."
+        },
+        "insufficientTitle": "Za mało danych na porady",
+        "insufficientWhy": "Przy kilku zamówieniach zmiany procentowe to przypadek, dlatego porady nie są wyświetlane.",
+        "none": "Wszystko wygląda stabilnie: brak porad dla tego okresu.",
+        "more_one": "Nie pokazano jeszcze {{count}} porady.",
+        "more_few": "Nie pokazano jeszcze {{count}} porad.",
+        "more_many": "Nie pokazano jeszcze {{count}} porad.",
+        "more_other": "Nie pokazano jeszcze {{count}} porady.",
+        "manage": "Zarządzaj produktem",
+        "openProducts": "Otwórz zarządzanie produktami",
+        "showCategory": "Pokaż jej produkty"
+      },
+      "products": {
+        "title": "Produkty",
+        "view": "Które produkty pokazać",
+        "tabs": {
+          "best": "Najlepsze",
+          "worst": "Najsłabsze",
+          "none": "Bez sprzedaży"
+        },
+        "tabHints": {
+          "best": "Produkty ze sprzedażą w okresie. Kliknij nagłówek kolumny, aby posortować.",
+          "worst": "Produkty, które się sprzedały, od najsłabszych. Kliknij nagłówek kolumny, aby posortować.",
+          "none": "Aktywne produkty bez ani jednej sprzedaży w okresie."
+        },
+        "empty": {
+          "best": "W tym okresie nie sprzedano żadnego produktu.",
+          "worst": "W tym okresie nie sprzedano żadnego produktu.",
+          "none": "Każdy aktywny produkt sprzedał się co najmniej raz."
+        },
+        "allCategories": "Wszystkie kategorie",
+        "columns": {
+          "product": "Produkt",
+          "category": "Kategoria",
+          "units": "Sztuki",
+          "revenue": "Przychód",
+          "share": "Udział",
+          "profit": "Zysk",
+          "margin": "Marża",
+          "growth": "Wzrost",
+          "abc": "ABC",
+          "lastSale": "Ostatnia sprzedaż"
+        },
+        "sortBy": "(sortuj)",
+        "abc": {
+          "A": "Klasa A: jeden z nielicznych produktów, które dają większość przychodu",
+          "B": "Klasa B: średni udział w przychodzie",
+          "C": "Klasa C: mały udział w przychodzie"
+        },
+        "noCost": "Brak kosztu zakupu",
+        "never": "Nigdy",
+        "inCatalog_one": "w katalogu od {{value}} dnia",
+        "inCatalog_few": "w katalogu od {{value}} dni",
+        "inCatalog_many": "w katalogu od {{value}} dni",
+        "inCatalog_other": "w katalogu od {{value}} dnia",
+        "showAll_one": "Pokaż wszystkie ({{count}})",
+        "showAll_few": "Pokaż wszystkie ({{count}})",
+        "showAll_many": "Pokaż wszystkie ({{count}})",
+        "showAll_other": "Pokaż wszystkie ({{count}})",
+        "showLess": "Pokaż mniej"
+      },
+      "breakdown": {
+        "categories": "Przychód według kategorii",
+        "sellers": "Przychód według sprzedawców",
+        "categoriesLabel": "Udział w przychodzie według kategorii: {{list}}",
+        "total": "Razem, DP",
+        "noSeller": "Bez sprzedawcy",
+        "empty": "Brak sprzedaży w tym okresie."
+      },
+      "demand": {
+        "title_one": "Popyt na kolejny {{count}} dzień",
+        "title_few": "Popyt na kolejne {{count}} dni",
+        "title_many": "Popyt na kolejne {{count}} dni",
+        "title_other": "Popyt na kolejne {{count}} dnia",
+        "history": "{{units}} w ostatnich {{days}} dniach · {{share}} sztuk",
+        "stock_one": "zapas ~{{value}} szt.",
+        "stock_few": "zapas ~{{value}} szt.",
+        "stock_many": "zapas ~{{value}} szt.",
+        "stock_other": "zapas ~{{value}} szt.",
+        "expected": "oczekiwane {{value}} w {{days}} dni",
+        "note": "Podpowiedź do zakupów: każdy produkt zachowuje swój udział w ostatniej sprzedaży, zastosowany do prognozy na kolejne {{days}} dni. Nie ma danych o magazynie, więc odejmij to, co już masz.",
+        "empty": "Brak sprzedaży w ostatnich tygodniach, nie ma na czym planować."
+      },
+      "extras": {
+        "title": "Monetyzacja Extras",
+        "packs_one": "Kupiono {{value}} pakiet DP",
+        "packs_few": "Kupiono {{value}} pakiety DP",
+        "packs_many": "Kupiono {{value}} pakietów DP",
+        "packs_other": "Kupiono {{value}} pakietu DP",
+        "packsDp": "doładowano {{dp}}",
+        "ads_one": "{{value}} obejrzana reklama, przyznane DP",
+        "ads_few": "{{value}} obejrzane reklamy, przyznane DP",
+        "ads_many": "{{value}} obejrzanych reklam, przyznane DP",
+        "ads_other": "{{value}} obejrzanej reklamy, przyznane DP",
+        "themes_one": "Kupiono {{value}} motyw, wydane DP",
+        "themes_few": "Kupiono {{value}} motywy, wydane DP",
+        "themes_many": "Kupiono {{value}} motywów, wydane DP",
+        "themes_other": "Kupiono {{value}} motywu, wydane DP",
+        "simulation": "To symulacja: euro nie są prawdziwymi pieniędzmi, a dane kart nie są zapisywane."
+      }
     }
   },
   "chat": {
@@ -636,7 +857,8 @@
     "THEME_NOT_OWNED": "Najpierw kup ten motyw.",
     "THEME_ALREADY_OWNED": "Masz już ten motyw.",
     "THEME_NOT_FOUND": "Nie znaleziono motywu.",
-    "PAYMENT_DECLINED": "Płatność została odrzucona."
+    "PAYMENT_DECLINED": "Płatność została odrzucona.",
+    "DATE_RANGE_TOO_LONG": "Okres może mieć najwyżej 365 dni."
   },
   "status": {
     "CREATED": "Utworzone",
