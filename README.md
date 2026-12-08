@@ -93,8 +93,14 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
   Polish and Ukrainian; an empty language falls back to English, then to the
   base title.
 - Audit log viewer with filters by action, entity type, actor and date range.
-- Store-wide analytics: users, orders, revenue, orders by status, top products,
-  top categories and orders per day.
+- [Sales analytics](#admin-sales-analytics-what-to-reorder-what-to-drop)
+  (`/admin/analytics`): KPIs against the previous period, a daily chart with a
+  7/14/30-day forecast and its likely range, best / worst / unsold products
+  with profit, margin, growth and ABC class, revenue by category and seller,
+  rule-based advice in three languages (reorder, declining, no sales, margins,
+  category dependence), a 30-day purchase plan, the simulated Extras income and
+  a CSV export for Excel. Products have an admin-only `cost_price` (product
+  form and margin in the admin list).
 
 **Planned (not implemented)**
 
@@ -162,9 +168,10 @@ stor_dopamine/
 │   │   ├── schemas/                    # Pydantic request/response models
 │   │   ├── services/                   # business logic and transactions
 │   │   └── repositories/               # database queries
-│   ├── alembic/                        # migrations (5 revisions)
-│   ├── tests/                          # pytest suite (363 tests)
+│   ├── alembic/                        # migrations (7 revisions)
+│   ├── tests/                          # pytest suite (624 tests)
 │   ├── seed.py                         # demo categories and products
+│   ├── seed_demo_history.py            # 90 days of demo orders (separate demo DB only)
 │   ├── docker-compose.yml              # PostgreSQL 17 container
 │   ├── requirements.txt
 │   ├── requirements-dev.txt
@@ -179,7 +186,7 @@ stor_dopamine/
 │   ├── i18n/                       # i18next setup (default language, saved choice)
 │   ├── locales/                    # en.json, pl.json, uk.json translations
     │   ├── pages/                      # shop, checkout, tracking, dashboard, admin…
-    │   ├── components/
+    │   ├── components/                 # incl. analytics/: SVG charts, KPI cards, advice
     │   └── mocks/                      # legacy mock data, no longer used by the app
     ├── scripts/check-i18n.mjs          # npm run check:i18n: same keys in every language
     ├── package.json
@@ -325,7 +332,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 496 tests and runs in about two minutes.
+The suite has 624 tests and runs in about two and a half minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -349,6 +356,7 @@ The suite has 496 tests and runs in about two minutes.
 | `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; balance, savings and order phrases in all three languages ("покажи залишок на рахунок", "how much do I have", "ile mam punktów", "мої замовлення"...) never reach the model; a catalog of up to 40 products is sent whole with the categories, a larger one as the popular products plus the matches; a named laptop (and a product named in the history) gets its specs with readable names, a product without specs is marked "no data"; "новорічного" finds "Новорічна гірлянда" and category words put their products first; the instruction has the catalog, budget, theme, specs, comparison and reminder rules; the spec names match the frontend translations; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
 | `test_extras.py` | Extras with a controllable clock and a fake payment provider (no network): catalog and user state, `active_theme` in `/me`, 401 without a token on every endpoint; paid pack with audit details, one effect per `Idempotency-Key` (also for two parallel requests), 422 without a key, card data in the body ignored and never stored, declined payment; ad token claims, minimum watch time with the 1 s tolerance, reused, foreign, expired, forged and wrong-type tokens, an ad token is not an access token, 3 rewards per sliding 24 h; winter theme purchase, idempotency, `THEME_ALREADY_OWNED`, `INSUFFICIENT_FUNDS`, `THEME_NOT_OWNED`, unknown themes; savings dashboard and orders unchanged; balance and audit trail after a series of operations |
+| `test_sales_analytics.py` | Sales analytics: 401/403/200 on every endpoint (also 401 before a 422 about the parameters); default period, the previous period, `INVALID_DATE_RANGE`, `DATE_RANGE_TOO_LONG`, 365 days allowed; on a small fixed data set: KPIs and their change, profit only from lines with a cost and its coverage, price snapshot used for revenue, period boundaries (first second in, end excluded), daily series with zero days, categories, sellers, Extras from the audit log; per product units, revenue, orders, growth, profit, margin (also of the list price without sales), last sale, age, products created after the period left out, `include_inactive`, `category_id` (400 `CATEGORY_NOT_FOUND`), sorting with empty values last, `limit`, ABC boundaries; localized titles and categories; no emails in any response; every insight rule fires and does not fire, `INSUFFICIENT_DATA`, severity order and the cap of 20; forecast math on a straight line and a weekend pattern, never below 0, the endpoint on a linear history, `INSUFFICIENT_DATA`, `INVALID_HORIZON`; CSV injection escaping, BOM, headers, negative numbers kept as numbers, `ANALYTICS_EXPORTED` audit entry; `cost_price` admin-only (absent from public responses), audited, clearable, 422 on bad values, DB CHECK, seed values 55–80 %; the demo script needs `--confirm`, keeps balances ≥ 0, writes one `ORDER_CREATED` per order, produces the promised insights and refuses a second run. Runs in rolled-back transactions on a 2020 period |
 | `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
 
 ## API
@@ -408,21 +416,26 @@ language → English → any available translation.
 | POST | `/api/extras/themes/{theme_id}/purchase` | User | Buy a theme (`winter`, 1500 DP). Requires `Idempotency-Key`. 201 new, 200 replay; 400 `INSUFFICIENT_FUNDS`, 404 `THEME_NOT_FOUND`, 409 `THEME_ALREADY_OWNED` |
 | PUT | `/api/extras/theme` | User | `{"theme": "classic" \| "winter"}` selects the active theme. 409 `THEME_NOT_OWNED`; 422 for an unknown theme |
 | POST | `/api/chat` | User | DopaBot chat: `{"message", "lang", "history"}` (message 1–500 chars after trim; optional `lang`: `en`, `pl` or `uk`, the UI language; optional `history`: up to 6 earlier messages `{"role": "user" \| "bot", "text"}`, text ≤ 500 chars) → `{"reply", "intent", "suggestions", "mode"}`, where `mode` is `ai` (Gemini) or `rules`. Always 200 for a valid request, AI problems fall back to the rules. 422 for an empty or too long message, another `lang` or a bad `history` |
-| GET | `/api/admin/products` | Admin | All products incl. inactive; `q`, `is_active`, pagination. `title`/`description` are the base texts; `title_i18n`/`description_i18n` hold the translations (`{"en", "pl", "uk"}` or null) |
-| POST | `/api/admin/products` | Admin | Create a product (audited: `PRODUCT_CREATED`). Optional `title_i18n`/`description_i18n`: only `en`, `pl`, `uk` keys with string values (title ≤ 120 chars), empty values dropped; other keys give 422. Optional `seller` (≤ 80 chars, empty = null) and `specs` (≤ 12 keys matching `^[a-z][a-z0-9_]{0,39}$`; each value is a non-empty string ≤ 80 chars or an object of such strings with only `en`, `pl`, `uk` keys) |
-| PATCH | `/api/admin/products/{product_id}` | Admin | Partial update; only changed fields are audited (`PRODUCT_UPDATED`). `title_i18n`/`description_i18n` and `specs` replace the whole object (null clears it) |
+| GET | `/api/admin/products` | Admin | All products incl. inactive; `q`, `is_active`, pagination. `title`/`description` are the base texts; `title_i18n`/`description_i18n` hold the translations (`{"en", "pl", "uk"}` or null); `cost_price` (number or null) is only in the admin responses |
+| POST | `/api/admin/products` | Admin | Create a product (audited: `PRODUCT_CREATED`). Optional `cost_price` (≥ 0, 2 decimal places, null = unknown). Optional `title_i18n`/`description_i18n`: only `en`, `pl`, `uk` keys with string values (title ≤ 120 chars), empty values dropped; other keys give 422. Optional `seller` (≤ 80 chars, empty = null) and `specs` (≤ 12 keys matching `^[a-z][a-z0-9_]{0,39}$`; each value is a non-empty string ≤ 80 chars or an object of such strings with only `en`, `pl`, `uk` keys) |
+| PATCH | `/api/admin/products/{product_id}` | Admin | Partial update; only changed fields are audited (`PRODUCT_UPDATED`, `cost_price` included; null clears it). `title_i18n`/`description_i18n` and `specs` replace the whole object (null clears it) |
 | DELETE | `/api/admin/products/{product_id}` | Admin | Soft delete: deactivates the product (`PRODUCT_DELETED`). 204 |
 | GET | `/api/admin/logs` | Admin | Audit log: `action`, `entity_type`, `actor`, `date_from`, `date_to`, pagination. 422 `INVALID_DATE_RANGE` |
 | GET | `/api/admin/logs/actions` | Admin | Distinct action names for the filter |
-| GET | `/api/admin/analytics` | Admin | Store-wide statistics; `days` sets the period |
+| GET | `/api/admin/analytics` | Admin | Store-wide statistics; `days` sets the period (kept for compatibility; the admin page uses the endpoints below) |
+| GET | `/api/admin/analytics/summary` | Admin | [Sales analytics](#admin-sales-analytics-what-to-reorder-what-to-drop): KPIs of the period and of the previous one, daily series, categories, sellers, Extras. `from`, `to` (UTC dates, default the last 30 days, ≤ 365 days). 422 `INVALID_DATE_RANGE`, `DATE_RANGE_TOO_LONG` |
+| GET | `/api/admin/analytics/products` | Admin | Every active product (also without sales) with units, revenue, growth, profit, margin, ABC class. `from`, `to`, `sort` (`units`, `revenue`, `profit`, `growth`), `order`, `limit` (≤ 500), `category_id`, `include_inactive`. 400 `CATEGORY_NOT_FOUND` |
+| GET | `/api/admin/analytics/insights` | Admin | Rule-based advice: `{code, severity, product_id, title, metrics, params}`, at most 20; `status: "INSUFFICIENT_DATA"` below 10 orders. `from`, `to` |
+| GET | `/api/admin/analytics/forecast` | Admin | Revenue and units forecast with a likely range and 30-day demand of the top 5 products. `horizon` (7, 14 or 30; 422 `INVALID_HORIZON`), `to` (last history day, default yesterday) |
+| GET | `/api/admin/analytics/export` | Admin | CSV (UTF-8 with BOM): `type=products` (same filters as `/products`, no limit) or `type=daily` (`from`, `to`). Audited: `ANALYTICS_EXPORTED` |
 
 ## Database
 
-PostgreSQL 17. The schema is managed by Alembic (6 revisions in
+PostgreSQL 17. The schema is managed by Alembic (7 revisions in
 `backend/alembic/versions`): the initial schema, orders and order items, the
 audit log, the translation columns (`*_i18n`, filled for the seed data), the
-product `seller` and `specs` columns (filled by `seed.py`), and the Extras
-theme columns of `users`.
+product `seller` and `specs` columns (filled by `seed.py`), the Extras
+theme columns of `users`, and the product `cost_price` (filled by `seed.py`).
 
 ```mermaid
 erDiagram
@@ -438,7 +451,7 @@ erDiagram
 | --- | --- | --- |
 | `categories` | Product categories | `name` UNIQUE, `slug` UNIQUE; `name_i18n` JSONB translations (`en`, `pl`, `uk`), nullable |
 | `users` | Accounts with role and virtual balance | UUID PK; unique index on `lower(email)` (case-insensitive); CHECK `role IN ('client','admin')`; CHECK `virtual_balance >= 0`; CHECK `total_saved_amount >= 0`; default balance `100000.00`; `active_theme` VARCHAR(20) default `'classic'`, `owned_themes` JSONB default `[]` (Extras) |
-| `products` | Catalog | FK `category_id → categories` ON DELETE RESTRICT; CHECK `price > 0`; `is_active` flag for soft delete; index `(is_active, category_id)`; `title_i18n`, `description_i18n` JSONB translations, nullable; `seller` VARCHAR(80) (simulated, not a separate table) and `specs` JSONB, nullable |
+| `products` | Catalog | FK `category_id → categories` ON DELETE RESTRICT; CHECK `price > 0`; `is_active` flag for soft delete; index `(is_active, category_id)`; `title_i18n`, `description_i18n` JSONB translations, nullable; `seller` VARCHAR(80) (simulated, not a separate table) and `specs` JSONB, nullable; `cost_price` NUMERIC(12,2), nullable, CHECK `cost_price IS NULL OR cost_price >= 0` (admin-only, for profit and margin) |
 | `refresh_tokens` | Refresh tokens (SHA-256 hash only) | FK `user_id → users` ON DELETE CASCADE; `token_hash` UNIQUE; `expires_at`, `revoked_at` |
 | `orders` | Orders | FK `user_id → users`; `tracking_number` UNIQUE; UNIQUE `(user_id, idempotency_key)`; CHECK `total_price > 0`; CHECK `status IN ('CREATED','PROCESSING','IN_TRANSIT','DELIVERED')`; `shipping_address` JSONB; index `(user_id, created_at DESC)` |
 | `order_items` | Order lines with the price at purchase time | FK `order_id → orders` ON DELETE CASCADE; FK `product_id → products` ON DELETE RESTRICT; CHECK `quantity BETWEEN 1 AND 99`; CHECK `price_at_purchase > 0`; UNIQUE `(order_id, product_id)` |
@@ -519,7 +532,7 @@ than the stored one. The thresholds are constants at the top of
 
 ### Test suite with a race test
 
-311 pytest tests run against an isolated, automatically recreated test database
+624 pytest tests run against an isolated, automatically recreated test database
 (see [Tests](#tests)). Besides the happy paths and error codes, the suite
 includes a **concurrency test**. Two threads start a checkout at the same
 moment for the same user, each costing 60 000 DP of the 100 000 balance. The
@@ -743,3 +756,168 @@ time for the same data.
   query. Unknown or inactive ids are simply ignored. Purchases come from the
   `orders` and `order_items` tables. No new tables are used.
 - Only active products are returned; all ranking happens in one SQL query.
+
+### Admin sales analytics: what to reorder, what to drop
+
+Five admin-only endpoints under `/api/admin/analytics/` answer the questions a
+shop owner asks: what sells better or worse, what to order more of, what to
+remove, how much the store earns and what to expect next. Code:
+`app/services/sales_analytics_service.py` (responses),
+`app/repositories/sales_analytics_repository.py` (SQL),
+`app/services/analytics_rules.py` (every threshold, in one place, with
+comments) and `app/services/analytics_forecast.py` (forecast math). No new
+tables and no new dependencies (no numpy or pandas).
+
+**Periods.** `from` and `to` are UTC dates, both included; without them the
+period is the last 30 days, today included. At most 365 days. Every period is
+compared with the previous one of the same length (30 days → the 30 days
+before them).
+
+**Numbers.** Revenue is `quantity × price_at_purchase`, the price snapshot
+taken at checkout, so a later price change does not rewrite history. All sums
+are computed in SQL (`GROUP BY` and `FILTER`, one query per block, no N+1) as
+`Decimal`; JSON gets numbers rounded to cents, like the rest of the API.
+Percent fields (`*_pct`) are percent values rounded to one decimal and are
+`null` when there is nothing to compare with (e.g. growth when the previous
+period had no sales). Product titles and category names follow
+`Accept-Language`. The responses contain no emails or other personal data:
+buyers are only counted.
+
+| Endpoint | What it returns |
+| --- | --- |
+| `summary` | KPIs of the period and of the previous one with the change in %: orders, revenue, units, average order, unique buyers, new users, profit and `profit_coverage_pct` (the share of revenue whose products have a cost price); revenue, orders and units per day (zeros for days without sales); every category and every seller with units, revenue and share; Extras from the audit log: paid DP packs and their simulated EUR, DP given for ads, themes bought |
+| `products` | One row per active product (also without sales; `include_inactive=true` adds the inactive ones): units, revenue, orders, revenue share, profit and margin (null without `cost_price`; for a product without sales, the margin of its list price), units growth against the previous period, last sale, days since creation, ABC class. Sorting by units, revenue, profit or growth; empty values always go last |
+| `insights` | Advice as codes and numbers; the frontend turns a code into a sentence in the user's language |
+| `forecast` | History, forecast and likely range for revenue and units, and the 30-day demand of the top 5 products |
+| `export` | The products table or the daily series as CSV for Excel; recorded in the audit log as `ANALYTICS_EXPORTED` |
+
+**ABC classes.** Products are sorted by revenue and their shares are added up.
+**A**: the share accumulated before the product is under 80 % (the few
+products that bring most of the money); **B**: under 95 %; **C**: the rest and
+every product without revenue.
+
+**Insight rules.** Each insight is
+`{code, severity, product_id, title, metrics, params}`: `metrics` are the
+numbers behind it, `params` the thresholds used. "Top X %" means fewer than
+X % of the active products sold more units (a product with 0 units is never in
+a top group); "bottom X %" means fewer than X % sold fewer.
+
+| Code | Severity | Fires when | Suggests |
+| --- | --- | --- | --- |
+| `RESTOCK_BESTSELLER` | success | top 20 % by units **and** units grew ≥ 20 % | order more stock |
+| `DECLINING` | warning | units fell ≥ 30 % against the previous period, which had ≥ 5 units | find out why, or stop reordering |
+| `NO_SALES` | warning | active, no sale for ≥ 30 days and in the catalog ≥ 30 days | discount or remove |
+| `LOW_MARGIN_HIGH_VOLUME` | warning | margin < 10 % and top 30 % by units | check the price or the supplier |
+| `HIGH_MARGIN_LOW_VOLUME` | info | margin ≥ 40 % and bottom 30 % by units | promote it |
+| `CATEGORY_DOMINANCE` | warning | one category brings > 60 % of the revenue (`product_id` is null, `title` is the category) | widen the other categories |
+| `MISSING_COST` | info | active products without `cost_price` (one insight; their ids in `params.product_ids`) | fill in the costs, profit is incomplete |
+| `INSUFFICIENT_DATA` | info | fewer than 10 orders in the period: returned alone, `status: "INSUFFICIENT_DATA"` | wait for more data |
+
+The list is sorted warning → success → info, then by rule, then by the money at
+stake, and cut to 20 (`total` tells how many were found).
+
+**The forecast in plain words.** The forecast looks at the last 28 complete
+days (or fewer, if the store is younger; under 14 days of history it returns
+`status: "INSUFFICIENT_DATA"`). It draws the straight line that fits the daily
+sales best (least squares): that line says whether sales are growing or
+falling, and by how much per day. Then it checks each weekday: if Saturdays
+usually sell 40 % above the line, Saturday gets the coefficient 1.4. The
+forecast for a future day is the line continued to that day, times the
+coefficient of its weekday, never below zero. The likely range is ± 1.5 times
+the typical gap between the model and the real past days, so a calm history
+gives a narrow range and a jumpy one a wide range. The response names the
+method (`method: "LINEAR_TREND_WEEKDAY_SEASONALITY"`) and returns the slope and
+the seven coefficients, so the page can explain it. For purchase planning,
+each of the top 5 products keeps its share of the units sold in those 28 days,
+applied to the forecast units of the next 30 days (`expected_units`, and
+`suggested_stock` rounded up).
+
+**CSV export.** UTF-8 with a BOM (Excel then shows Cyrillic and Polish letters
+correctly), comma-separated, the same filters as the JSON endpoints, file name
+`analytics-<type>-<from>_<to>.csv`. Text cells that start with `=`, `+`, `-`,
+`@`, a tab or a carriage return get a leading `'`, so a product titled
+`=HYPERLINK(...)` is shown as text instead of running as a formula. Numbers
+are written by the server and stay numbers (a growth of `-50.0` is not a
+formula).
+
+**The admin page** (`frontend/src/pages/AdminAnalyticsPage.jsx`, components in
+`frontend/src/components/analytics/`) is built on these endpoints without any
+new library:
+
+- Period presets (7, 30, 90 days) or custom dates (≤ 365 days, checked in the
+  form too), a "compare with the previous period" switch and CSV export of
+  products and daily data. The export goes through the authenticated axios
+  client as a blob; the file name with the dates is built in the browser,
+  because `Content-Disposition` is not readable across origins.
+- KPI cards with the change in % shown as an arrow icon, a signed number and
+  hidden words for screen readers, never by color alone.
+- A hand-written SVG line chart: revenue, orders or units per day, the
+  previous period as a dashed gray line, the forecast as a dashed line with
+  its likely range as a band (revenue and units only; the forecast has no
+  orders). The chart is `role="img"` with a text summary, a slider layer lets
+  the keyboard (arrows, Home, End, Page Up/Down) move the tooltip day by day,
+  and **Show as table** lists every point. Under it, a plain-words explanation
+  chosen by the forecast `method` code, with the trend per day.
+- Advice cards grouped by severity; the sentence is built in the UI language
+  from the code, `metrics` and `params` (`frontend/src/utils/insightText.js`),
+  always starting with an action. Product names lead to the shop page, "Manage
+  product" to the product list filtered by the name (`/admin?q=…`),
+  `MISSING_COST` to product management, `CATEGORY_DOMINANCE` to the products
+  of that category.
+- Products table with **Best / Worst / No sales** tabs and a category filter
+  (also from the category legend); clicking Units, Revenue, Share, Profit or
+  Growth sends `sort`/`order` to the API. Profit and margin show "—" without a
+  cost price.
+- Revenue by category (donut) and by seller (bars), the 30-day demand plan of
+  the top 5 products and the Extras block marked as a simulation.
+- Loading skeletons, an empty period notice, `INSUFFICIENT_DATA` explained,
+  errors with **Try again**. Numbers and dates follow the UI language. Chart
+  colors are CSS variables (`--chart-*` in `src/index.css`), redefined by the
+  winter theme. At 375 px the page does not scroll sideways; wide tables
+  scroll inside their own box.
+
+**Limitations.**
+
+- There is no warehouse: the store does not know its stock, so "reorder"
+  means "this sells well and keeps growing", not "you are about to run out".
+- There are no product views, so there is no conversion rate; advice is based
+  on sales only.
+- Profit and margin depend on `cost_price`. It is a single current value per
+  product, not a history: changing it changes the profit of past periods too.
+  Lines of products without a cost are left out of the profit and reported
+  through `profit_coverage_pct` and `MISSING_COST`.
+- DP are virtual points; "revenue" and "profit" are in DP and show the logic,
+  not real money. The EUR of the DP packs is simulated as well.
+- The period "today" is still running, so a period ending today is compared
+  with a full previous period.
+- The forecast is a simple statistical model for a teaching project: it does
+  not know about holidays, promotions or new products.
+
+**Demo history.** A fresh database has no orders, so the analytics would be
+empty. `backend/seed_demo_history.py` writes 90 days of plausible orders through
+the real tables: 10 demo buyers (`demo_*@example.com`, unknown random
+passwords, two of them registered in the last 30 days), orders with
+`order_items` and the price snapshot, an `ORDER_CREATED` audit entry with the
+same `created_at` for each order, checkout's balance changes, and a few Extras
+events. Two products are steady best sellers, one grows, one declines, several
+sell slowly and one never sells; Friday to Sunday sell more. When a demo buyer
+cannot afford an order, a `BALANCE_RESET` (the app's own reset to 100 000 DP)
+is recorded first, so balances never go below zero. Seeded products get an
+older `created_at`, so the catalog is older than its sales.
+
+`audit_logs` is append-only, so the demo entries can **never** be removed: run
+the script only on a separate demo database. It needs `--confirm` and refuses
+to run a second time on the same database.
+
+```bat
+docker exec stor-dopamine-db createdb -U dopamine dopaminestore_demo
+set DATABASE_URL=postgresql+psycopg2://dopamine:dopamine_dev@localhost:5433/dopaminestore_demo
+alembic upgrade head
+python seed.py
+python seed_demo_history.py --confirm
+uvicorn app.main:app --reload
+```
+
+The backend then serves the demo database for as long as `DATABASE_URL` is set
+in that console (it overrides `.env`). To remove the demo database:
+`docker exec stor-dopamine-db dropdb -U dopamine dopaminestore_demo`.

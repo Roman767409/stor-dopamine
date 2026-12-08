@@ -1,4 +1,4 @@
-# DopamineStore: demo script (≈ 14 minutes)
+# DopamineStore: demo script (≈ 16 minutes)
 
 This script walks through the whole product for a presentation: the shopper
 journey first, then the admin side, then the engineering guarantees (append-only
@@ -61,7 +61,26 @@ Passwords need at least 8 characters with a letter and a digit. If
 
    Expected output: `UPDATE 1`.
 
-4. Open these in advance:
+4. **Sales history for the analytics (step 14).** A fresh database has only
+   the few orders of the rehearsal, so the advice and the forecast would say
+   "not enough data". Prepare a separate demo database with 90 days of orders
+   (see the README, "Demo history"; never on the main database, the audit
+   entries cannot be removed):
+
+   ```bat
+   docker exec stor-dopamine-db createdb -U dopamine dopaminestore_demo
+   set DATABASE_URL=postgresql+psycopg2://dopamine:dopamine_dev@localhost:5433/dopaminestore_demo
+   alembic upgrade head
+   python seed.py
+   python seed_demo_history.py --confirm
+   ```
+
+   Register and promote `admin@test.com` in this database as well (step 3 with
+   `-d dopaminestore_demo`). For step 14, stop uvicorn and start it again in a
+   console where this `DATABASE_URL` is set; to return, start it in a console
+   without it.
+
+5. Open these in advance:
    - browser tab: http://localhost:5173
    - browser tab: http://127.0.0.1:8000/docs (Swagger, as a backup)
    - terminal with `psql` for step 15:
@@ -303,14 +322,46 @@ returns 403 `FORBIDDEN` for the client role).
 lines, e.g. "Ad reward: +1,000 DP" or "Theme changed: Classic → Winter". Each entry has the actor email, the
 entity, JSON details and a request id.
 
-### 14. Admin: analytics (≈ 40 s)
+### 14. Admin: analytics (≈ 2.5 min)
 
-**Do:** Open **Analytics**.
+Use the backend on `dopaminestore_demo` (preparation step 4).
 
-**Expect:** Number of users and orders, total volume, average order value,
-active products, orders by status, top products, top categories and the
-orders volume per day. Switching the language renames the top products and
-categories without a reload.
+1. **Period.** **Do:** Open **Analytics**; it starts with the last 30 days
+   compared with the 30 days before. Click **7 days**, then **90 days**, then
+   back to **30 days**. **Expect:** six KPI cards (orders, revenue, units,
+   average order, buyers, profit) with an arrow and a signed percent against
+   the previous period; the profit card says which share of the revenue has a
+   known cost. Untick **Compare with the previous period**: the changes and the
+   dashed gray line disappear.
+2. **Chart with a forecast.** **Do:** Keep **Revenue**, leave **Forecast** on
+   and choose **30 days**. Hover the chart, then press Tab to focus it and use
+   the arrow keys. **Expect:** a dashed green forecast line with a light band
+   (the likely range) after the last real day, and the sentence under the
+   chart: trend plus the difference between weekdays, "an estimate, not a
+   guarantee". **Show as table** lists the same numbers. **Say:** "No chart
+   library and no machine learning: a straight-line trend over four weeks plus
+   one coefficient per weekday, computed on the server in plain Python."
+3. **Advice.** **Expect:** cards grouped into "Needs attention",
+   "Opportunities" and "Good to know": the smartwatch is falling, a laptop and
+   the Ombrelis sunglasses have no sales, electronics bring over 60 % of the
+   revenue, the Veltano sunglasses grow ("Consider ordering more stock: sales
+   grew by …"). **Do:** Switch to **PL** and **UA**: the advice and the product
+   names change language. Click a product name: it opens its shop page.
+4. **Products.** **Do:** Click the **Revenue** header twice (descending, then
+   ascending), open **Worst** and **No sales**, then click **Home** in the
+   "Revenue by category" legend. **Expect:** the table follows (sorting is done
+   by the server), with profit, margin, growth arrows and ABC badges; the
+   category filter narrows it to home products.
+5. **Purchase plan and Extras.** **Expect:** "Demand for the next 30 days"
+   with a suggested stock for the top 5 products, and the simulated Extras
+   income (EUR from DP packs, DP given for ads).
+6. **Export.** **Do:** Click **Products CSV**. **Expect:** a file
+   `analytics-products-<from>_<to>.csv` that opens in Excel with correct
+   Cyrillic and Polish letters. **Do:** Open **Logs**: the first entry is
+   "Analytics exported to CSV: products · … · N rows".
+7. **Cost price.** **Do:** In **Products**, edit any product. **Expect:** the
+   optional **Cost price** field "visible only to administrators"; the list
+   shows the margin under the price.
 
 ### 15. The audit log cannot be changed, even with SQL (≈ 1 min)
 
@@ -352,7 +403,7 @@ the venv activated:
 pytest -q
 ```
 
-**Expect:** `363 passed` in two to three minutes.
+**Expect:** `624 passed` in two to three minutes.
 
 **Say:** "The tests run on a separate database, `dopaminestore_test`, which
 is recreated on every run; the dev data you just saw is never touched. They
