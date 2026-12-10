@@ -134,6 +134,7 @@ function DevUiPage() {
   const [email, setEmail] = useState('')
   const [agree, setAgree] = useState(true)
   const [chip, setChip] = useState('all')
+  const [jellyChip, setJellyChip] = useState(30)
   const [favorite, setFavorite] = useState(false)
 
   // Preview the chosen theme while the page is open
@@ -348,6 +349,13 @@ function DevUiPage() {
           <State label="Badge accent">
             <Badge variant="accent">New</Badge>
           </State>
+          <State label="Neutral / success / error">
+            <div className="flex gap-2">
+              <Badge variant="neutral">Created</Badge>
+              <Badge variant="success">+12%</Badge>
+              <Badge variant="error">−8%</Badge>
+            </div>
+          </State>
           <State label="Counter">
             <div className="flex gap-2">
               <Badge variant="accent" count>
@@ -379,6 +387,20 @@ function DevUiPage() {
           </State>
           <State label="Disabled">
             <Chip disabled>Toys</Chip>
+          </State>
+        </Row>
+        <Row>
+          {[7, 30, 90].map((days) => (
+            <State key={days} label={jellyChip === days ? 'Jelly, selected' : 'Jelly'}>
+              <Chip variant="jelly" selected={jellyChip === days} onClick={() => setJellyChip(days)}>
+                {days} days
+              </Chip>
+            </State>
+          ))}
+          <State label="Jelly, hover">
+            <Chip variant="jelly" className="is-hover">
+              Custom dates
+            </Chip>
           </State>
         </Row>
       </Section>

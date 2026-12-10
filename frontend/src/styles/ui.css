@@ -736,6 +736,56 @@
     font-weight: 700;
   }
 
+  .chip > svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Jelly chip (period, metric, tabs): the chosen one looks like the selected menu row,
+     the accent button layers; in Dark the purple glow with the glass edge */
+  .chip-jelly[aria-pressed="true"],
+  .chip-jelly.is-active {
+    background: var(--btn-accent-fill);
+    box-shadow:
+      inset 0 1px 0 var(--btn-accent-highlight),
+      var(--btn-accent-shadow);
+    color: var(--color-text-primary);
+  }
+
+  .chip-jelly[aria-pressed="true"]::after,
+  .chip-jelly.is-active::after {
+    background: var(--btn-accent-stroke);
+  }
+
+  @media (hover: hover) {
+    .chip-jelly[aria-pressed="true"]:hover:not(:disabled) {
+      filter: var(--btn-hover-filter);
+    }
+  }
+
+  /* Status badges: neutral, success and error fills from the tokens */
+  .badge-neutral {
+    background-color: var(--color-neutral-soft);
+    color: var(--color-text-primary);
+  }
+
+  .badge-success {
+    background-color: var(--color-state-success-soft);
+    color: var(--color-state-success);
+  }
+
+  .badge-error {
+    background-color: var(--color-state-error-soft);
+    color: var(--color-state-error);
+  }
+
+  .badge > svg {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+  }
+
   /* ---------- Segmented switch (Light | Dark) ---------- */
   .segmented {
     position: relative;
@@ -1958,10 +2008,127 @@
     background-color: var(--color-neutral-soft);
   }
 
+  /* The bright accent: a fill, not text; the numbers next to every bar carry the value */
   .progress-fill {
     height: 100%;
     border-radius: var(--radius-pill);
-    background-color: var(--color-accent-ink);
+    background-color: var(--color-accent-default);
+  }
+
+  /* ---------- Milestones (savings dashboard) ----------
+   * The dots sit on the axis of the bar: the bar is 8px high and centered in the 28px dot row.
+   * Reached: a jelly accent dot with a tick and a soft glow of the theme accent. Not reached:
+   * a glass dot with a border/input edge. The next goal: a thin accent ring.
+   */
+  .milestones {
+    --milestone-dot: 28px;
+    --milestone-bar: 8px;
+    position: relative;
+  }
+
+  .milestones-track {
+    position: absolute;
+    top: calc((var(--milestone-dot) - var(--milestone-bar)) / 2);
+    left: calc(var(--milestone-dot) / 2);
+    right: calc(var(--milestone-dot) / 2);
+    height: var(--milestone-bar);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-neutral-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-input) 30%, transparent);
+  }
+
+  .milestones-fill {
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--color-accent-default);
+    box-shadow: 0 0 8px var(--color-accent-glow);
+  }
+
+  .milestone-dot {
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--milestone-dot);
+    height: var(--milestone-dot);
+    border: 1.5px solid var(--color-border-input);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-page);
+    background-image: linear-gradient(180deg, var(--glass-tint) 0%, var(--glass-tint-end) 100%);
+    color: var(--btn-accent-label-color);
+    transform: translateX(-50%);
+    transition:
+      background 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .milestone-dot > svg {
+    width: 16px;
+    height: 16px;
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s ease;
+  }
+
+  .milestone-dot.is-next {
+    border-color: var(--color-accent-ink);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+
+  .milestone-dot.is-reached {
+    border-color: transparent;
+    background: var(--btn-accent-fill);
+    background-color: var(--color-bg-page);
+    box-shadow:
+      inset 0 1px 0 var(--btn-accent-highlight),
+      var(--btn-accent-shadow),
+      0 0 0 4px var(--color-accent-soft),
+      0 0 14px 2px var(--color-accent-glow);
+    animation: milestone-pop 0.35s ease-out;
+  }
+
+  .milestone-dot.is-reached > svg {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Label under a dot: amount and state; placed by the component so that the labels stay
+     inside the card and do not overlap (a crowded one moves to the next row) */
+  .milestone-label {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap;
+  }
+
+  /* Thin line from the bar to a label in a lower row */
+  .milestone-leader {
+    position: absolute;
+    width: 1px;
+    background-color: color-mix(in srgb, var(--color-border-input) 60%, transparent);
+    transform: translateX(-50%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .milestone-dot,
+    .milestone-dot > svg {
+      transition: none;
+    }
+
+    .milestone-dot.is-reached {
+      animation: none;
+    }
+  }
+}
+
+@keyframes milestone-pop {
+  50% {
+    transform: translateX(-50%) scale(1.18);
   }
 }
 
@@ -2036,6 +2203,89 @@
   .admin-table th:last-child,
   .admin-table td:last-child {
     padding-right: 0;
+  }
+
+  /* Admin analytics: a category row with its bar; a toggle that filters the products table */
+  .bar-option {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .bar-option:hover:not([aria-pressed="true"]) {
+    background-color: var(--color-state-hover-overlay);
+  }
+
+  .bar-option:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+
+  .bar-option[aria-pressed="true"] {
+    background-color: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-ink) 35%, transparent);
+  }
+
+  /* Round icon of an analytics advice card, tinted by its severity */
+  .insight-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+  }
+
+  .insight-icon > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .insight-icon.is-warning {
+    background-color: var(--color-state-error-soft);
+    color: var(--color-state-error);
+  }
+
+  .insight-icon.is-success {
+    background-color: var(--color-state-success-soft);
+    color: var(--color-state-success);
+  }
+
+  /* Text link inside admin cards (advice, demand plan) */
+  .card-link {
+    color: var(--color-accent-ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--color-accent-ink) 45%, transparent);
+    text-underline-offset: 3px;
+    border-radius: var(--radius-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .card-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .card-link:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-option {
+      transition: none;
+    }
   }
 
   /* Log details block */
