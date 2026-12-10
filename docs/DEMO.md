@@ -416,7 +416,7 @@ the venv activated:
 pytest -q
 ```
 
-**Expect:** `666 passed` in a few minutes.
+**Expect:** `668 passed` in a few minutes.
 
 **Say:** "The tests run on a separate database, `dopaminestore_test`, which
 is recreated on every run; the dev data you just saw is never touched. They
