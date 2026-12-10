@@ -111,11 +111,45 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 19, Vite, Tailwind CSS v4, React Router 7, Axios, i18next + react-i18next |
+| Frontend | React 19, Vite, Tailwind CSS v4, React Router 7, Axios, i18next + react-i18next, fonts Unbounded and Nunito (`@fontsource-variable`) |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic |
 | Auth | PyJWT (HS256 access tokens), bcrypt password hashing |
 | Database | PostgreSQL 17 in Docker (`docker-compose.yml`) |
 | Tests | pytest, FastAPI `TestClient` (httpx) |
+
+## Design
+
+The interface follows the Figma file "Dofme"; the full hand-off (colors, type
+scale, glass, components, screens) is in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+- **Style: glass.** Cards, the header, menus, icon buttons and pills are glass
+  surfaces (a light tint and a 1.5 px gradient edge); main buttons are "jelly"
+  accent buttons.
+- **Fonts:** Unbounded for headings and prices, Nunito for text. Both are
+  self-hosted from `@fontsource-variable` with the latin, latin-ext (Polish)
+  and cyrillic (Ukrainian) subsets only.
+- **Tokens:** `frontend/src/styles/tokens.css` holds every color, shadow,
+  radius and size for the three themes. `src/index.css` maps them to Tailwind
+  utilities (`bg-page`, `text-primary`, `text-secondary`, `text-accent`,
+  `shadow-overlay-m`...), `src/styles/ui.css` has the text styles
+  (`text-hero`, `text-h1`... `text-caption`) and the component classes.
+  A few design values were adjusted for WCAG contrast (4.5:1 for text, 3:1 for
+  field borders and focus rings); each one is marked `a11y` in `tokens.css`.
+- **Themes:** Light (default), Dark and Winter, set as `data-theme` on
+  `<html>`. Light / Dark is switched in the **profile menu** (the person icon
+  in the header, for guests too) and saved in the browser (`color-mode`); on
+  the first visit the system setting decides. Winter is bought in Extras and,
+  while it is on, replaces Light / Dark. An inline script in `index.html`
+  applies the theme before the first paint (`src/utils/theme.js` has the same
+  rules).
+- **Components:** `src/components/ui` (Button, IconButton, Dropdown, Checkbox,
+  Badge, Toast, Skeleton, Spinner, GlassSurface, icons) plus the shared page
+  parts (`Header`, `Footer`, `PageHeader`, `ProductCard`, `EmptyState`,
+  `Modal`). `npm run dev` also serves `/dev/ui`: every component and state
+  in the three themes, for comparison with the Figma sheets. It is not part
+  of the production build.
+- **Not redesigned yet:** the admin analytics page (no new design yet; it
+  only takes the new fonts and theme colors).
 
 ## Architecture
 
@@ -169,7 +203,7 @@ stor_dopamine/
 │   │   ├── services/                   # business logic and transactions
 │   │   └── repositories/               # database queries
 │   ├── alembic/                        # migrations (7 revisions)
-│   ├── tests/                          # pytest suite (661 tests)
+│   ├── tests/                          # pytest suite (666 tests)
 │   ├── seed.py                         # demo catalog: seeds categories and products
 │   ├── seed_catalog_data.py            # catalog data: 4 more categories, 86 more products
 │   ├── seed_catalog_data_2.py          # catalog data: 2 more categories, 60 more products
@@ -188,7 +222,8 @@ stor_dopamine/
 │   ├── i18n/                       # i18next setup (default language, saved choice)
 │   ├── locales/                    # en.json, pl.json, uk.json translations
     │   ├── pages/                      # shop, checkout, tracking, dashboard, admin…
-    │   ├── components/                 # incl. analytics/: SVG charts, KPI cards, advice
+    │   ├── components/                 # incl. ui/ (design-system components), header/, analytics/
+    │   ├── styles/                     # tokens.css (design tokens), ui.css (component styles), fonts.css
     │   └── mocks/                      # legacy mock data, no longer used by the app
     ├── scripts/check-i18n.mjs          # npm run check:i18n: same keys in every language
     ├── package.json
@@ -365,7 +400,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 624 tests and runs in about two and a half minutes.
+The suite has 666 tests and runs in a few minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -389,7 +424,7 @@ The suite has 624 tests and runs in about two and a half minutes.
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
 | `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; balance, savings and order phrases in all three languages ("покажи залишок на рахунок", "how much do I have", "ile mam punktów", "мої замовлення"...) never reach the model; a catalog of up to 40 products is sent whole with the categories, a larger one as the popular products plus the matches; on the whole seeded catalog (PARTIAL): every category with its count, "електроніку" marks every Electronics product without detailing any, a budget ("до 5000", "5 000", "5,000", also from the history) brings the priciest products of every category within it, a named laptop gets only its own details, New Year words mark the festive products, the block stays under 10 000 characters; a named laptop (and a product named in the history) gets its specs with readable names, a product without specs is marked "no data"; "новорічного" finds "Новорічна гірлянда" and category words put their products first; the instruction has the catalog, budget, theme, specs, comparison and reminder rules; the spec names match the frontend translations; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
 | `test_balance_reset.py` | reset to 100 000, savings kept, `NOTHING_TO_RESET`, `BALANCE_RESET` audit entry |
-| `test_extras.py` | Extras with a controllable clock and a fake payment provider (no network): catalog and user state, `active_theme` in `/me`, 401 without a token on every endpoint; paid pack with audit details, one effect per `Idempotency-Key` (also for two parallel requests), 422 without a key, card data in the body ignored and never stored, declined payment; ad token claims, minimum watch time with the 1 s tolerance, reused, foreign, expired, forged and wrong-type tokens, an ad token is not an access token, 3 rewards per sliding 24 h; winter theme purchase, idempotency, `THEME_ALREADY_OWNED`, `INSUFFICIENT_FUNDS`, `THEME_NOT_OWNED`, unknown themes; savings dashboard and orders unchanged; balance and audit trail after a series of operations |
+| `test_extras.py` | Extras with a controllable clock and a fake payment provider (no network): catalog and user state, `active_theme` in `/me`, 401 without a token on every endpoint; paid pack with audit details, one effect per `Idempotency-Key` (also for two parallel requests), 422 without a key, card data in the body ignored and never stored, declined payment; ad token claims, minimum watch time with the 1 s tolerance, reused, foreign, expired, forged and wrong-type tokens, an ad token is not an access token, 3 rewards per sliding 24 h; winter theme purchase for 5.00 EUR through the fake provider (no DP taken, no request body, a declined payment changes nothing, an owned theme is never charged), idempotency (also of purchases made when the theme cost DP), 422 without a key, `THEME_ALREADY_OWNED`, `THEME_NOT_OWNED`, unknown themes; savings dashboard and orders unchanged; balance and audit trail after a series of operations |
 | `test_sales_analytics.py` | Sales analytics: 401/403/200 on every endpoint (also 401 before a 422 about the parameters); default period, the previous period, `INVALID_DATE_RANGE`, `DATE_RANGE_TOO_LONG`, 365 days allowed; on a small fixed data set: KPIs and their change, profit only from lines with a cost and its coverage, price snapshot used for revenue, period boundaries (first second in, end excluded), daily series with zero days, categories, sellers, Extras from the audit log; per product units, revenue, orders, growth, profit, margin (also of the list price without sales), last sale, age, products created after the period left out, `include_inactive`, `category_id` (400 `CATEGORY_NOT_FOUND`), sorting with empty values last, `limit`, ABC boundaries; localized titles and categories; no emails in any response; every insight rule fires and does not fire, `INSUFFICIENT_DATA`, severity order and the cap of 20; forecast math on a straight line and a weekend pattern, never below 0, the endpoint on a linear history, `INSUFFICIENT_DATA`, `INVALID_HORIZON`; CSV injection escaping, BOM, headers, negative numbers kept as numbers, `ANALYTICS_EXPORTED` audit entry; `cost_price` admin-only (absent from public responses), audited, clearable, 422 on bad values, DB CHECK, costs of the original seed products 55–80 %, of the whole catalog below the price and mostly 55–80 %; the demo script needs `--confirm`, keeps balances ≥ 0, writes one `ORDER_CREATED` per order, produces the promised insights (growing best seller, declining, never sold, low and high margin) without false warnings from the steady products and refuses a second run. Runs in rolled-back transactions on a 2020 period |
 | `test_recommendations.py` | newest products for a store without orders, 30-day popularity with older sales only as a fill-in, purchased/favorite/compare/cart categories with their reasons and without the products themselves, category weights, unknown and inactive ids ignored, no inactive products, `limit`, 422 on bad or too many ids, 401 on a bad token, `en`/`pl`/`uk`. Runs in a rolled-back transaction with a clean catalog |
 
@@ -447,7 +482,7 @@ language → English → any available translation.
 | POST | `/api/extras/packs/dp_pack_paid/purchase` | User | Buy 1000 DP for a simulated 2.00 EUR. Requires `Idempotency-Key`; no request body. 201 new, 200 replay; 402 `PAYMENT_DECLINED` |
 | POST | `/api/extras/ads/start` | User | Start a simulated ad: `{"ad_token", "min_seconds": 5, "expires_in": 120, "reward_dp"}`. 429 `AD_LIMIT_REACHED` |
 | POST | `/api/extras/ads/complete` | User | `{"ad_token"}` → +1000 DP. 400 `AD_TOO_EARLY` or `AD_TOKEN_INVALID`, 429 `AD_LIMIT_REACHED` |
-| POST | `/api/extras/themes/{theme_id}/purchase` | User | Buy a theme (`winter`, 1500 DP). Requires `Idempotency-Key`. 201 new, 200 replay; 400 `INSUFFICIENT_FUNDS`, 404 `THEME_NOT_FOUND`, 409 `THEME_ALREADY_OWNED` |
+| POST | `/api/extras/themes/{theme_id}/purchase` | User | Buy a theme (`winter`) for a simulated 5.00 EUR; no DP is taken. Requires `Idempotency-Key`; no request body. 201 new, 200 replay; 402 `PAYMENT_DECLINED`, 404 `THEME_NOT_FOUND`, 409 `THEME_ALREADY_OWNED` (checked before any charge) |
 | PUT | `/api/extras/theme` | User | `{"theme": "classic" \| "winter"}` selects the active theme. 409 `THEME_NOT_OWNED`; 422 for an unknown theme |
 | POST | `/api/chat` | User | DopaBot chat: `{"message", "lang", "history"}` (message 1–500 chars after trim; optional `lang`: `en`, `pl` or `uk`, the UI language; optional `history`: up to 6 earlier messages `{"role": "user" \| "bot", "text"}`, text ≤ 500 chars) → `{"reply", "intent", "suggestions", "mode"}`, where `mode` is `ai` (Gemini) or `rules`. Always 200 for a valid request, AI problems fall back to the rules. 422 for an empty or too long message, another `lang` or a bad `history` |
 | GET | `/api/admin/products` | Admin | All products incl. inactive; `q`, `is_active`, pagination. `title`/`description` are the base texts; `title_i18n`/`description_i18n` hold the translations (`{"en", "pl", "uk"}` or null); `cost_price` (number or null) is only in the admin responses |
@@ -717,7 +752,7 @@ mechanics, not a business feature.
 | --- | --- | --- |
 | DP pack | `dp_pack_paid` | +1000 DP for 2.00 EUR, "paid" through `SimulatedPaymentProvider`, which always approves |
 | Rewarded ad | `dp_pack_ad` | +1000 DP after a simulated 5-second ad, at most 3 times in any 24 hours |
-| Winter theme | `winter` | Costs 1500 DP; `classic` is free and always owned |
+| Winter theme | `winter` | 5.00 EUR through the same `SimulatedPaymentProvider`, no DP taken; `classic` is free and always owned |
 
 - **No payment data.** The purchase endpoints take no request body, so a card
   number or CVC is never accepted, stored or logged. Payments go through the
@@ -729,6 +764,10 @@ mechanics, not a business feature.
   audit entry (`DP_PACK_PURCHASED`, `AD_REWARD_GRANTED`, `THEME_PURCHASED`,
   `THEME_CHANGED`) in one transaction. Purchases require an `Idempotency-Key`:
   a repeated key returns the first result (200) and changes nothing.
+- **Theme purchases** check ownership before the charge, so an owned theme
+  is never paid twice (409, nothing charged). Entries from when the theme
+  cost 1500 DP (`price_dp` in the details) still replay, and analytics shows
+  them apart from the EUR revenue.
 - **No new tables.** Themes are two `users` columns. Used idempotency keys,
   used ad tokens and the ad limit are read from `audit_logs` (`details`
   JSONB), which is append-only anyway.
@@ -748,21 +787,22 @@ mechanics, not a business feature.
 `frontend/src/pages/ExtrasPage.jsx`) shows three cards with the user's state
 and a "Demo: no real money is charged" note:
 
-- **Winter theme**: buy for 1 500 DP, then **Turn on** / **Turn off**. The
-  theme is `data-theme="winter"` on `<html>`. `src/index.css` re-defines the
-  Tailwind palette variables the app uses (`--color-gray-*`, `--color-white`,
-  the green accents) with cold blue-white values, so no page changes its
-  classes, and the classic theme (no attribute) looks exactly as before.
-  Text keeps at least 4.5:1 contrast. Light CSS snowfall sits behind the
+- **Winter theme** (5.00 €): **Buy** opens the same test card dialog as the
+  DP pack; after paying, the card shows **Owned** (or **Active**) and
+  **Turn on** / **Turn off**; the balance does not change. The
+  theme is `data-theme="winter"` on `<html>`: the Winter design tokens in
+  `src/styles/tokens.css` (see [Design](#design)), plus cold blue-white values
+  of the Tailwind palette for the parts not moved to the tokens yet. Text
+  keeps at least 4.5:1 contrast. Light CSS snowfall sits behind the
   content, ignores clicks and is off with `prefers-reduced-motion`. The theme
   comes from `active_theme` after login; `index.html` re-applies the last one
-  before the first paint, and logging out returns to classic.
+  before the first paint, and logging out returns to the Light / Dark choice.
 - **1 000 DP for 2 €**: a test card form (`4242 4242 4242 4242`, any future
   date, any 3 digits) under a "Test payment" banner. Only the test number is
   accepted. The fields have no names, are not sent, stored or logged: the
   request is just the purchase with an `Idempotency-Key`.
-- **1 000 DP free (ad)**: a dialog shows a big "Ad" placeholder and a 5-second
-  countdown; only then the **Get 1 000 DP** button works. Closing earlier
+- **1 000 DP free (ad)**: a dialog shows a placeholder ("Your ad could be here"),
+  a progress bar and a 5-second countdown; only then the **Get 1 000 DP** button works. Closing earlier
   gives nothing. The card shows the ads left today and, at the limit, when the
   next one is possible.
 
@@ -825,7 +865,7 @@ buyers are only counted.
 
 | Endpoint | What it returns |
 | --- | --- |
-| `summary` | KPIs of the period and of the previous one with the change in %: orders, revenue, units, average order, unique buyers, new users, profit and `profit_coverage_pct` (the share of revenue whose products have a cost price); revenue, orders and units per day (zeros for days without sales); every category and every seller with units, revenue and share; Extras from the audit log: paid DP packs and their simulated EUR, DP given for ads, themes bought |
+| `summary` | KPIs of the period and of the previous one with the change in %: orders, revenue, units, average order, unique buyers, new users, profit and `profit_coverage_pct` (the share of revenue whose products have a cost price); revenue, orders and units per day (zeros for days without sales); every category and every seller with units, revenue and share; Extras from the audit log: paid DP packs and their simulated EUR, DP given for ads, themes bought and their simulated EUR (older purchases for DP shown apart) |
 | `products` | One row per active product (also without sales; `include_inactive=true` adds the inactive ones): units, revenue, orders, revenue share, profit and margin (null without `cost_price`; for a product without sales, the margin of its list price), units growth against the previous period, last sale, days since creation, ABC class. Sorting by units, revenue, profit or growth; empty values always go last |
 | `insights` | Advice as codes and numbers; the frontend turns a code into a sentence in the user's language |
 | `forecast` | History, forecast and likely range for revenue and units, and the 30-day demand of the top 5 products |

@@ -5,6 +5,14 @@ journey first, then the admin side, then the engineering guarantees (append-only
 audit log and the test suite). Each step lists what to do, what the audience
 should see, and the accounts and commands to use.
 
+## Look and themes
+
+The site uses the design from [`DESIGN.md`](DESIGN.md): glass cards, Unbounded
+headings and Nunito text. Light is the default; **Dark** is in the profile menu
+(person icon in the header → Theme: Light | Dark) and stays after a reload. The
+first visit follows the system setting. The Winter theme from Extras (step 11)
+replaces both while it is on. Every screen also works at 375 px.
+
 ## Accounts
 
 | Account | Email | Password | Role |
@@ -265,29 +273,32 @@ starting amount (`NOTHING_TO_RESET`).
 
 ### 11. Extras: ad, test payment, winter theme (≈ 1.5 min)
 
-**Do:** Open **Extras** in the header. Point at the yellow "Demo: no real
-money is charged" note.
+**Do:** Open **Extras** in the header. Point at the "Demo: no real money is
+charged" note.
 
 1. **Ad:** click **Watch ad**. Wait for the countdown, then click
    **Get 1,000 DP**. Open the ad again and press `Esc` before the end.
 2. **Test payment:** on **1,000 DP for €2.00** click **Buy**. Type
    `4242 4242 4242 4242`, `12/30` and `123`, then **Pay €2.00**.
-3. **Winter theme:** click **Buy for 1,500 DP**, then **Turn on**. Open
+3. **Winter theme (€5.00):** click **Buy**, pay with the same test card
+   (**Pay €5.00**), then click **Turn on**. Open
    **Shop**, then come back and click **Turn off**.
 
 **Expect:**
 
-- The ad shows a big "Ad" with "Your ad could be here" and a 5-second
-  countdown; the button stays disabled until it ends. The balance in the
+- The ad shows a placeholder with "Your ad could be here", a progress bar
+  and a 5-second countdown; the button stays disabled until it ends. The balance in the
   header grows by 1,000 DP and the card shows "Ads left today: 2 of 3". The
   ad closed early gives nothing.
 - The payment dialog has a "Test payment: no real money, card data is not
   stored or sent" banner. Another card number is refused on the page. After
   paying, the header balance grows by 1,000 DP. In DevTools → Network the
   purchase request has no body, only an `Idempotency-Key` header.
+- The theme dialog says "Winter theme for €5.00". After paying, the
+  balance stays the same and the card shows **Owned**, then **Active**.
 - After **Turn on** every page turns cold blue-white with light snowfall;
   it stays after a reload, and **Turn off** or logging out brings back the
-  classic look.
+  Light or Dark look chosen in the profile menu.
 
 **Say:** "Extras is a simulation of how apps make money: an in-app purchase,
 a rewarded ad and a paid cosmetic item. Nothing real is charged, the card
@@ -405,7 +416,7 @@ the venv activated:
 pytest -q
 ```
 
-**Expect:** `624 passed` in two to three minutes.
+**Expect:** `666 passed` in a few minutes.
 
 **Say:** "The tests run on a separate database, `dopaminestore_test`, which
 is recreated on every run; the dev data you just saw is never touched. They
