@@ -1,5 +1,11 @@
-// Catalog card: image placeholder, title, category, price, "Add to cart", "Compare" and a favorites heart.
-// `note` is an optional small gray line under the price (e.g. why a product is recommended).
+// Product card (DESIGN.md, "Картка товару"; states on sheet 56): photo under the glass edge,
+// the name in one line with an ellipsis and the compare / heart icons to its right, the category,
+// the price (Price/M, accent) and the S "Add" button.
+// The name is the only link to the product page; its click area is stretched over the whole
+// card (.product-card-link::before), so the card shows hover, pressed and keyboard focus, while
+// the icons and "Add" stay separate controls above it.
+// `note`: optional caption under the category (e.g. why the product is recommended).
+// Sold out (product.in_stock === false, if the API ever sends it): faded photo, badge, no "Add".
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -7,15 +13,19 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import CompareButton from './CompareButton'
 import FavoriteButton from './FavoriteButton'
+import ProductImage from './ProductImage'
+import { Badge } from './ui/Badge'
+import Button from './ui/Button'
 import { formatDp } from '../utils/format'
-import { focusRing } from '../utils/styles'
 
-function ProductCard({ product, note }) {
+function ProductCard({ product, note, headingLevel = 'h2' }) {
   const { t } = useTranslation()
   const { addToCart } = useCart()
   const { user, isLoading } = useAuth()
   const navigate = useNavigate()
   const [isAdded, setIsAdded] = useState(false)
+  const Heading = headingLevel
+  const soldOut = product.in_stock === false
 
   // Restore the button text 1.5 s after a click
   useEffect(() => {
@@ -35,34 +45,44 @@ function ProductCard({ product, note }) {
   }
 
   return (
-    <div className="relative flex flex-col gap-2">
-      <Link
-        to={`/product/${product.id}`}
-        className={`group flex flex-col gap-2 rounded-xl ${focusRing}`}
-      >
-        <div className="bg-gray-200 rounded-xl aspect-square w-full" />
-        <h2 className="font-semibold group-hover:underline">{product.title}</h2>
-        {product.seller && (
-          <p className="-mt-1 text-xs text-gray-600 break-words">
-            {t('product.soldBy', { seller: product.seller })}
-          </p>
+    <article className={`product-card glass ${soldOut ? 'is-sold-out' : ''}`}>
+      <div className="relative">
+        <ProductImage url={product.image_url} categorySlug={product.category_slug} />
+        {soldOut && (
+          <Badge variant="accent" className="absolute left-2 top-2">
+            {t('product.soldOut')}
+          </Badge>
         )}
-        <p className="text-sm text-gray-600">{product.category}</p>
-        <p className="font-bold">{formatDp(product.price)}</p>
-        {note && <p className="-mt-1 text-xs text-gray-600">{note}</p>}
-      </Link>
-      {/* Sits over the top-right corner of the image; outside the Link so it is not nested in it */}
-      <FavoriteButton productId={product.id} className="absolute top-2 right-2" />
-      <button
-        type="button"
-        onClick={handleAdd}
-        disabled={isLoading}
-        className={`mt-auto bg-gray-200 hover:bg-gray-300 rounded-full px-6 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200 ${focusRing}`}
-      >
-        {isAdded ? t('common.added') : t('common.addToCart')}
-      </button>
-      <CompareButton productId={product.id} />
-    </div>
+      </div>
+
+      <div className="flex items-start gap-0.5">
+        <div className="min-w-0 flex-1">
+          <Heading className="truncate text-body-m font-bold">
+            <Link to={`/product/${product.id}`} title={product.title} className="product-card-link">
+              {product.title}
+            </Link>
+          </Heading>
+          <p className="truncate text-caption text-secondary">{product.category}</p>
+        </div>
+        <CompareButton productId={product.id} className="z-[2] shrink-0" />
+        <FavoriteButton productId={product.id} variant="inline" className="relative z-[2] shrink-0" />
+      </div>
+
+      {note && <p className="-mt-1 text-micro text-secondary">{note}</p>}
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+        <span className="text-price text-accent whitespace-nowrap">{formatDp(product.price)}</span>
+        <Button
+          size="s"
+          onClick={handleAdd}
+          disabled={isLoading || soldOut}
+          aria-label={isAdded ? t('common.added') : t('product.addNamed', { title: product.title })}
+          className="z-[2] ml-auto px-5"
+        >
+          {isAdded ? t('common.added') : t('product.add')}
+        </Button>
+      </div>
+    </article>
   )
 }
 

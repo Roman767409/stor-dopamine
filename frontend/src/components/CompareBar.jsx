@@ -37,7 +37,7 @@ function CompareBar() {
 
       <section
         aria-label={t('compare.barLabel')}
-        className="fixed z-40 bottom-4 left-4 right-20 md:left-1/2 md:right-auto md:-translate-x-1/2 md:max-w-[calc(100vw-11rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain flex flex-col md:flex-row md:items-center gap-3 md:gap-4 bg-white border border-gray-200 rounded-xl shadow-md p-3"
+        className="fixed z-40 bottom-4 left-4 right-20 md:left-1/2 md:right-auto md:-translate-x-1/2 md:max-w-[calc(100vw-11rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain flex flex-col md:flex-row md:items-center gap-3 md:gap-4 glass glass-overlay rounded-3xl shadow-overlay-m p-3"
       >
         <ul className="grid grid-cols-2 lg:flex gap-2 min-w-0">
           {ids.map((id) => {
@@ -49,7 +49,7 @@ function CompareBar() {
                   title={title}
                   className={`flex items-center gap-2 rounded-lg text-xs hover:underline ${focusRing}`}
                 >
-                  <span className="bg-gray-200 rounded-lg w-8 h-8 shrink-0" aria-hidden="true" />
+                  <span className="bg-neutral-soft rounded-lg w-8 h-8 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 md:w-28 truncate">{title}</span>
                 </Link>
               </li>
@@ -67,7 +67,7 @@ function CompareBar() {
               onClick={() => navigate('/compare')}
               disabled={!canCompare}
               aria-describedby={canCompare ? undefined : HINT_ID}
-              className={`bg-gray-900 hover:bg-gray-700 text-white rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-900 ${focusRing}`}
+              className="btn btn-accent btn-s"
             >
               {t('compare.compare')}
             </button>
@@ -76,7 +76,7 @@ function CompareBar() {
             </button>
           </div>
           {!canCompare && (
-            <p id={HINT_ID} className="text-xs text-gray-600">
+            <p id={HINT_ID} className="text-micro text-secondary">
               {t('compare.addOneMore')}
             </p>
           )}

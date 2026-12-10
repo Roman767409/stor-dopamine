@@ -1,9 +1,21 @@
+// Cart (screenshot 12): the items in a glass card (photo, name, seller, price, quantity
+// stepper, Remove) and the Summary card with the total, the balance and Checkout.
+// Guests and an empty cart get the centered empty state.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
+import EmptyState from '../components/EmptyState'
+import PageContainer from '../components/PageContainer'
+import ProductImage from '../components/ProductImage'
+import Button from '../components/ui/Button'
+import GlassSurface from '../components/ui/GlassSurface'
+import { IconCart, IconMinus, IconPlus } from '../components/ui/icons'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { formatDp, formatNumber } from '../utils/format'
+
+const MIN_QUANTITY = 1
+const MAX_QUANTITY = 99
 
 function CartItem({ item }) {
   const { t } = useTranslation()
@@ -15,7 +27,7 @@ function CartItem({ item }) {
     const value = event.target.value
     setDraft(value)
     const number = Number(value)
-    if (value !== '' && number >= 1 && number <= 99) {
+    if (value !== '' && number >= MIN_QUANTITY && number <= MAX_QUANTITY) {
       setQuantity(item.id, number)
     }
   }
@@ -25,40 +37,91 @@ function CartItem({ item }) {
     const number = Number(draft)
     if (draft !== '' && !Number.isNaN(number)) {
       setQuantity(item.id, number)
-      setDraft(String(Math.min(99, Math.max(1, Math.round(number)))))
+      setDraft(String(Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.round(number)))))
     } else {
       setDraft(String(item.quantity))
     }
   }
 
-  return (
-    <li className="flex items-center gap-4 py-4 border-b border-gray-200">
-      <div className="bg-gray-200 rounded-xl w-20 h-20 shrink-0" />
+  // The − and + buttons
+  function step(delta) {
+    const next = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, item.quantity + delta))
+    setQuantity(item.id, next)
+    setDraft(String(next))
+  }
 
-      <div className="flex-1 min-w-0">
-        <h2 className="font-semibold truncate">{item.title}</h2>
-        <p className="text-sm text-gray-600">{formatDp(item.price)}</p>
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 sm:flex-nowrap">
+      <ProductImage url={item.image_url} categorySlug={item.category_slug} className="w-16 shrink-0 sm:w-20" />
+
+      <div className="min-w-40 flex-1">
+        <h2 className="truncate text-body-m font-bold">
+          <Link
+            to={`/product/${item.id}`}
+            className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          >
+            {item.title}
+          </Link>
+        </h2>
+        {item.seller && <p className="truncate text-caption text-secondary">{t('product.soldBy', { seller: item.seller })}</p>}
+        <p className="mt-1 text-price text-accent">{formatDp(item.price)}</p>
       </div>
 
-      <input
-        type="number"
-        min="1"
-        max="99"
-        value={draft}
-        onChange={handleChange}
-        onBlur={handleBlur}
-        aria-label={t('cart.quantityOf', { title: item.title })}
-        className="w-16 border border-gray-300 rounded-lg px-2 py-1 text-center"
-      />
+      <div className="ml-auto flex items-center gap-3 sm:ml-0 sm:gap-6">
+        <div className="stepper">
+          <button
+            type="button"
+            aria-label={t('product.decrease')}
+            onClick={() => step(-1)}
+            disabled={item.quantity <= MIN_QUANTITY}
+          >
+            <IconMinus />
+          </button>
+          <input
+            type="number"
+            min={MIN_QUANTITY}
+            max={MAX_QUANTITY}
+            value={draft}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            aria-label={t('cart.quantityOf', { title: item.title })}
+          />
+          <button
+            type="button"
+            aria-label={t('product.increase')}
+            onClick={() => step(1)}
+            disabled={item.quantity >= MAX_QUANTITY}
+          >
+            <IconPlus />
+          </button>
+        </div>
 
-      <button
-        type="button"
-        onClick={() => removeFromCart(item.id)}
-        className="bg-gray-200 hover:bg-gray-300 rounded-full px-4 py-2 text-sm font-medium"
-      >
-        {t('cart.remove')}
-      </button>
+        <button
+          type="button"
+          onClick={() => removeFromCart(item.id)}
+          aria-label={`${t('cart.remove')}: ${item.title}`}
+          className="rounded-sm text-label-m font-semibold text-secondary hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          {t('cart.remove')}
+        </button>
+      </div>
     </li>
+  )
+}
+
+// One line of the summary: label on the left, value on the right
+function SummaryRow({ label, children, strong = false }) {
+  return (
+    <div
+      className={`flex items-baseline justify-between gap-4 py-2 ${
+        strong ? 'mt-2 border-t border-input/35 pt-4' : ''
+      }`}
+    >
+      <dt className={strong ? 'text-body-m font-bold' : 'text-body-s text-secondary'}>{label}</dt>
+      <dd className={strong ? 'text-h3 text-accent whitespace-nowrap' : 'text-body-s font-semibold whitespace-nowrap'}>
+        {children}
+      </dd>
+    </div>
   )
 }
 
@@ -70,40 +133,36 @@ function CartPage() {
 
   // While the session is checked it is not known yet whether this is a guest or a user
   if (isLoading) {
-    return (
-      <main className="max-w-[1100px] mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold mb-8">{t('cart.title')}</h1>
-      </main>
-    )
+    return <PageContainer title={t('cart.title')} />
   }
 
   if (!user) {
     return (
-      <main className="max-w-[1100px] mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold mb-8">{t('cart.title')}</h1>
-        <p className="mb-4">{t('cart.loginPrompt')}</p>
-        <Link
-          to="/login"
-          className="inline-block bg-gray-200 hover:bg-gray-300 rounded-full px-6 py-2 font-medium"
-        >
-          {t('common.logIn')}
-        </Link>
-      </main>
+      <PageContainer>
+        <EmptyState
+          icon={<IconCart />}
+          headingLevel="h1"
+          title={t('cart.title')}
+          text={t('cart.loginPrompt')}
+          actionLabel={t('common.logIn')}
+          actionTo="/login"
+        />
+      </PageContainer>
     )
   }
 
   if (items.length === 0) {
     return (
-      <main className="max-w-[1100px] mx-auto px-6 py-10">
-        <h1 className="text-3xl font-bold mb-8">{t('cart.title')}</h1>
-        <p className="mb-4">{t('cart.empty')}</p>
-        <Link
-          to="/shop"
-          className="inline-block bg-gray-200 hover:bg-gray-300 rounded-full px-6 py-2 font-medium"
-        >
-          {t('common.goToShop')}
-        </Link>
-      </main>
+      <PageContainer>
+        <EmptyState
+          icon={<IconCart />}
+          headingLevel="h1"
+          title={t('cart.empty')}
+          text={t('cart.emptyText')}
+          actionLabel={t('common.goToShop')}
+          actionTo="/shop"
+        />
+      </PageContainer>
     )
   }
 
@@ -111,49 +170,38 @@ function CartPage() {
   const checkoutDisabled = isLoading || !user || items.length === 0 || notEnoughDp
 
   return (
-    <main className="max-w-[1100px] mx-auto px-6 py-10">
-      <h1 className="text-3xl font-bold mb-8">{t('cart.title')}</h1>
+    <PageContainer title={t('cart.title')} subtitle={t('common.itemsCount', { count: totalItems })}>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <GlassSurface className="px-4 py-2 sm:px-6">
+          <ul className="data-rows">
+            {items.map((item) => (
+              <CartItem key={item.id} item={item} />
+            ))}
+          </ul>
+        </GlassSurface>
 
-      <ul>
-        {items.map((item) => (
-          <CartItem key={item.id} item={item} />
-        ))}
-      </ul>
+        <GlassSurface as="section" aria-labelledby="cart-summary-title" className="flex flex-col gap-2 p-6 lg:sticky lg:top-4">
+          <h2 id="cart-summary-title" className="text-h4">
+            {t('cart.summary')}
+          </h2>
+          <dl className="flex flex-col">
+            <SummaryRow label={t('cart.items')}>{formatNumber(totalItems)}</SummaryRow>
+            <SummaryRow label={t('cart.subtotal')}>{formatDp(totalPrice)}</SummaryRow>
+            <SummaryRow label={t('cart.delivery')}>{t('cart.free')}</SummaryRow>
+            <SummaryRow label={t('common.total')} strong>
+              {formatDp(totalPrice)}
+            </SummaryRow>
+            <SummaryRow label={t('common.yourBalance')}>{formatDp(user.virtual_balance)}</SummaryRow>
+          </dl>
 
-      <div className="mt-8 ml-auto max-w-sm flex flex-col gap-3">
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-600">{t('cart.items')}</span>
-          <span className="font-medium">{formatNumber(totalItems)}</span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-600">{t('common.total')}</span>
-          <span className="font-bold whitespace-nowrap">{formatDp(totalPrice)}</span>
-        </div>
-        <div className="flex justify-between gap-4">
-          <span className="text-gray-600">{t('common.yourBalance')}</span>
-          {isLoading ? (
-            <span className="text-gray-400">…</span>
-          ) : user ? (
-            <span className="font-medium whitespace-nowrap">{formatDp(user.virtual_balance)}</span>
-          ) : (
-            <Link to="/login" className="font-medium underline">
-              {t('cart.loginToSeeBalance')}
-            </Link>
-          )}
-        </div>
+          {notEnoughDp && <p className="field-error">{t('common.notEnoughDp')}</p>}
 
-        {notEnoughDp && <p className="text-red-600 font-medium">{t('common.notEnoughDp')}</p>}
-
-        <button
-          type="button"
-          disabled={checkoutDisabled}
-          onClick={() => navigate('/checkout')}
-          className="bg-gray-200 hover:bg-gray-300 rounded-full px-6 py-3 font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200"
-        >
-          {t('cart.checkout')}
-        </button>
+          <Button onClick={() => navigate('/checkout')} disabled={checkoutDisabled} className="mt-3 w-full">
+            {t('cart.checkout')}
+          </Button>
+        </GlassSurface>
       </div>
-    </main>
+    </PageContainer>
   )
 }
 

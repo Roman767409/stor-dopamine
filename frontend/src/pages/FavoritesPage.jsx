@@ -1,7 +1,6 @@
 // Favorites screen: loads every saved product by id and drops the ones that no longer exist
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
@@ -10,11 +9,14 @@ import ErrorState from '../components/ErrorState'
 import LoadingSkeleton from '../components/LoadingSkeleton'
 import PageContainer from '../components/PageContainer'
 import ProductCard from '../components/ProductCard'
+import { IconHeart } from '../components/ui/icons'
 import { getErrorKey } from '../utils/apiErrors'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 
 // How many product requests run in parallel
 const BATCH_SIZE = 6
+// Card grid: up to five columns, as on screenshot 16
+const GRID = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
 
 // 404: the product was deleted or deactivated; 422: the stored id is not a valid UUID
 function isGone(reason) {
@@ -53,7 +55,6 @@ async function loadProducts(ids, signal) {
 
 function FavoritesPage() {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
   const { user } = useAuth()
   const { ids, removeFavorites } = useFavorites()
   const [attempt, setAttempt] = useState(0)
@@ -97,27 +98,34 @@ function FavoritesPage() {
   // Cards follow the current list order (newest first); a removed heart hides its card at once
   const products = ids.map((id) => result.products[id]).filter(Boolean)
 
+  // Empty list: only the centered empty state, its title is the page heading (screenshot 17)
+  if (!isLoading && !(hasFavorites && result.error) && products.length === 0) {
+    return (
+      <PageContainer>
+        <EmptyState
+          icon={<IconHeart />}
+          headingLevel="h1"
+          title={t('favorites.emptyTitle')}
+          text={t('favorites.emptyText')}
+          actionLabel={t('common.goToShop')}
+          actionTo="/shop"
+        />
+      </PageContainer>
+    )
+  }
+
   let content
   if (isLoading) {
-    content = <LoadingSkeleton variant="cards" count={Math.min(ids.length, 8)} />
+    content = <LoadingSkeleton variant="cards" count={Math.min(ids.length, 8)} gridClassName={GRID} />
   } else if (hasFavorites && result.error) {
     content = <ErrorState message={t(result.error)} onRetry={() => setAttempt((value) => value + 1)} />
-  } else if (products.length === 0) {
-    content = (
-      <EmptyState
-        title={t('favorites.emptyTitle')}
-        text={t('favorites.emptyText')}
-        actionLabel={t('common.goToShop')}
-        onAction={() => navigate('/shop')}
-      />
-    )
   } else {
     content = (
       <>
-        <p className="text-sm text-gray-600 mb-8" aria-live="polite">
+        <p className="mb-4 text-caption text-secondary" aria-live="polite">
           {t('common.productsCount', { count: products.length })}
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className={`grid ${GRID}`}>
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

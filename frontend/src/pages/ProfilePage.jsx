@@ -8,7 +8,6 @@ import ConfirmModal from '../components/ConfirmModal'
 import PageContainer from '../components/PageContainer'
 import { getErrorKey } from '../utils/apiErrors'
 import { formatDp, formatLocalDate, toNumber } from '../utils/format'
-import { btnPrimary, btnSecondary, cardClass } from '../utils/styles'
 
 // Must match STARTING_BALANCE in backend/app/core/constants.py
 const STARTING_BALANCE = 100000
@@ -65,30 +64,26 @@ function ProfilePage() {
     { key: 'profile.email', value: user.email },
     { key: 'profile.role', value: user.role === 'admin' ? t('profile.roleAdmin') : t('profile.roleClient') },
     { key: 'profile.balance', value: formatDp(balance) },
-    { key: 'profile.totalSaved', value: formatDp(user.total_saved_amount) },
+    { key: 'profile.totalSaved', value: formatDp(user.total_saved_amount), accent: true },
     { key: 'profile.registered', value: user.created_at ? formatLocalDate(user.created_at) : '—' },
   ]
 
   return (
     <PageContainer title={t('profile.title')}>
       <div className="max-w-xl flex flex-col gap-6">
-        <dl className={`${cardClass} grid grid-cols-1 sm:grid-cols-2 gap-4`}>
+        <dl className="glass grid grid-cols-1 gap-x-8 gap-y-5 rounded-3xl p-6 sm:grid-cols-2 sm:p-8">
           {rows.map((row) => (
             <div key={row.key} className="min-w-0">
-              <dt className="text-xs text-gray-600">{t(row.key)}</dt>
-              <dd className="font-medium break-words">{row.value}</dd>
+              <dt className="text-caption text-secondary">{t(row.key)}</dt>
+              <dd className={`mt-1 break-words ${row.accent ? 'text-price text-accent' : 'text-label-l font-bold'}`}>
+                {row.value}
+              </dd>
             </div>
           ))}
         </dl>
 
-        <p
-          role="status"
-          className={`text-sm font-medium min-h-5 ${message.isError ? 'text-red-600' : 'text-green-700'}`}
-        >
-          {message.key ? t(message.key) : ''}
-        </p>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
             onClick={() => {
@@ -98,19 +93,25 @@ function ProfilePage() {
             disabled={isAtStart || isResetting}
             title={isAtStart ? t('profile.alreadyAtStart', { amount: startingAmount }) : undefined}
             aria-describedby={isAtStart ? 'reset-hint' : undefined}
-            className={btnSecondary}
+            className="btn btn-secondary btn-s"
           >
             {t('profile.resetButton', { amount: startingAmount })}
           </button>
-          <button type="button" onClick={handleLogout} className={btnPrimary}>
+          <button type="button" onClick={handleLogout} className="btn btn-accent btn-s">
             {t('common.logOut')}
           </button>
         </div>
         {isAtStart && (
-          <p id="reset-hint" className="-mt-3 text-xs text-gray-600">
+          <p id="reset-hint" className="-mt-3 text-caption text-secondary">
             {t('profile.alreadyAtStartHint', { amount: startingAmount })}
           </p>
         )}
+        <p
+          role="status"
+          className={`min-h-5 text-body-s font-semibold ${message.isError ? 'text-error' : 'text-success'}`}
+        >
+          {message.key ? t(message.key) : ''}
+        </p>
       </div>
 
       {isConfirmOpen && (

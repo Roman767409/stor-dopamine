@@ -1,9 +1,25 @@
-import { useEffect, useId, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Fragment, useEffect, useId, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import api from '../api'
 import RecommendationsSection from '../components/RecommendationsSection'
-import { focusRing } from '../utils/styles'
+import Button from '../components/ui/Button'
+import GlassSurface from '../components/ui/GlassSurface'
+import { CategoryIcon, IconCart, IconPackage, IconSnowflake } from '../components/ui/icons'
+
+// Category circles around the cart in the hero picture (decorative)
+const HERO_ORBIT = [
+  { slug: 'clothing', position: 'left-[10%] top-[12%]' },
+  { slug: 'electronics', position: 'right-[9%] top-[18%]' },
+  { slug: 'home', position: 'bottom-[10%] left-[16%]' },
+  { slug: 'beauty-health', position: 'bottom-[14%] right-[14%]' },
+]
+
+// Promo cards: title and button text keys; both lead to the catalog
+const PROMOS = [
+  { key: 'crave', titleKey: 'home.promo.craveTitle', ctaKey: 'home.promo.craveCta', Icon: IconCart },
+  { key: 'pick', titleKey: 'home.promo.pickTitle', ctaKey: 'home.promo.pickCta', Icon: IconPackage },
+]
 
 // Countdown units: `part` of newYearCountdown(), `key` is the translation key of the label
 const TIMER_UNITS = [
@@ -58,15 +74,20 @@ function NewYearCountdown() {
   const countdown = newYearCountdown(useSecondTick())
   // role="timer" is not announced on every change (implicit aria-live="off")
   return (
-    <div role="timer" aria-label={t('home.countdownLabel')} className="flex gap-4">
-      {TIMER_UNITS.map((item) => (
-        <div key={item.key} className="flex flex-col items-center">
-          {/* tabular-nums: digits of equal width, so the numbers do not shift */}
-          <span className="bg-gray-200 rounded-xl w-16 h-16 flex items-center justify-center text-2xl font-bold tabular-nums">
-            {twoDigits(countdown[item.part])}
-          </span>
-          <span className="text-xs text-gray-600 mt-2">{t(item.key)}</span>
-        </div>
+    <div role="timer" aria-label={t('home.countdownLabel')} className="flex items-start justify-center gap-2 sm:gap-3">
+      {TIMER_UNITS.map((item, index) => (
+        <Fragment key={item.key}>
+          {index > 0 && (
+            <span className="mt-3 font-heading text-h3 text-secondary sm:mt-4" aria-hidden="true">
+              :
+            </span>
+          )}
+          <div className="flex flex-col items-center">
+            {/* tabular-nums: digits of equal width, so the numbers do not shift */}
+            <span className="countdown-box glass">{twoDigits(countdown[item.part])}</span>
+            <span className="mt-2 text-micro text-secondary">{t(item.key)}</span>
+          </div>
+        </Fragment>
       ))}
     </div>
   )
@@ -77,6 +98,8 @@ function HomePage() {
   const language = i18n.language
   const newYearTitleId = useId()
   const categoriesTitleId = useId()
+  const promoTitleId = useId()
+  const winterTitleId = useId()
   // Featured categories from GET /api/categories; empty if the request fails
   const [categories, setCategories] = useState([])
 
@@ -99,85 +122,111 @@ function HomePage() {
   }, [language])
 
   return (
-    <main className="max-w-[1100px] mx-auto px-6 py-10 flex flex-col gap-16">
-      {/* Hero */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <div className="flex flex-col gap-6">
-          <h1 className="text-4xl md:text-5xl font-bold leading-tight">
-            {t('home.heroTitle')}
+    <main className="page-column pt-8 pb-16 sm:pt-[33px] flex flex-col gap-16">
+      {/* Hero: Display/Hero with the accent word; the picture is a decorative glass tile */}
+      {/* Two columns from 1024px: the long Polish and Ukrainian words need the width */}
+      <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col items-start gap-8">
+          <h1 className="text-hero break-words">
+            <Trans i18nKey="home.heroTitle" components={{ accent: <span className="text-accent" /> }} />
           </h1>
           {/* Real link to the catalog: /shop is public, so guests go there too */}
-          <Link
-            to="/shop"
-            className={`self-start bg-gray-200 hover:bg-gray-300 rounded-full px-8 py-3 font-medium ${focusRing}`}
-          >
+          <Button as={Link} to="/shop">
             {t('home.startNow')}
-          </Link>
+          </Button>
         </div>
-        <div className="bg-gray-200 rounded-xl h-72" />
+        <GlassSurface radius="2xl" className="art-tile h-64 sm:h-80" aria-hidden="true">
+          <IconCart size={120} strokeWidth="1" />
+          {HERO_ORBIT.map(({ slug, position }) => (
+            <span key={slug} className={`category-circle glass glass-overlay absolute h-16 w-16 [&>svg]:h-7 [&>svg]:w-7 ${position}`}>
+              <CategoryIcon slug={slug} />
+            </span>
+          ))}
+        </GlassSurface>
       </section>
 
-      {/* Featured Categories */}
+      {/* Popular Categories: real categories from the API; each opens the filtered catalog */}
       <section className="flex flex-col gap-8">
-        <h2 id={categoriesTitleId} className="text-2xl font-bold text-center">
+        <h2 id={categoriesTitleId} className="text-h2 text-center">
           {t('home.featuredCategories')}
         </h2>
-        {/* Phones: one row that scrolls sideways (10 categories would be five rows of
-            big tiles), reaching the screen edges. From sm up: a centered wrapping row
-            of 3, then 5 per line (10 categories = two full rows). Focusable, so the
-            row can be scrolled with the keyboard too. */}
+        {/* Phones: one row that scrolls sideways, reaching the screen edges. From sm up a
+            centered wrapping row (10 categories = two rows of 5). Focusable, so the row can
+            be scrolled with the keyboard too. */}
         <div
           role="region"
           aria-labelledby={categoriesTitleId}
           tabIndex={0}
-          className={`-mx-6 px-6 pb-2 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-6 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap sm:justify-center sm:gap-6 sm:overflow-visible ${focusRing}`}
+          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scroll-px-4 focus-visible:outline-2 focus-visible:outline-focus sm:mx-0 sm:flex-wrap sm:justify-center sm:gap-x-10 sm:gap-y-8 sm:overflow-visible sm:px-0 sm:pb-0"
         >
           {categories.map((category) => (
-            <div
+            <Link
               key={category.slug}
-              className="shrink-0 snap-start flex flex-col items-center gap-3 w-32 sm:w-[calc(100%/3-1rem)] md:w-[calc(20%-1.2rem)]"
+              to={`/shop?category=${encodeURIComponent(category.slug)}`}
+              className="category-link flex w-28 shrink-0 snap-start flex-col items-center gap-3 sm:w-32"
             >
-              <div className="bg-gray-200 rounded-xl aspect-square w-full" />
-              <span className="text-sm font-medium text-center break-words">{category.name}</span>
-            </div>
+              <span className="category-circle glass" aria-hidden="true">
+                <CategoryIcon slug={category.slug} />
+              </span>
+              <span className="text-center text-label-m font-semibold break-words">{category.name}</span>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Banners */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gray-200 rounded-xl h-48" />
-        <div className="bg-gray-200 rounded-xl h-48" />
+      {/* Promo cards */}
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-2" aria-label={t('home.promo.label')}>
+        {PROMOS.map((promo) => (
+          <GlassSurface key={promo.key} as="article" radius="2xl" className="flex flex-col items-center gap-5 overflow-hidden p-6 text-center sm:p-8">
+            <div className="art-tile -mx-8 -mt-8 h-44 w-[calc(100%+4rem)]" aria-hidden="true">
+              <promo.Icon size={88} strokeWidth="1.1" />
+            </div>
+            <h2 id={`${promoTitleId}-${promo.key}`} className="text-h2 whitespace-pre-line">
+              {t(promo.titleKey)}
+            </h2>
+            <Button as={Link} to="/shop" size="s" aria-describedby={`${promoTitleId}-${promo.key}`}>
+              {t(promo.ctaKey)}
+            </Button>
+          </GlassSurface>
+        ))}
       </section>
 
-      {/* New year pack */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <div className="flex flex-col gap-5">
-          <h2 id={newYearTitleId} className="text-3xl font-bold">
-            {t('home.newYearPack')}
-          </h2>
-          <p className="text-gray-600">{t('home.newYearText')}</p>
+      {/* New year pack (countdown) and Winter drop (the theme from Extras) */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
+        <GlassSurface as="article" radius="2xl" className="flex flex-col items-center gap-6 p-6 text-center sm:p-10">
+          <div className="flex flex-col gap-2">
+            <h2 id={newYearTitleId} className="text-h2">
+              {t('home.newYearPack')}
+            </h2>
+            <p className="text-body-m text-secondary">{t('home.newYearText')}</p>
+          </div>
 
           <NewYearCountdown />
 
           {/* /extras is protected: guests are sent to the login page by ProtectedRoute.
               The block title is read with the link, so "Buy Now" has its context. */}
-          <Link
-            to="/extras"
-            aria-describedby={newYearTitleId}
-            className={`self-start bg-gray-200 hover:bg-gray-300 rounded-full px-8 py-3 font-medium ${focusRing}`}
-          >
+          <Button as={Link} to="/extras" size="s" aria-describedby={newYearTitleId}>
             {t('home.buyNow')}
-          </Link>
-        </div>
-        <div className="bg-gray-200 rounded-xl h-72" />
+          </Button>
+        </GlassSurface>
+
+        <GlassSurface as="article" radius="2xl" className="flex flex-col items-center gap-4 overflow-hidden p-6 text-center sm:p-8">
+          <div className="art-tile -mx-8 -mt-8 h-40 w-[calc(100%+4rem)]" aria-hidden="true">
+            <IconSnowflake size={84} strokeWidth="1.1" />
+          </div>
+          <h2 id={winterTitleId} className="text-h2">
+            <Trans i18nKey="home.winterDrop.title" components={{ accent: <span className="text-accent" /> }} />
+          </h2>
+          <p className="max-w-xs text-body-s text-secondary">{t('home.winterDrop.text')}</p>
+          <Button as={Link} to="/extras" variant="secondary" size="s" aria-describedby={winterTitleId}>
+            {t('home.winterDrop.cta')}
+          </Button>
+        </GlassSurface>
       </section>
 
-      {/* Recommendations: popular or personalized products */}
+      {/* Recommendations: popular or personalized products (not in the design, styled like
+          "You may also like" on the product page) */}
       <RecommendationsSection />
-
-      {/* Footer placeholder */}
-      <footer className="bg-gray-200 rounded-xl h-40" />
     </main>
   )
 }

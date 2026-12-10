@@ -9,7 +9,8 @@ import FormField from '../components/FormField'
 import PageContainer from '../components/PageContainer'
 import { getErrorKey } from '../utils/apiErrors'
 import { formatDp } from '../utils/format'
-import { btnPrimary, cardClass } from '../utils/styles'
+import GlassSurface from '../components/ui/GlassSurface'
+import { btnPrimary } from '../utils/styles'
 
 const EMPTY_FORM = {
   fullName: '',
@@ -236,18 +237,22 @@ function CheckoutPage() {
   }
 
   return (
-    <PageContainer title={t('checkout.title')}>
-      <div
-        role="note"
-        className="mb-8 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-900"
-      >
+    <PageContainer
+      title={t('checkout.title')}
+      breadcrumbs={[
+        { label: t('header.home'), to: '/' },
+        { label: t('cart.title'), to: '/cart' },
+        { label: t('checkout.title') },
+      ]}
+    >
+      <div role="note" className="mb-6 rounded-2xl bg-accent-soft px-4 py-3 text-body-s font-semibold text-primary">
         {t('checkout.simulationNote')}
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        <div className="lg:col-span-2 flex flex-col gap-10">
+      <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <GlassSurface className="flex flex-col gap-10 p-6 sm:p-8">
           <section>
-            <h2 className="text-xl font-bold mb-6">{t('checkout.shippingAddress')}</h2>
+            <h2 className="text-h3 mb-6">{t('checkout.shippingAddress')}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField
                 label={t('checkout.fullName')}
@@ -277,8 +282,8 @@ function CheckoutPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-bold mb-2">{t('checkout.testCard')}</h2>
-            <p className="text-xs text-gray-700 mb-6">
+            <h2 className="text-h3 mb-2">{t('checkout.testCard')}</h2>
+            <p className="text-caption text-secondary mb-6">
               {t('checkout.testCardHint', { card: TEST_CARD })}
             </p>
             <div className="grid grid-cols-2 gap-6">
@@ -311,15 +316,15 @@ function CheckoutPage() {
               />
             </div>
           </section>
-        </div>
+        </GlassSurface>
 
-        <aside className={`${cardClass} flex flex-col gap-3 self-start lg:sticky lg:top-6`}>
-          <h2 className="text-xl font-bold">{t('checkout.orderSummary')}</h2>
+        <GlassSurface as="aside" className="flex flex-col gap-3 p-6 lg:sticky lg:top-4">
+          <h2 className="text-h4">{t('checkout.orderSummary')}</h2>
 
           {isEmpty ? (
-            <p className="text-sm text-gray-600">{t('cart.empty')}</p>
+            <p className="text-body-s text-secondary">{t('cart.empty')}</p>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
+            <ul className="flex flex-col gap-2 text-body-s">
               {items.map((item) => (
                 <li key={item.id} className="flex justify-between gap-4">
                   <span className="min-w-0 break-words">
@@ -333,29 +338,27 @@ function CheckoutPage() {
             </ul>
           )}
 
-          <hr className="border-gray-200 my-1" />
+          <hr className="my-1 border-input/35" />
 
           <div className="flex justify-between gap-4">
-            <span className="text-gray-600">{t('common.total')}</span>
-            <span className="font-bold whitespace-nowrap">{formatDp(totalPrice)}</span>
+            <span className="text-body-m font-bold">{t('common.total')}</span>
+            <span className="text-h3 text-accent whitespace-nowrap">{formatDp(totalPrice)}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-gray-600">{t('common.yourBalance')}</span>
-            <span className="font-medium whitespace-nowrap">{formatDp(balance)}</span>
+            <span className="text-body-s text-secondary">{t('common.yourBalance')}</span>
+            <span className="text-body-s font-semibold whitespace-nowrap">{formatDp(balance)}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-gray-600">{t('checkout.balanceAfter')}</span>
-            <span
-              className={`font-medium whitespace-nowrap ${notEnoughDp ? 'text-red-600' : ''}`}
-            >
+            <span className="text-body-s text-secondary">{t('checkout.balanceAfter')}</span>
+            <span className={`text-body-s font-semibold whitespace-nowrap ${notEnoughDp ? 'text-error' : ''}`}>
               {formatDp(balance - totalPrice)}
             </span>
           </div>
 
-          {notEnoughDp && <p className="text-red-600 font-medium">{t('common.notEnoughDp')}</p>}
+          {notEnoughDp && <p className="field-error">{t('common.notEnoughDp')}</p>}
 
           {submitError && (
-            <p role="alert" className="text-red-600 font-medium">
+            <p role="alert" className="field-error">
               {t(submitError)}
             </p>
           )}
@@ -368,7 +371,7 @@ function CheckoutPage() {
           >
             {isProcessing ? t('checkout.processing') : t('checkout.pay', { amount: formatDp(totalPrice) })}
           </button>
-        </aside>
+        </GlassSurface>
       </form>
     </PageContainer>
   )

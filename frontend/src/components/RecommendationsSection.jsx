@@ -11,6 +11,7 @@ import { useFavorites } from '../context/FavoritesContext'
 import { makeRequestKey } from '../utils/requestKey'
 import LoadingSkeleton from './LoadingSkeleton'
 import ProductCard from './ProductCard'
+import Skeleton from './ui/Skeleton'
 
 const LIMIT = 8
 // The backend accepts at most 20 ids per list
@@ -18,7 +19,7 @@ const MAX_IDS = 20
 // Wait for a pause in list changes (e.g. several hearts clicked) before asking again
 const LIST_CHANGE_DELAY_MS = 600
 // 2 columns on phones, 4 on wide screens; the same grid for the skeleton
-const GRID = 'grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-6 sm:gap-6'
+const GRID = 'grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'
 
 // Literal keys, so check:i18n can find them
 const REASON_KEYS = {
@@ -126,7 +127,7 @@ function RecommendationsSection() {
     if (result.failed) return null
     return (
       <section className="flex flex-col gap-8" aria-busy="true">
-        <div className="bg-gray-200 rounded h-8 w-56 max-w-full mx-auto animate-pulse" aria-hidden="true" />
+        <Skeleton className="mx-auto h-9 w-64 max-w-full rounded-lg" />
         <LoadingSkeleton variant="cards" count={LIMIT} gridClassName={GRID} />
       </section>
     )
@@ -141,7 +142,7 @@ function RecommendationsSection() {
 
   return (
     <section className="flex flex-col gap-8" aria-labelledby="recommendations-title">
-      <h2 id="recommendations-title" className="text-2xl font-bold text-center">
+      <h2 id="recommendations-title" className="text-h2 text-center">
         {title}
       </h2>
       <div className={`grid ${GRID}`}>
@@ -153,6 +154,7 @@ function RecommendationsSection() {
             <div key={product.id} className="grid min-w-0 wrap-anywhere">
               <ProductCard
                 product={product}
+                headingLevel="h3"
                 note={reasonKey ? t(reasonKey, { category: category ?? '' }) : null}
               />
             </div>

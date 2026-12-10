@@ -1,7 +1,7 @@
 // Comparison screen: up to four products side by side, one row per property
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -12,11 +12,18 @@ import ErrorState from '../components/ErrorState'
 import FavoriteButton from '../components/FavoriteButton'
 import LoadingSkeleton from '../components/LoadingSkeleton'
 import PageContainer from '../components/PageContainer'
+import ProductImage from '../components/ProductImage'
+import { Badge } from '../components/ui/Badge'
+import Button from '../components/ui/Button'
+import Checkbox from '../components/ui/Checkbox'
+import IconButton from '../components/ui/IconButton'
+import { IconClose, IconCompare } from '../components/ui/icons'
+import { useToast } from '../context/ToastContext'
 import { getErrorKey } from '../utils/apiErrors'
 import { formatDp } from '../utils/format'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { NO_VALUE, collectSpecCodes, specLabel, specValue } from '../utils/specs'
-import { btnSecondary, btnSmall, focusRing } from '../utils/styles'
+import { focusRing } from '../utils/styles'
 
 // Widths of the table columns in rem: labels (on phones) and the least width of a product
 const LABEL_WIDTH = 7
@@ -24,8 +31,8 @@ const PRODUCT_WIDTH = 11
 
 // The label column stays in place while the table scrolls sideways
 const labelCellClass =
-  'sticky left-0 z-10 bg-white border-b border-gray-200 py-3 pr-3 text-left align-top text-xs sm:text-sm font-medium text-gray-600 break-words'
-const cellClass = 'border-b border-gray-200 py-3 px-3 align-top text-sm break-words'
+  'sticky left-0 z-10 bg-page border-b border-input/35 py-3 pr-3 text-left align-top text-caption sm:text-body-s font-normal text-secondary break-words'
+const cellClass = 'border-b border-input/35 py-3 px-3 align-top text-body-s break-words'
 
 // 404: the product was deleted or deactivated; 422: the stored id is not a valid UUID
 function isGone(reason) {
@@ -52,62 +59,25 @@ async function loadProducts(ids, signal) {
   return { products, goneIds, failure }
 }
 
-// Product picture, or the gray placeholder used in the catalog
-function ProductImage({ url }) {
-  const [isBroken, setIsBroken] = useState(false)
-  const hasImage = /^https?:\/\//.test(url ?? '') && !isBroken
-  return (
-    <div className="bg-gray-200 rounded-xl aspect-square w-full max-w-40 overflow-hidden">
-      {hasImage && (
-        <img
-          src={url}
-          alt=""
-          className="w-full h-full object-cover"
-          onError={() => setIsBroken(true)}
-        />
-      )}
-    </div>
-  )
-}
-
-// "Add to cart", the heart and "Remove from comparison" of one column
-function ProductActions({ product, onRemove }) {
+// "Add to cart" and the heart of one column (bottom row of the table)
+function ProductActions({ product }) {
   const { t } = useTranslation()
   const { addToCart } = useCart()
-  const [isAdded, setIsAdded] = useState(false)
-
-  // Hide the message 1.5 s after a click, the same as on the product page
-  useEffect(() => {
-    if (!isAdded) return
-    const timer = setTimeout(() => setIsAdded(false), 1500)
-    return () => clearTimeout(timer)
-  }, [isAdded])
+  const toast = useToast()
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            addToCart(product)
-            setIsAdded(true)
-          }}
-          className={`bg-gray-900 hover:bg-gray-700 text-white rounded-full px-3 py-2 text-xs sm:text-sm font-medium ${focusRing}`}
-        >
-          {t('common.addToCart')}
-        </button>
-        <FavoriteButton productId={product.id} variant="plain" />
-      </div>
-      <button
-        type="button"
-        onClick={onRemove}
-        className={`text-left text-xs text-gray-600 hover:underline rounded ${focusRing}`}
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        size="s"
+        onClick={() => {
+          addToCart(product)
+          toast.success(t('product.addedToCart'))
+        }}
+        aria-label={t('product.addNamed', { title: product.title })}
       >
-        {t('compare.remove')}
-      </button>
-      <p role="status" className="text-sm font-medium text-green-700 min-h-5">
-        {isAdded ? t('product.addedToCart') : ''}
-      </p>
+        {t('common.addToCart')}
+      </Button>
+      <FavoriteButton productId={product.id} variant="plain" />
     </div>
   )
 }
@@ -129,11 +99,9 @@ function buildRows(products, t) {
       values: priceTexts,
       render: (index) => (
         <div className="flex flex-col items-start gap-1">
-          <span className="font-bold">{priceTexts[index]}</span>
+          <span className="font-semibold">{priceTexts[index]}</span>
           {hasLowest && prices[index] === lowest && (
-            <span className="inline-block rounded-full bg-green-100 text-green-800 px-3 py-1 text-xs font-medium">
-              {t('compare.lowestPrice')}
-            </span>
+            <Badge>{t('compare.lowestPrice')}</Badge>
           )}
         </div>
       ),
@@ -182,7 +150,7 @@ function CompareTable({ products, onlyDifferences, onRemove }) {
       role="region"
       aria-label={t('compare.title')}
       tabIndex={0}
-      className={`relative overflow-x-auto ${focusRing}`}
+      className={`glass relative overflow-x-auto rounded-3xl p-4 sm:p-6 ${focusRing}`}
     >
       <table
         className="w-full table-fixed border-separate border-spacing-0"
@@ -201,28 +169,27 @@ function CompareTable({ products, onlyDifferences, onRemove }) {
             </th>
             {products.map((product) => (
               <th key={product.id} scope="col" className={`${cellClass} text-left font-normal`}>
+                <div className="relative max-w-44">
+                  <ProductImage url={product.image_url} categorySlug={product.category_slug} />
+                  <IconButton
+                    label={`${t('compare.remove')}: ${product.title}`}
+                    icon={<IconClose />}
+                    onClick={() => onRemove(product.id)}
+                    className="glass-overlay absolute right-2 top-2 !h-8 !w-8"
+                  />
+                </div>
                 <Link
                   to={`/product/${product.id}`}
-                  className={`group flex flex-col gap-2 rounded-xl ${focusRing}`}
+                  className={`mt-3 block text-body-m font-bold hover:underline rounded-sm ${focusRing}`}
                 >
-                  <ProductImage key={product.image_url} url={product.image_url} />
-                  <span className="font-semibold group-hover:underline">{product.title}</span>
+                  {product.title}
                 </Link>
+                <p className="mt-1 text-price text-accent">{formatDp(product.price)}</p>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <th scope="row" className={labelCellClass}>
-              <span className="sr-only">{t('compare.actions')}</span>
-            </th>
-            {products.map((product) => (
-              <td key={product.id} className={cellClass}>
-                <ProductActions product={product} onRemove={() => onRemove(product.id)} />
-              </td>
-            ))}
-          </tr>
           {rows.map((row) => (
             <tr key={row.key}>
               <th scope="row" className={labelCellClass}>
@@ -235,10 +202,20 @@ function CompareTable({ products, onlyDifferences, onRemove }) {
               ))}
             </tr>
           ))}
+          <tr>
+            <th scope="row" className={`${labelCellClass} border-b-0`}>
+              <span className="sr-only">{t('compare.actions')}</span>
+            </th>
+            {products.map((product) => (
+              <td key={product.id} className={`${cellClass} border-b-0 pt-5`}>
+                <ProductActions product={product} />
+              </td>
+            ))}
+          </tr>
         </tbody>
       </table>
       {rows.length === 0 && (
-        <p className="sticky left-0 py-4 text-sm text-gray-600">{t('compare.noDifferences')}</p>
+        <p className="sticky left-0 py-4 text-body-s text-secondary">{t('compare.noDifferences')}</p>
       )}
     </div>
   )
@@ -246,7 +223,6 @@ function CompareTable({ products, onlyDifferences, onRemove }) {
 
 function ComparePage() {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
   const { user } = useAuth()
   const { ids, remove, clear } = useCompare()
   const [attempt, setAttempt] = useState(0)
@@ -303,51 +279,56 @@ function ComparePage() {
   const products = ids.map((id) => result.products[id]).filter(Boolean)
   const canCompare = products.length > 1
 
+  // Nothing to compare: only the centered empty state, its title is the page heading (19)
+  if (!isLoading && !(hasIds && result.error) && products.length === 0) {
+    return (
+      <PageContainer>
+        {goneCount > 0 && (
+          <p role="status" className="pt-2 text-center text-body-s text-secondary">
+            {t('compare.goneNotice', { count: goneCount })}
+          </p>
+        )}
+        <EmptyState
+          icon={<IconCompare />}
+          headingLevel="h1"
+          title={t('compare.emptyTitle')}
+          text={t('compare.emptyText')}
+          actionLabel={t('common.goToShop')}
+          actionTo="/shop"
+        />
+      </PageContainer>
+    )
+  }
+
   let content
   if (isLoading) {
-    content = <LoadingSkeleton variant="cards" count={ids.length} />
+    content = <LoadingSkeleton variant="cards" count={ids.length} gridClassName="grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6" />
   } else if (hasIds && result.error) {
     content = <ErrorState message={t(result.error)} onRetry={() => setAttempt((value) => value + 1)} />
-  } else if (products.length === 0) {
-    content = (
-      <EmptyState
-        title={t('compare.emptyTitle')}
-        text={t('compare.emptyText')}
-        actionLabel={t('common.goToShop')}
-        onAction={() => navigate('/shop')}
-      />
-    )
   } else {
     content = (
       <>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p className="text-sm text-gray-600" aria-live="polite">
+          <p className="text-caption text-secondary" aria-live="polite">
             {t('common.productsCount', { count: products.length })}
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {canCompare && (
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={onlyDifferences}
-                  onChange={(event) => setOnlyDifferences(event.target.checked)}
-                  className={`w-4 h-4 accent-gray-900 ${focusRing}`}
-                />
-                {t('compare.onlyDifferences')}
-              </label>
+              <Checkbox
+                label={t('compare.onlyDifferences')}
+                checked={onlyDifferences}
+                onChange={(event) => setOnlyDifferences(event.target.checked)}
+              />
             )}
-            <button type="button" onClick={() => setIsConfirmOpen(true)} className={btnSmall}>
-              {t('compare.clearAll')}
-            </button>
           </div>
         </div>
 
         {!canCompare && (
-          <div className="mb-6 flex flex-wrap items-center gap-4">
-            <p className="font-medium">{t('compare.addOneMoreToCompare')}</p>
-            <button type="button" onClick={() => navigate('/shop')} className={btnSecondary}>
+          <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl bg-accent-soft px-4 py-3">
+            <p className="text-body-m font-semibold">{t('compare.addOneMoreToCompare')}</p>
+            <Button as={Link} to="/shop" variant="secondary" size="s">
               {t('common.goToShop')}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -361,9 +342,18 @@ function ComparePage() {
   }
 
   return (
-    <PageContainer title={t('compare.title')}>
+    <PageContainer
+      title={t('compare.title')}
+      actions={
+        products.length > 0 && (
+          <Button variant="secondary" size="s" onClick={() => setIsConfirmOpen(true)}>
+            {t('compare.clearAll')}
+          </Button>
+        )
+      }
+    >
       {goneCount > 0 && (
-        <p role="status" className="-mt-4 mb-6 text-sm text-gray-600">
+        <p role="status" className="-mt-2 mb-6 text-body-s text-secondary">
           {t('compare.goneNotice', { count: goneCount })}
         </p>
       )}

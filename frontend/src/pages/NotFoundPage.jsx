@@ -1,23 +1,25 @@
-// 404 screen for any unknown address
+// 404 screen for any unknown address (screenshot 55): a centered glass card with Display/404
+// in the accent color, the title, the explanation and "Go to home".
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import PageContainer from '../components/PageContainer'
-import { btnSecondary } from '../utils/styles'
+import Button from '../components/ui/Button'
+import GlassSurface from '../components/ui/GlassSurface'
 
 function NotFoundPage() {
   const { t } = useTranslation()
   return (
     <PageContainer>
-      <div className="flex flex-col items-center text-center gap-4 py-16">
-        <p className="text-6xl font-bold text-gray-300" aria-hidden="true">
+      <GlassSurface radius="2xl" className="mx-auto my-6 flex max-w-lg flex-col items-center gap-4 px-6 py-12 text-center sm:my-12 sm:px-12">
+        <p className="text-display-404 text-accent" aria-hidden="true">
           404
         </p>
-        <h1 className="text-3xl font-bold">{t('notFound.title')}</h1>
-        <p className="text-gray-600 max-w-md">{t('notFound.text')}</p>
-        <Link to="/" className={`mt-2 ${btnSecondary}`}>
+        <h1 className="text-h2">{t('notFound.title')}</h1>
+        <p className="max-w-sm text-body-m text-secondary">{t('notFound.text')}</p>
+        <Button as={Link} to="/" className="mt-2">
           {t('common.goHome')}
-        </Link>
-      </div>
+        </Button>
+      </GlassSurface>
     </PageContainer>
   )
 }

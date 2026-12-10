@@ -1,9 +1,13 @@
-// Order success screen: animated check mark, tracking number, total and new balance
+// Order placed (screenshot 15): a centered glass card without a page header: check mark,
+// title, how much real money was kept, the tracking number, total and new balance, and the
+// "Track parcel" / "Continue shopping" buttons.
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import PageContainer from '../components/PageContainer'
+import Button from '../components/ui/Button'
+import GlassSurface from '../components/ui/GlassSurface'
+import { IconCheck } from '../components/ui/icons'
 import { formatDp } from '../utils/format'
-import { btnPrimary, btnSecondary, cardClass } from '../utils/styles'
 
 function OrderSuccessPage() {
   const { t } = useTranslation()
@@ -18,56 +22,46 @@ function OrderSuccessPage() {
 
   return (
     <PageContainer>
-      <div className="max-w-md mx-auto flex flex-col items-center text-center gap-6 py-6">
+      <GlassSurface radius="2xl" className="mx-auto flex max-w-md flex-col items-center gap-5 px-6 py-10 text-center sm:px-10">
         <div
-          className="w-24 h-24 rounded-full bg-green-400 flex items-center justify-center transition duration-500 ease-out starting:scale-50 starting:opacity-0"
+          className="grid h-20 w-20 place-items-center rounded-full bg-accent-soft text-accent transition duration-500 ease-out starting:scale-50 starting:opacity-0 motion-reduce:transition-none"
           aria-hidden="true"
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="w-12 h-12 text-white"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          <IconCheck size={36} strokeWidth="2" />
         </div>
 
-        <h1 className="text-3xl font-bold">{t('orders.success.title')}</h1>
+        <div className="flex flex-col gap-2">
+          <h1 className="text-h2">{t('orders.success.title')}</h1>
+          <p className="text-body-m text-secondary">{t('orders.success.kept', { amount: formatDp(order.total_price) })}</p>
+        </div>
 
-        <dl className={`w-full ${cardClass} flex flex-col gap-3 text-left`}>
+        <div className="glass w-full rounded-2xl px-5 py-3">
+          <p className="text-caption text-secondary">{t('common.trackingNumber')}</p>
+          <p className="font-heading text-label-title font-bold break-all">{order.tracking_number}</p>
+        </div>
+
+        <dl className="flex w-full flex-col gap-1 text-body-s">
           <div className="flex justify-between gap-4">
-            <dt className="text-gray-600">{t('common.trackingNumber')}</dt>
-            <dd className="font-semibold break-all text-right">{order.tracking_number}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-600">{t('common.total')}</dt>
-            <dd className="font-bold whitespace-nowrap">{formatDp(order.total_price)}</dd>
+            <dt className="text-secondary">{t('common.total')}</dt>
+            <dd className="font-semibold whitespace-nowrap">{formatDp(order.total_price)}</dd>
           </div>
           {newBalance !== undefined && (
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-600">{t('orders.success.newBalance')}</dt>
-              <dd className="font-medium whitespace-nowrap">{formatDp(newBalance)}</dd>
+              <dt className="text-secondary">{t('orders.success.newBalance')}</dt>
+              <dd className="font-semibold whitespace-nowrap">{formatDp(newBalance)}</dd>
             </div>
           )}
         </dl>
 
-        <div className="w-full flex flex-col sm:flex-row gap-3">
-          <Link
-            to={`/tracking/${order.tracking_number}`}
-            state={{ order }}
-            className={`flex-1 text-center ${btnPrimary}`}
-          >
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
+          <Button as={Link} to={`/tracking/${order.tracking_number}`} state={{ order }} size="s" className="sm:flex-1">
             {t('common.trackParcel')}
-          </Link>
-          <Link to="/shop" className={`flex-1 text-center ${btnSecondary}`}>
+          </Button>
+          <Button as={Link} to="/shop" variant="secondary" size="s" className="sm:flex-1">
             {t('orders.success.continueShopping')}
-          </Link>
+          </Button>
         </div>
-      </div>
+      </GlassSurface>
     </PageContainer>
   )
 }

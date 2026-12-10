@@ -1,23 +1,25 @@
-// 403 screen: shown when a logged-in user opens a page they have no access to
+// 403 screen: shown when a logged-in user opens a page they have no access to.
+// The same glass card as the 404 page (screenshot 55).
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import PageContainer from '../components/PageContainer'
-import { btnSecondary } from '../utils/styles'
+import Button from '../components/ui/Button'
+import GlassSurface from '../components/ui/GlassSurface'
 
 function ForbiddenPage() {
   const { t } = useTranslation()
   return (
     <PageContainer>
-      <div className="flex flex-col items-center text-center gap-4 py-16">
-        <p className="text-6xl font-bold text-gray-300" aria-hidden="true">
+      <GlassSurface radius="2xl" className="mx-auto my-6 flex max-w-lg flex-col items-center gap-4 px-6 py-12 text-center sm:my-12 sm:px-12">
+        <p className="text-display-404 text-accent" aria-hidden="true">
           403
         </p>
-        <h1 className="text-3xl font-bold">{t('forbidden.title')}</h1>
-        <p className="text-gray-600 max-w-md">{t('forbidden.text')}</p>
-        <Link to="/" className={`mt-2 ${btnSecondary}`}>
+        <h1 className="text-h2">{t('forbidden.title')}</h1>
+        <p className="max-w-sm text-body-m text-secondary">{t('forbidden.text')}</p>
+        <Button as={Link} to="/" className="mt-2">
           {t('common.goHome')}
-        </Link>
-      </div>
+        </Button>
+      </GlassSurface>
     </PageContainer>
   )
 }

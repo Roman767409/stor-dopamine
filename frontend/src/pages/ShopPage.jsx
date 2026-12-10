@@ -1,21 +1,34 @@
+// Catalog (screenshots 03-08): a top row with the filters toggle, breadcrumbs, the search pill
+// and the sort button; the filters panel (categories with counts, price slider, Apply, Reset)
+// that can be collapsed (05); the product grid with pagination; skeletons while loading (06).
+// Categories apply at once, the price range on "Apply". ?category=<slug> in the address opens
+// the catalog with that category (links from the home page).
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import api from '../api'
+import Breadcrumbs from '../components/Breadcrumbs'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
 import LoadingSkeleton from '../components/LoadingSkeleton'
-import PageContainer from '../components/PageContainer'
+import Pagination from '../components/Pagination'
+import PriceRange from '../components/PriceRange'
 import ProductCard from '../components/ProductCard'
 import ServerWakingBanner from '../components/ServerWakingBanner'
+import Button from '../components/ui/Button'
+import Dropdown from '../components/ui/Dropdown'
+import IconButton from '../components/ui/IconButton'
+import { IconFilters, IconSearch, IconSort } from '../components/ui/icons'
 import { getErrorKey } from '../utils/apiErrors'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
-import { btnSmall, inputClass, labelClass } from '../utils/styles'
 
 const PAGE_SIZE = 12
 // Після цього часу очікування показуємо банер «сервер прокидається»
 const SLOW_REQUEST_MS = 3000
 // Затримка перед відправкою пошукового запиту
 const SEARCH_DEBOUNCE_MS = 400
+// Upper end of the price slider until the most expensive product is known
+const FALLBACK_HIGHEST_PRICE = 1000
 
 // `key` is the translation key of the label
 const SORT_OPTIONS = [
@@ -25,6 +38,10 @@ const SORT_OPTIONS = [
 ]
 
 const EMPTY_FILTERS = { search: '', category: '', minPrice: '', maxPrice: '', sort: 'title_asc' }
+
+// Grid of the cards: one more column when the filters panel is collapsed
+const GRID_WITH_FILTERS = 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
+const GRID_FULL = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
 
 // Збирає параметри запиту, пропускаючи порожні значення
 function buildParams(filters, q, page) {
@@ -36,10 +53,30 @@ function buildParams(filters, q, page) {
   return params
 }
 
+// Slider step: about a hundred steps over the whole range, in round numbers
+function priceStep(highest) {
+  if (highest <= 1000) return 10
+  if (highest <= 10000) return 50
+  return 100
+}
+
+// The slider position of the applied price filter ('' = no limit)
+function priceRangeOf(filters, highest) {
+  const from = filters.minPrice === '' ? 0 : Math.min(Number(filters.minPrice), highest)
+  const to = filters.maxPrice === '' ? highest : Math.min(Number(filters.maxPrice), highest)
+  return [from, Math.max(from, to)]
+}
+
+// Filters are open from 1024px up and collapsed on phones and tablets
+function wideScreen() {
+  return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+}
+
 function ShopPage() {
   const { t, i18n } = useTranslation()
   const language = i18n.language
-  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [searchParams] = useSearchParams()
+  const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, category: searchParams.get('category') ?? '' }))
   // Пошуковий рядок, який реально пішов у запит (оновлюється із затримкою)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
@@ -47,8 +84,19 @@ function ShopPage() {
   // Остання відповідь сервера разом із ключем запиту, якому вона належить (error — ключ перекладу)
   const [result, setResult] = useState({ key: null, items: [], total: 0, error: null })
   const [slowKey, setSlowKey] = useState(null)
-  // Categories for the filter; stays empty (only "All") if the request fails
+  // Categories for the filter; stays empty (only "All products") if the request fails
   const [categories, setCategories] = useState([])
+  const [filtersOpen, setFiltersOpen] = useState(wideScreen)
+  // Price of the most expensive product: the right end of the slider
+  const [highestPrice, setHighestPrice] = useState(null)
+  const highest = highestPrice ?? FALLBACK_HIGHEST_PRICE
+  // Slider position before "Apply"; follows the applied filter when that changes (Reset, bounds)
+  const appliedRange = priceRangeOf(filters, highest)
+  const appliedKey = appliedRange.join('-')
+  const [draft, setDraft] = useState({ key: appliedKey, range: appliedRange })
+  if (draft.key !== appliedKey) {
+    setDraft({ key: appliedKey, range: appliedRange })
+  }
 
   const params = buildParams(filters, query, page)
   const requestKey = makeRequestKey([params, attempt], language)
@@ -70,13 +118,31 @@ function ShopPage() {
         if (!cancelled) setCategories(response.data)
       })
       .catch(() => {
-        // Keep only "All" (or the names already loaded) in the filter
+        // Keep only "All products" (or the names already loaded) in the filter
       })
     return () => {
       cancelled = true
       controller.abort()
     }
   }, [language])
+
+  // The most expensive product sets the range of the price slider (once per visit)
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .get('/api/products', { params: { page: 1, page_size: 1, sort: 'price_desc' }, signal: controller.signal })
+      .then((response) => {
+        const top = Number(response.data.items?.[0]?.price)
+        if (top > 0) {
+          const step = priceStep(top)
+          setHighestPrice(Math.ceil(top / step) * step)
+        }
+      })
+      .catch(() => {
+        // The slider keeps the fallback range
+      })
+    return () => controller.abort()
+  }, [])
 
   // Пошук відправляємо не на кожну літеру, а після паузи в наборі
   useEffect(() => {
@@ -123,6 +189,9 @@ function ShopPage() {
 
   const { items: products, total, error } = result
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const allCount = categories.reduce((sum, category) => sum + (category.products_count ?? 0), 0)
+  const currentCategory = categories.find((category) => category.slug === filters.category)
+  const step = priceStep(highest)
 
   function handleRetry() {
     setAttempt((value) => value + 1)
@@ -134,152 +203,181 @@ function ShopPage() {
     if (name !== 'search') setPage(1)
   }
 
+  // The slider ends mean "no limit"
+  function applyPrice() {
+    const [from, to] = draft.range
+    setFilters((prev) => ({
+      ...prev,
+      minPrice: from > 0 ? String(from) : '',
+      maxPrice: to < highest ? String(to) : '',
+    }))
+    setPage(1)
+  }
+
   function resetFilters() {
     setFilters(EMPTY_FILTERS)
     setQuery('')
     setPage(1)
   }
 
+  function changePage(next) {
+    setPage(next)
+    // Back to the top of the list; no animation for people who asked for less motion
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+  }
+
+  const breadcrumbs = [
+    { label: t('header.home'), to: '/' },
+    { label: t('shop.title'), to: '/shop' },
+    { label: currentCategory ? currentCategory.name : t('shop.allProducts') },
+  ]
+
   return (
-    <PageContainer title={t('shop.title')}>
-      {/* Рядок керування: пошук, категорія, ціна, сортування */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-4">
-        <div className="col-span-2 flex flex-col gap-1">
-          <label htmlFor="shop-search" className={labelClass}>
+    <main className="page-column pt-6 pb-16 sm:pt-[33px]">
+      <h1 className="sr-only">{t('shop.title')}</h1>
+
+      {/* Top row: filters toggle + breadcrumbs · search (centered) · sort */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_minmax(0,1fr)]">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconButton
+            label={filtersOpen ? t('shop.hideFilters') : t('shop.showFilters')}
+            icon={<IconFilters />}
+            aria-expanded={filtersOpen}
+            aria-controls={filtersOpen ? 'shop-filters' : undefined}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          />
+          <Breadcrumbs items={breadcrumbs} className="min-w-0" />
+        </div>
+        <div className="col-span-2 row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+          <label htmlFor="shop-search" className="sr-only">
             {t('common.search')}
           </label>
-          <input
-            id="shop-search"
-            type="search"
-            placeholder={t('shop.searchPlaceholder')}
-            maxLength={100}
-            value={filters.search}
-            onChange={(event) => updateFilter('search', event.target.value)}
-            className={inputClass}
-          />
+          <div className="field-pill">
+            <IconSearch />
+            <input
+              id="shop-search"
+              type="search"
+              placeholder={t('shop.searchPlaceholder')}
+              maxLength={100}
+              value={filters.search}
+              onChange={(event) => updateFilter('search', event.target.value)}
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="shop-category" className={labelClass}>
-            {t('common.category')}
-          </label>
-          <select
-            id="shop-category"
-            value={filters.category}
-            onChange={(event) => updateFilter('category', event.target.value)}
-            className={inputClass}
-          >
-            <option value="">{t('shop.all')}</option>
-            {categories.map((category) => (
-              <option key={category.slug} value={category.slug}>
-                {category.name} ({category.products_count})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="shop-min" className={labelClass}>
-            {t('shop.minPrice')}
-          </label>
-          <input
-            id="shop-min"
-            type="number"
-            min="0"
-            inputMode="numeric"
-            placeholder="0"
-            value={filters.minPrice}
-            onChange={(event) => updateFilter('minPrice', event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="shop-max" className={labelClass}>
-            {t('shop.maxPrice')}
-          </label>
-          <input
-            id="shop-max"
-            type="number"
-            min="0"
-            inputMode="numeric"
-            placeholder={t('shop.maxPlaceholder')}
-            value={filters.maxPrice}
-            onChange={(event) => updateFilter('maxPrice', event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="shop-sort" className={labelClass}>
-            {t('shop.sortBy')}
-          </label>
-          <select
+        <div className="flex justify-end lg:col-start-3 lg:row-start-1">
+          <Dropdown
             id="shop-sort"
+            label={t('shop.sortBy')}
+            hideLabel
+            icon={<IconSort />}
+            align="end"
             value={filters.sort}
-            onChange={(event) => updateFilter('sort', event.target.value)}
-            className={inputClass}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.key)}
-              </option>
-            ))}
-          </select>
+            options={SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.key) }))}
+            onChange={(value) => updateFilter('sort', value)}
+            menuClassName="min-w-52"
+          />
         </div>
       </div>
 
-      {isSlow && <ServerWakingBanner />}
-      {showSkeleton && <LoadingSkeleton variant="cards" />}
-
-      {!showSkeleton && error && <ErrorState message={t(error)} onRetry={handleRetry} />}
-
-      {!showSkeleton && !error && (
-        <>
-          <p className="text-sm text-gray-600 mb-8" aria-live="polite">
-            {t('common.productsCount', { count: total })}
-          </p>
-
-          {products.length === 0 ? (
-            <EmptyState
-              title={t('shop.nothingFound')}
-              text={t('shop.nothingFoundText')}
-              actionLabel={t('common.resetFilters')}
-              onAction={resetFilters}
-            />
-          ) : (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-
-              <nav
-                aria-label={t('common.pagination')}
-                className="mt-10 flex items-center justify-center gap-4"
+      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+        {filtersOpen && (
+          <aside
+            id="shop-filters"
+            aria-label={t('shop.filters')}
+            className="glass rounded-3xl p-5 lg:sticky lg:top-4 lg:w-60 lg:shrink-0"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-h4">{t('shop.filters')}</h2>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="rounded-sm text-label-m font-semibold text-secondary hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
+                {t('shop.reset')}
+              </button>
+            </div>
+
+            <div role="group" aria-labelledby="shop-category-label" className="mt-4 flex flex-col gap-0.5">
+              <p id="shop-category-label" className="field-label mb-1">
+                {t('common.category')}
+              </p>
+              <button
+                type="button"
+                className="filter-option"
+                aria-pressed={!filters.category}
+                onClick={() => updateFilter('category', '')}
+              >
+                <span>{t('shop.allProducts')}</span>
+                {allCount > 0 && <span>{allCount}</span>}
+              </button>
+              {categories.map((category) => (
                 <button
+                  key={category.slug}
                   type="button"
-                  onClick={() => setPage(page - 1)}
-                  disabled={page <= 1}
-                  className={btnSmall}
+                  className="filter-option"
+                  aria-pressed={filters.category === category.slug}
+                  onClick={() => updateFilter('category', category.slug)}
                 >
-                  {t('common.previous')}
+                  <span className="min-w-0 break-words">{category.name}</span>
+                  <span>{category.products_count}</span>
                 </button>
-                <span className="text-sm font-medium">
-                  {t('common.pageOf', { page, total: totalPages })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPage(page + 1)}
-                  disabled={page >= totalPages}
-                  className={btnSmall}
-                >
-                  {t('common.next')}
-                </button>
-              </nav>
+              ))}
+            </div>
+
+            <div className="menu-divider my-4" />
+
+            <PriceRange
+              id="shop-price"
+              lowest={0}
+              highest={highest}
+              step={step}
+              value={draft.range}
+              onChange={(range) => setDraft({ key: appliedKey, range })}
+            />
+            <Button onClick={applyPrice} className="mt-5 w-full lg:w-auto">
+              {t('shop.apply')}
+            </Button>
+          </aside>
+        )}
+
+        <div className="min-w-0 flex-1">
+          {isSlow && <ServerWakingBanner />}
+          {showSkeleton && (
+            <LoadingSkeleton variant="cards" gridClassName={filtersOpen ? GRID_WITH_FILTERS : GRID_FULL} />
+          )}
+
+          {!showSkeleton && error && <ErrorState message={t(error)} onRetry={handleRetry} />}
+
+          {!showSkeleton && !error && (
+            <>
+              <p className="mb-4 text-caption text-secondary" aria-live="polite">
+                {t('common.productsCount', { count: total })}
+              </p>
+
+              {products.length === 0 ? (
+                <EmptyState
+                  icon={<IconSearch />}
+                  title={t('shop.nothingFound')}
+                  text={t('shop.nothingFoundText')}
+                  actionLabel={t('common.resetFilters')}
+                  onAction={resetFilters}
+                />
+              ) : (
+                <>
+                  <div className={`grid ${filtersOpen ? GRID_WITH_FILTERS : GRID_FULL}`}>
+                    {products.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                  <Pagination page={page} totalPages={totalPages} onChange={changePage} className="mt-10" />
+                </>
+              )}
             </>
           )}
-        </>
-      )}
-    </PageContainer>
+        </div>
+      </div>
+    </main>
   )
 }
 
