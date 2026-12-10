@@ -1,6 +1,6 @@
 // Analytics toolbar: period (preset chips or custom dates), comparison switch, CSV export.
 // Chips are the D1 pills: the chosen one is the jelly accent pill (like the selected menu row),
-// the others glass. Dates are pill fields; export buttons are secondary S buttons.
+// the others glass. Dates are DatePicker fields; export buttons are secondary S buttons.
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PRESET_DAYS, periodDays, periodErrorKey, previousPeriod } from '../../utils/analyticsPeriod'
@@ -8,6 +8,7 @@ import { formatLocalDate } from '../../utils/format'
 import { errorClass, labelClass } from '../../utils/styles'
 import { Chip } from '../ui/Badge'
 import Button from '../ui/Button'
+import DatePicker from '../ui/DatePicker'
 import { IconCheck } from '../ui/icons'
 import AnalyticsIcon from './AnalyticsIcon'
 
@@ -52,10 +53,6 @@ function AnalyticsControls({
   }
 
   const previous = previousPeriod(period)
-  const dateFields = [
-    { key: 'from', label: 'admin.analytics.period.from', max: draft.to },
-    { key: 'to', label: 'admin.analytics.period.to', min: draft.from },
-  ]
 
   return (
     <div className="flex flex-col gap-4">
@@ -118,25 +115,29 @@ function AnalyticsControls({
           noValidate
           className="flex max-w-xl flex-col gap-4 sm:flex-row sm:items-end"
         >
-          {dateFields.map((field) => (
-            <div key={field.key} className="flex flex-1 flex-col">
-              <label htmlFor={`${ids}-${field.key}`} className={`${labelClass} mb-1.5 ${draftError ? 'is-invalid' : ''}`}>
-                {t(field.label)}
-              </label>
-              <div className="field-pill">
-                <input
-                  id={`${ids}-${field.key}`}
-                  type="date"
-                  value={draft[field.key]}
-                  min={field.min || undefined}
-                  max={field.max || undefined}
-                  onChange={(event) => setDraft((value) => ({ ...value, [field.key]: event.target.value }))}
-                  aria-invalid={draftError ? 'true' : undefined}
-                  aria-describedby={draftError ? `${ids}-error` : undefined}
-                />
-              </div>
-            </div>
-          ))}
+          {/* "From" cannot be later than "To"; the days between the dates are tinted */}
+          <DatePicker
+            id={`${ids}-from`}
+            label={t('admin.analytics.period.from')}
+            value={draft.from}
+            max={draft.to || undefined}
+            rangeEnd={draft.to}
+            invalid={Boolean(draftError)}
+            describedBy={draftError ? `${ids}-error` : undefined}
+            onChange={(value) => setDraft((current) => ({ ...current, from: value }))}
+            className="flex-1"
+          />
+          <DatePicker
+            id={`${ids}-to`}
+            label={t('admin.analytics.period.to')}
+            value={draft.to}
+            min={draft.from || undefined}
+            rangeStart={draft.from}
+            invalid={Boolean(draftError)}
+            describedBy={draftError ? `${ids}-error` : undefined}
+            onChange={(value) => setDraft((current) => ({ ...current, to: value }))}
+            className="flex-1"
+          />
           {/* Lines up with the 44px pill fields */}
           <Button type="submit" size="s" className="sm:mb-[3px]">
             {t('admin.analytics.period.apply')}

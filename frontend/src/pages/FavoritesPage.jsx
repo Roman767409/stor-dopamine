@@ -1,7 +1,6 @@
 // Favorites screen: loads every saved product by id and drops the ones that no longer exist
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import api from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
 import EmptyState from '../components/EmptyState'
@@ -11,6 +10,7 @@ import PageContainer from '../components/PageContainer'
 import ProductCard from '../components/ProductCard'
 import { IconHeart } from '../components/ui/icons'
 import { getErrorKey } from '../utils/apiErrors'
+import { FRESH_MS, loadProduct } from '../utils/productCache'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 
 // How many product requests run in parallel
@@ -25,8 +25,10 @@ function isGone(reason) {
 }
 
 // Loads the products in batches of BATCH_SIZE parallel requests.
+// Through the shared product cache: a product seen in a list in the last minute (e.g. on the
+// catalog page) is not requested again, and a request already in flight is joined.
 // `failure` is the first error other than "gone". Returns null if the loading was aborted.
-async function loadProducts(ids, signal) {
+async function loadProducts(ids, language, signal) {
   const products = {}
   const goneIds = []
   let failure = null
@@ -34,14 +36,14 @@ async function loadProducts(ids, signal) {
   for (let start = 0; start < ids.length; start += BATCH_SIZE) {
     const batch = ids.slice(start, start + BATCH_SIZE)
     const results = await Promise.allSettled(
-      batch.map((id) => api.get(`/api/products/${encodeURIComponent(id)}`, { signal }))
+      batch.map((id) => loadProduct(id, language, { maxAge: FRESH_MS }))
     )
     if (signal.aborted) return null
 
     results.forEach((result, index) => {
       const id = batch[index]
       if (result.status === 'fulfilled') {
-        products[id] = result.value.data
+        products[id] = result.value
       } else if (isGone(result.reason)) {
         goneIds.push(id)
       } else {
@@ -79,7 +81,7 @@ function FavoritesPage() {
 
     const controller = new AbortController()
 
-    loadProducts(idsToLoad, controller.signal).then((loaded) => {
+    loadProducts(idsToLoad, JSON.parse(requestKey).at(-1), controller.signal).then((loaded) => {
       if (!loaded) return
       // Deleted or deactivated products leave the favorites list for good
       if (loaded.goneIds.length > 0) dropGoneProducts(loaded.goneIds)

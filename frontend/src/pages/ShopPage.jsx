@@ -20,6 +20,7 @@ import Dropdown from '../components/ui/Dropdown'
 import IconButton from '../components/ui/IconButton'
 import { IconFilters, IconSearch, IconSort } from '../components/ui/icons'
 import { getErrorKey } from '../utils/apiErrors'
+import { rememberProducts } from '../utils/productCache'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 
 const PAGE_SIZE = 12
@@ -163,6 +164,8 @@ function ShopPage() {
       .then((response) => {
         if (cancelled) return
         const { items, total } = response.data
+        // The cards' products serve the cart and the comparison titles too (no request per id)
+        rememberProducts(items, JSON.parse(requestKey).at(-1))
         setResult({ key: requestKey, items, total, error: null })
         // Якщо товарів стало менше, повертаємося на останню наявну сторінку
         const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE))

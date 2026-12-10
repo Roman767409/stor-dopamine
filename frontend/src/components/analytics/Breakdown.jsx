@@ -1,6 +1,6 @@
-// Revenue by category and by seller as progress bars, like "Top categories" of the old design
-// (screenshot 43): the name, the amount and the share on the right, the bar, the units under it.
-// The bar length is the share of the period revenue.
+// Progress bar rows like "Top categories" of the old design (screenshot 43): the name, the amount
+// and the share on the right, the bar, the units under it. The bar length is the share of the
+// period revenue. Used by the seller list here and by CategoryBreakdown (with a color dot).
 import { useTranslation } from 'react-i18next'
 import { formatDp, formatNumber, formatPercent } from '../../utils/format'
 
@@ -12,13 +12,23 @@ function barWidth(share) {
   return `${Math.min(100, Math.max(0, share ?? 0))}%`
 }
 
-// One row: spans only, because it also sits inside the category buttons
-function BarRow({ name, revenue, share, units }) {
+// One row: spans only, because it also sits inside the category buttons.
+// dot: CSS color of the matching chart segment; 'none' keeps the place with an empty ring.
+export function BarRow({ name, revenue, share, units, dot = null }) {
   const { t } = useTranslation()
   return (
     <>
       <span className="flex justify-between gap-4 text-body-s">
-        <span className="min-w-0 font-bold break-words">{name}</span>
+        <span className="flex min-w-0 items-baseline gap-2">
+          {dot && (
+            <span
+              className={`category-dot ${dot === 'none' ? 'is-empty' : ''}`}
+              style={dot === 'none' ? undefined : { backgroundColor: dot }}
+              aria-hidden="true"
+            />
+          )}
+          <span className="min-w-0 font-bold break-words">{name}</span>
+        </span>
         <span className="whitespace-nowrap text-secondary">
           {formatDp(revenue)} · {shareText(share)}
         </span>
@@ -30,30 +40,6 @@ function BarRow({ name, revenue, share, units }) {
         {t('admin.analytics.unitsCount', { count: units, value: formatNumber(units) })}
       </span>
     </>
-  )
-}
-
-// categories: [{ category_id, name, units, revenue, share_pct }];
-// selectedId / onSelect: the category filter of the products table (a row is a toggle)
-export function CategoryBars({ categories, selectedId, onSelect }) {
-  return (
-    <ul className="-mx-3 flex flex-col gap-1">
-      {categories.map((item) => {
-        const selected = selectedId === item.category_id
-        return (
-          <li key={item.category_id}>
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onSelect(selected ? null : item.category_id)}
-              className="bar-option"
-            >
-              <BarRow name={item.name} revenue={item.revenue} share={item.share_pct} units={item.units} />
-            </button>
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 

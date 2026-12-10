@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import api from '../api'
+import PopularCategories from '../components/PopularCategories'
 import RecommendationsSection from '../components/RecommendationsSection'
 import Button from '../components/ui/Button'
 import GlassSurface from '../components/ui/GlassSurface'
 import { CategoryIcon, IconCart, IconPackage, IconSnowflake } from '../components/ui/icons'
+import useRecommendations from '../hooks/useRecommendations'
 
 // Category circles around the cart in the hero picture (decorative)
 const HERO_ORBIT = [
@@ -94,32 +95,12 @@ function NewYearCountdown() {
 }
 
 function HomePage() {
-  const { t, i18n } = useTranslation()
-  const language = i18n.language
+  const { t } = useTranslation()
   const newYearTitleId = useId()
-  const categoriesTitleId = useId()
   const promoTitleId = useId()
   const winterTitleId = useId()
-  // Featured categories from GET /api/categories; empty if the request fails
-  const [categories, setCategories] = useState([])
-
-  // Loaded again after a language switch (names are localized); the old names stay meanwhile
-  useEffect(() => {
-    const controller = new AbortController()
-    let cancelled = false
-    api
-      .get('/api/categories', { signal: controller.signal })
-      .then((response) => {
-        if (!cancelled) setCategories(response.data)
-      })
-      .catch(() => {
-        // Leave the section without items; the rest of the page still works
-      })
-    return () => {
-      cancelled = true
-      controller.abort()
-    }
-  }, [language])
+  // One recommendations request for the categories selection and the products block
+  const recommendations = useRecommendations()
 
   return (
     <main className="page-column pt-8 pb-16 sm:pt-[33px] flex flex-col gap-16">
@@ -145,34 +126,8 @@ function HomePage() {
         </GlassSurface>
       </section>
 
-      {/* Popular Categories: real categories from the API; each opens the filtered catalog */}
-      <section className="flex flex-col gap-8">
-        <h2 id={categoriesTitleId} className="text-h2 text-center">
-          {t('home.featuredCategories')}
-        </h2>
-        {/* Phones: one row that scrolls sideways, reaching the screen edges. From sm up a
-            centered wrapping row (10 categories = two rows of 5). Focusable, so the row can
-            be scrolled with the keyboard too. */}
-        <div
-          role="region"
-          aria-labelledby={categoriesTitleId}
-          tabIndex={0}
-          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scroll-px-4 focus-visible:outline-2 focus-visible:outline-focus sm:mx-0 sm:flex-wrap sm:justify-center sm:gap-x-10 sm:gap-y-8 sm:overflow-visible sm:px-0 sm:pb-0"
-        >
-          {categories.map((category) => (
-            <Link
-              key={category.slug}
-              to={`/shop?category=${encodeURIComponent(category.slug)}`}
-              className="category-link flex w-28 shrink-0 snap-start flex-col items-center gap-3 sm:w-32"
-            >
-              <span className="category-circle glass" aria-hidden="true">
-                <CategoryIcon slug={category.slug} />
-              </span>
-              <span className="text-center text-label-m font-semibold break-words">{category.name}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* Popular Categories: 6 categories (personal ones first) and "All categories" */}
+      <PopularCategories recommendations={recommendations} />
 
       {/* Promo cards */}
       <section className="grid grid-cols-1 gap-6 md:grid-cols-2" aria-label={t('home.promo.label')}>
@@ -226,7 +181,7 @@ function HomePage() {
 
       {/* Recommendations: popular or personalized products (not in the design, styled like
           "You may also like" on the product page) */}
-      <RecommendationsSection />
+      <RecommendationsSection recommendations={recommendations} />
     </main>
   )
 }

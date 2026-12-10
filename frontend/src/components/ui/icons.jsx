@@ -230,6 +230,28 @@ export function IconSnowflake(props) {
   )
 }
 
+// Four tiles ("All categories")
+export function IconGrid(props) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+    </Icon>
+  )
+}
+
+// Calendar (date fields)
+export function IconCalendar(props) {
+  return (
+    <Icon {...props}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </Icon>
+  )
+}
+
 // Play (the simulated ad)
 export function IconPlay(props) {
   return (

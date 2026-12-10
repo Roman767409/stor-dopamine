@@ -930,6 +930,174 @@
     transform: rotate(180deg);
   }
 
+  /* ---------- Date picker ----------
+   * Trigger: a pill field (button + clear + calendar icon). Panel: glass + Overlay S, radius 16,
+   * 8px under (or over) the field. Days: 36px circles; today a thin accent ring, the chosen day
+   * the jelly pill of the selected menu row, the range between two dates accent/soft.
+   */
+  .date-field {
+    padding-right: 10px;
+    gap: 4px;
+  }
+
+  .date-trigger {
+    flex: 1;
+    min-width: 0;
+    height: var(--size-input-pill);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .date-trigger:disabled {
+    cursor: not-allowed;
+  }
+
+  .date-field .date-clear {
+    margin-left: 0;
+  }
+
+  .date-icon {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+
+  .date-icon > svg {
+    width: var(--size-icon);
+    height: var(--size-icon);
+  }
+
+  .date-panel {
+    position: absolute;
+    z-index: 60;
+    padding: 12px;
+    border-radius: var(--radius-lg);
+  }
+
+  .date-panel.is-below {
+    top: calc(100% + var(--layout-dropdown-offset));
+  }
+
+  .date-panel.is-above {
+    bottom: calc(100% + var(--layout-dropdown-offset));
+  }
+
+  .date-grid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .date-grid th {
+    padding: 4px 0 6px;
+    color: var(--color-text-secondary);
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    text-align: center;
+  }
+
+  .date-grid td {
+    padding: 2px 0;
+    text-align: center;
+  }
+
+  .date-grid td.is-in-range {
+    background-color: var(--color-accent-soft);
+  }
+
+  .date-grid td.is-range-start {
+    background: linear-gradient(90deg, transparent 50%, var(--color-accent-soft) 50%);
+  }
+
+  .date-grid td.is-range-end {
+    background: linear-gradient(90deg, var(--color-accent-soft) 50%, transparent 50%);
+  }
+
+  .date-day {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .date-day:hover:not(:disabled, .is-selected) {
+      background-color: var(--color-state-hover-overlay);
+    }
+  }
+
+  .date-day:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 1px;
+  }
+
+  .date-day.is-outside {
+    color: var(--color-text-secondary);
+    opacity: 0.6;
+  }
+
+  .date-day.is-today {
+    box-shadow: inset 0 0 0 1.5px var(--color-accent-ink);
+  }
+
+  .date-day.is-range-edge {
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1.5px var(--color-accent-ink);
+  }
+
+  .date-day.is-selected {
+    background: var(--btn-accent-fill);
+    box-shadow:
+      inset 0 1px 0 var(--btn-accent-highlight),
+      var(--btn-accent-shadow);
+    color: var(--color-text-primary);
+    font-weight: 700;
+    opacity: 1;
+  }
+
+  .date-day.is-selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: var(--glass-edge-width);
+    background: var(--btn-accent-stroke);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  .date-day:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
   /* ---------- Toasts ----------
    * Top right under the header, 12px apart. Glass + Overlay S, radius 16.
    */
@@ -2233,6 +2401,81 @@
   .bar-option[aria-pressed="true"] {
     background-color: var(--color-accent-soft);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-ink) 35%, transparent);
+  }
+
+  /* A row lit from its donut segment (hover / focus on the ring) */
+  .bar-option.is-highlighted:not([aria-pressed="true"]) {
+    background-color: var(--color-state-hover-overlay);
+  }
+
+  .bar-option.is-highlighted {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-input) 60%, transparent);
+  }
+
+  .bar-option.is-highlighted[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--color-accent-ink);
+  }
+
+  /* Color dot of a category: the same color as its donut segment */
+  .category-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+  }
+
+  .category-dot.is-empty {
+    box-shadow: inset 0 0 0 1.5px var(--color-border-input);
+  }
+
+  /* Donut of the revenue by category: the ring turns in once it is in view */
+  .donut-ring {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.86);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .donut.is-revealed .donut-ring {
+    opacity: 1;
+    transform: none;
+  }
+
+  .donut-segment {
+    transform-origin: 50% 50%;
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  .donut-segment.is-active {
+    transform: scale(1.045);
+  }
+
+  .donut-segment.is-dimmed {
+    opacity: 0.35;
+  }
+
+  .donut-hit {
+    fill: transparent;
+    outline: none;
+  }
+
+  .donut-hit.is-button {
+    cursor: pointer;
+  }
+
+  .donut-hit:focus-visible {
+    stroke: var(--color-border-focus);
+    stroke-width: 2.5px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .donut-ring,
+    .donut-segment {
+      transition: none;
+    }
   }
 
   /* Round icon of an analytics advice card, tinted by its severity */

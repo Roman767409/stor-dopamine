@@ -2,7 +2,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import api from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useCompare } from '../context/CompareContext'
@@ -20,6 +19,7 @@ import IconButton from '../components/ui/IconButton'
 import { IconClose, IconCompare } from '../components/ui/icons'
 import { useToast } from '../context/ToastContext'
 import { getErrorKey } from '../utils/apiErrors'
+import { FRESH_MS, loadProduct } from '../utils/productCache'
 import { formatDp } from '../utils/format'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { NO_VALUE, collectSpecCodes, specLabel, specValue } from '../utils/specs'
@@ -41,10 +41,12 @@ function isGone(reason) {
 }
 
 // Loads all products in parallel (there are at most four).
+// Through the shared product cache: a product seen in a list in the last minute (e.g. on the
+// catalog page) is not requested again, and a request already in flight is joined.
 // `failure` is the first error other than "gone". Returns null if the loading was aborted.
-async function loadProducts(ids, signal) {
+async function loadProducts(ids, language, signal) {
   const results = await Promise.allSettled(
-    ids.map((id) => api.get(`/api/products/${encodeURIComponent(id)}`, { signal }))
+    ids.map((id) => loadProduct(id, language, { maxAge: FRESH_MS }))
   )
   if (signal.aborted) return null
 
@@ -52,7 +54,7 @@ async function loadProducts(ids, signal) {
   const goneIds = []
   let failure = null
   results.forEach((result, index) => {
-    if (result.status === 'fulfilled') products[ids[index]] = result.value.data
+    if (result.status === 'fulfilled') products[ids[index]] = result.value
     else if (isGone(result.reason)) goneIds.push(ids[index])
     else failure ??= result.reason
   })
@@ -254,7 +256,7 @@ function ComparePage() {
 
     const controller = new AbortController()
 
-    loadProducts(idsToLoad, controller.signal).then((loaded) => {
+    loadProducts(idsToLoad, JSON.parse(requestKey).at(-1), controller.signal).then((loaded) => {
       if (!loaded) return
       // Deleted or deactivated products leave the comparison for good
       if (loaded.goneIds.length > 0) dropGoneProducts(loaded.goneIds)

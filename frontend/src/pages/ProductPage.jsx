@@ -24,6 +24,7 @@ import GlassSurface from '../components/ui/GlassSurface'
 import Skeleton from '../components/ui/Skeleton'
 import { IconMinus, IconPackage, IconPlus } from '../components/ui/icons'
 import { getErrorKey } from '../utils/apiErrors'
+import { rememberProducts } from '../utils/productCache'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { formatDp } from '../utils/format'
 import { collectSpecCodes, specLabel, specValue } from '../utils/specs'
@@ -78,6 +79,7 @@ function SimilarProducts({ product }) {
       })
       .then((response) => {
         if (cancelled) return
+        rememberProducts(response.data.items, JSON.parse(requestKey).at(-1))
         const items = response.data.items.filter((item) => item.id !== productId).slice(0, SIMILAR_LIMIT)
         setResult({ key: requestKey, items })
       })
@@ -137,6 +139,7 @@ function ProductPage() {
       .get(`/api/products/${productId}`)
       .then((response) => {
         if (cancelled) return
+        rememberProducts([response.data], JSON.parse(requestKey).at(-1))
         setResult({ key: requestKey, product: response.data, notFound: false, error: null })
       })
       .catch((error) => {
@@ -223,7 +226,7 @@ function ProductPage() {
       <Breadcrumbs items={breadcrumbs} />
 
       <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12 sm:mt-[18px]">
-        <ProductImage url={product.image_url} categorySlug={product.category_slug} className="rounded-3xl" iconSize="35%" />
+        <ProductImage url={product.image_url} categorySlug={product.category_slug} className="rounded-3xl" iconSize="35%" priority />
 
         <div className="flex min-w-0 flex-col items-start gap-4">
           {product.category && <Badge>{product.category}</Badge>}

@@ -6,7 +6,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import api from '../api'
 import AnalyticsControls, { ToggleChip } from '../components/analytics/AnalyticsControls'
-import { CategoryBars, SellerBars } from '../components/analytics/Breakdown'
+import { SellerBars } from '../components/analytics/Breakdown'
+import CategoryBreakdown from '../components/analytics/CategoryBreakdown'
 import InsightsPanel from '../components/analytics/InsightsPanel'
 import KpiCards from '../components/analytics/KpiCards'
 import ProductsTable from '../components/analytics/ProductsTable'
@@ -429,14 +430,8 @@ function AdminAnalyticsPage() {
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Section id="analytics-categories" title={t('admin.analytics.breakdown.categories')}>
-            <Block request={summary} height={180}>
-              {(data) =>
-                data.categories.length === 0 ? (
-                  <Note>{t('admin.analytics.breakdown.empty')}</Note>
-                ) : (
-                  <CategoryBars categories={data.categories} selectedId={categoryId} onSelect={selectCategory} />
-                )
-              }
+            <Block request={summary} height={360}>
+              {(data) => <CategoryBreakdown categories={data.categories} selectedId={categoryId} onSelect={selectCategory} />}
             </Block>
           </Section>
           <Section id="analytics-sellers" title={t('admin.analytics.breakdown.sellers')}>
