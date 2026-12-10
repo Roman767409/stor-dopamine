@@ -108,7 +108,9 @@
       "title": "Zimowa <accent>kolekcja</accent>",
       "text": "Śnieg, mróz i chłodny błękit w całym sklepie. Znajdziesz go w Extras.",
       "cta": "Zobacz w Extras"
-    }
+    },
+    "categoriesForYou": "Wybrane dla Ciebie",
+    "allCategories": "Wszystkie kategorie"
   },
   "shop": {
     "title": "Sklep",
@@ -846,7 +848,12 @@
         "categories": "Przychód według kategorii",
         "sellers": "Przychód według sprzedawców",
         "noSeller": "Bez sprzedawcy",
-        "empty": "Brak sprzedaży w tym okresie."
+        "empty": "Brak sprzedaży w tym okresie.",
+        "other": "Inne ({{number}})",
+        "donutLabel": "Przychód według kategorii: łącznie {{total}}. Największe: {{list}}",
+        "donutEmpty": "Przychód według kategorii: {{total}}, brak sprzedaży w tym okresie",
+        "segments": "Kategorie na wykresie",
+        "segmentLabel": "{{name}}: {{amount}}, {{share}}. Pokaż produkty tej kategorii"
       },
       "demand": {
         "title_one": "Popyt na kolejny {{count}} dzień",
@@ -956,5 +963,15 @@
     "tagline": "Żadne prawdziwe pieniądze nie ucierpiały.",
     "contacts": "Kontakt",
     "copyright": "© {{year}} DopamineStore"
+  },
+  "datePicker": {
+    "placeholder": "dd.mm.rrrr",
+    "clear": "Wyczyść",
+    "clearField": "Wyczyść: {{field}}",
+    "today": "Dzisiaj",
+    "dialog": "Wybierz datę",
+    "dialogFor": "Wybierz datę: {{field}}",
+    "previousMonth": "Poprzedni miesiąc",
+    "nextMonth": "Następny miesiąc"
   }
 }
