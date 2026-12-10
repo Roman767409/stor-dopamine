@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import api from '../api'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
+import Milestones from '../components/Milestones'
 import PageContainer from '../components/PageContainer'
 import SavingsChart from '../components/SavingsChart'
 import { getErrorKey } from '../utils/apiErrors'
@@ -12,7 +13,7 @@ import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { formatDp, formatNumber, toNumber } from '../utils/format'
 import GlassSurface from '../components/ui/GlassSurface'
 import Skeleton from '../components/ui/Skeleton'
-import { IconCart, IconCheck } from '../components/ui/icons'
+import { IconCart } from '../components/ui/icons'
 
 const MILESTONES = [1000, 10000, 50000]
 const DAYS = 30
@@ -129,9 +130,6 @@ function DashboardPage() {
 
   const categoryTotal = categories.reduce((sum, item) => sum + item.amount, 0)
 
-  const goal = MILESTONES[MILESTONES.length - 1]
-  const progress = Math.min(total / goal, 1) * 100
-
   const lastWeek = toNumber(savings.last_week_total)
   const previousWeek = toNumber(savings.previous_week_total)
   // No percentage when the previous week is 0 (division by zero)
@@ -196,53 +194,7 @@ function DashboardPage() {
             {t('dashboard.milestones')}
           </h2>
 
-          <div
-            className="relative mx-3 pb-6 sm:pb-14"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={goal}
-            aria-valuenow={Math.min(total, goal)}
-            aria-label={t('dashboard.progressTo', { amount: formatDp(goal) })}
-          >
-            <div className="progress-track mt-2 h-2">
-              <div className="progress-fill" style={{ width: `${progress}%` }} />
-            </div>
-            {MILESTONES.map((milestone, index) => {
-              const isReached = total >= milestone
-              const isFirst = index === 0
-              const isLast = index === MILESTONES.length - 1
-              return (
-                <div
-                  key={milestone}
-                  className={`absolute top-0 flex flex-col gap-1.5 ${isLast ? 'items-end text-right' : isFirst ? 'items-start' : 'items-center text-center'}`}
-                  style={{
-                    left: `${(milestone / goal) * 100}%`,
-                    transform: isLast ? 'translateX(calc(-100% + 12px))' : isFirst ? 'translateX(-12px)' : 'translateX(-50%)',
-                  }}
-                  aria-hidden="true"
-                >
-                  <span className={`timeline-dot ${isReached ? 'is-current' : ''}`}>{isReached && <IconCheck />}</span>
-                  <span className="whitespace-nowrap text-label-s font-bold max-sm:hidden">{formatDp(milestone)}</span>
-                  <span className={`whitespace-nowrap text-micro max-sm:hidden ${isReached ? 'text-accent' : 'text-secondary'}`}>
-                    {isReached ? t('dashboard.reached') : t('dashboard.toGo', { amount: formatDp(milestone - total) })}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-
-          {/* The same steps as text: visible on phones, where the marker labels would overlap;
-              for screen readers everywhere (the markers above are drawn) */}
-          <ul className="flex flex-col gap-1.5 text-body-s sm:sr-only">
-            {MILESTONES.map((milestone) => (
-              <li key={milestone} className="flex justify-between gap-4">
-                <span className="font-bold">{formatDp(milestone)}</span>
-                <span className={total >= milestone ? 'text-accent' : 'text-secondary'}>
-                  {total >= milestone ? t('dashboard.reached') : t('dashboard.toGo', { amount: formatDp(milestone - total) })}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Milestones total={total} milestones={MILESTONES} />
         </GlassSurface>
 
         <GlassSurface as="section" className="p-5 sm:p-6" aria-labelledby="week-title">
