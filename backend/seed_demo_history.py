@@ -25,8 +25,10 @@ Two kinds of demand:
 - Scenario products (PROFILES, by the seeded base title) show every advice of the
   analytics: two flat best sellers, one growing product (RESTOCK_BESTSELLER), one
   declining (DECLINING), a popular one with a tiny margin (LOW_MARGIN_HIGH_VOLUME),
-  several slow ones and one that never sells (NO_SALES). Their orders are random
-  (Poisson) and follow a weekly pattern (more on Friday to Sunday).
+  several slow ones and one that never sells (NO_SALES). Their daily sales follow
+  the profile and a weekly pattern (more on Friday to Sunday), spread evenly by a
+  running total (daily_counts), so any 30 days get the expected number of units
+  give or take one; the sales of a day are grouped into orders at random.
 - The rest of the seeded catalog sells steadily: one unit every STEADY_TIERS days
   (cheaper products more often, chosen per product by a fixed random generator,
   overrides in STEADY_OVERRIDES). Steady sales fall on evenly spaced days, so a
@@ -34,7 +36,11 @@ Two kinds of demand:
   ~100 products random demand would add dozens of false DECLINING and NO_SALES
   warnings and push the scenario advice out of the top 20.
 The random generators have fixed seeds, so the history has the same shape on
-every database.
+every database. The unit counts do not depend on the date of the run either: only
+the weekday pattern moves with the calendar, and it changes a 30-day count by at
+most a unit or two. Sales that would fall in the last 3 hours are moved earlier
+(to the evening before when the run is just after midnight), never dropped, so
+every advice of the scenario shows up whatever the date and time of the run.
 """
 
 import argparse
@@ -67,10 +73,15 @@ REQUEST_ID = "demo-history"
 EMAIL_DOMAIN = "example.com"
 DEMO_PREFIX = "demo_"
 
-# Average orders per day before the weekday factor
-ORDERS_PER_DAY = 7.0
-# Monday .. Sunday
+# Units sold per day for each point of a profile level (flat(10): 2.5 units a day)
+UNITS_PER_LEVEL = 0.25
+# Monday .. Sunday; divided by their mean, so they move sales between the days
+# of a week without changing the weekly total
 WEEKDAY_FACTORS = (0.85, 0.85, 0.9, 1.0, 1.2, 1.45, 1.3)
+WEEKDAY_MEAN = sum(WEEKDAY_FACTORS) / len(WEEKDAY_FACTORS)
+# Chance that a second sale of a cheap product in the same order adds a unit to
+# its line instead of waiting for another order
+SAME_LINE_CHANCE = 0.3
 # Products above this price are always bought one at a time
 MULTI_UNIT_MAX_PRICE = Decimal("5000")
 
@@ -151,8 +162,8 @@ PROFILES: dict[str, Profile] = {
 
 # Steady demand of the rest of the seeded catalog: days between two sales, by
 # price (upper bound, exclusive). The choices skip 4.3-7.5 days on purpose: such
-# products sell 5-6 units a month, where losing one sale of today (see
-# steady_events) could already look like a 30 % drop.
+# products sell only 4-7 units a month, where a unit or two less (the month
+# boundaries fall differently on every run date) could look like a 30 % drop.
 STEADY_TIERS: list[tuple[Decimal, tuple[float, ...]]] = [
     (Decimal("1000"), (2, 3, 4, 8)),
     (Decimal("5000"), (3, 4, 8, 10)),
@@ -165,7 +176,7 @@ STEADY_OVERRIDES: dict[str, float] = {
     "Парфумована вода Amberlune Noir": 24,
 }
 
-# Extras: expected events per day over the whole store
+# Extras: events per day over the whole store (spread evenly like the sales)
 PACKS_PER_DAY = 0.15
 ADS_PER_DAY = 0.4
 THEME_BUYERS = 3
@@ -202,15 +213,20 @@ class Event:
     lines: list[tuple[Product, int]] = field(default_factory=list)
 
 
-# Knuth's Poisson sampler (fine for the small rates used here)
-def poisson(rng: random.Random, lam: float) -> int:
-    limit = math.exp(-lam)
-    k, p = 0, 1.0
-    while True:
-        p *= rng.random()
-        if p <= limit:
-            return k
-        k += 1
+# Whole events per day from expected daily rates, spread evenly: a running total
+# starts at `phase` (0..1) and an event falls on every day it passes a whole number.
+# Any run of days gets its expected total, give or take one.
+def daily_counts(rates: list[float], phase: float) -> list[int]:
+    total, counts = phase, []
+    for rate in rates:
+        before = math.floor(total)
+        total += rate
+        counts.append(math.floor(total) - before)
+    return counts
+
+
+def weekday_factor(day: datetime) -> float:
+    return WEEKDAY_FACTORS[day.weekday()] / WEEKDAY_MEAN
 
 
 # A moment of the day, mostly between 9:00 and 23:00 UTC
@@ -219,20 +235,49 @@ def time_of_day(rng: random.Random, day_start: datetime) -> datetime:
     return day_start + timedelta(hours=hour, minutes=rng.randrange(60), seconds=rng.randrange(60))
 
 
-def pick_lines(
-    rng: random.Random, products: list[Product], weights: list[float]
-) -> list[tuple[Product, int]]:
-    count = rng.choices((1, 2, 3), weights=(70, 25, 5))[0]
-    pool = [(p, w) for p, w in zip(products, weights) if w > 0]
-    lines = []
-    for _ in range(min(count, len(pool))):
-        index = rng.choices(range(len(pool)), weights=[w for _, w in pool])[0]
-        product, _ = pool.pop(index)
-        quantity = 1
-        if product.price <= MULTI_UNIT_MAX_PRICE:
-            quantity = rng.choices((1, 2, 3), weights=(85, 12, 3))[0]
-        lines.append((product, quantity))
-    return lines
+# A sale time on `day_start`, never after `latest` (3 hours ago): a later one moves
+# to a random earlier moment of the same day, or of the day before when the run is
+# before 3:00 UTC. Moving instead of dropping keeps the 30-day counts whole.
+def sale_time(rng: random.Random, day_start: datetime, latest: datetime) -> datetime:
+    at = time_of_day(rng, day_start)
+    if at <= latest:
+        return at
+    start = day_start if latest > day_start else day_start - timedelta(days=1)
+    return start + (latest - start) * rng.random()
+
+
+# Groups the sales (products) of one day into orders of 1-3 lines. A cheap product
+# sold twice may become one line with 2-3 units; an expensive one never does, and
+# no order costs more than the starting balance.
+def pack_orders(rng: random.Random, sales: list[Product]) -> list[list[tuple[Product, int]]]:
+    pending = list(sales)
+    rng.shuffle(pending)
+    orders = []
+    while pending:
+        size = rng.choices((1, 2, 3), weights=(70, 25, 5))[0]
+        lines: list[list] = []
+        total = Decimal("0")
+        rest = []
+        for product in pending:
+            line = next((line for line in lines if line[0] is product), None)
+            fits = total + product.price <= STARTING_BALANCE
+            if (
+                line is not None
+                and fits
+                and product.price <= MULTI_UNIT_MAX_PRICE
+                and line[1] < 3
+                and rng.random() < SAME_LINE_CHANCE
+            ):
+                line[1] += 1
+            elif line is None and fits and len(lines) < size:
+                lines.append([product, 1])
+            else:
+                rest.append(product)
+                continue
+            total += product.price
+        orders.append([(product, quantity) for product, quantity in lines])
+        pending = rest
+    return orders
 
 
 # Days between two sales of every seeded product outside PROFILES, by base title.
@@ -257,8 +302,7 @@ def steady_intervals(rng_seed: int = RNG_SEED) -> dict[str, float]:
 
 
 # One single-unit order every `interval` days per product, from a random first day.
-# Only the day is spaced evenly; the time of day is random. Sales after `latest`
-# (the last 3 hours) are moved earlier on the same day, or dropped before 3:00 UTC.
+# Only the day is spaced evenly; the time of day is random (see sale_time).
 def steady_events(
     steady: list[tuple[Product, float]],
     buyers: list[Buyer],
@@ -274,11 +318,7 @@ def steady_events(
         while offset < HISTORY_DAYS:
             day_start = first_day + timedelta(days=int(offset))
             offset += interval
-            at = time_of_day(rng, day_start)
-            if at > latest:
-                if latest <= day_start:
-                    continue
-                at = day_start + (latest - day_start) * rng.random()
+            at = sale_time(rng, day_start, latest)
             candidates = [b for b in buyers if b.joined_at < at]
             if candidates:
                 events.append(Event(at, "order", rng.choice(candidates), [(product, 1)]))
@@ -296,31 +336,36 @@ def build_events(
     steady: list[tuple[Product, float]] = (),
     steady_rng: random.Random | None = None,
 ) -> list[Event]:
-    titles = list(PROFILES)
-    ordered = [products[title] for title in titles]
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    days = [today - timedelta(days=days_ago) for days_ago in range(HISTORY_DAYS - 1, -1, -1)]
     # Orders of today only up to 3 hours ago, so all of them are already delivered
     latest = now - timedelta(hours=3)
 
+    def joined(at: datetime) -> list[Buyer]:
+        return [b for b in buyers if b.joined_at < at]
+
+    # Scenario sales of every day: the profile (x from 0 to 1 over the history)
+    # times the weekday pattern, made whole by daily_counts
+    sales: list[list[Product]] = [[] for _ in days]
+    for title, profile in PROFILES.items():
+        rates = [
+            max(profile(index / (HISTORY_DAYS - 1)), 0.0) * UNITS_PER_LEVEL * weekday_factor(day)
+            for index, day in enumerate(days)
+        ]
+        for index, count in enumerate(daily_counts(rates, rng.random())):
+            sales[index] += [products[title]] * count
+
     events: list[Event] = []
-    for days_ago in range(HISTORY_DAYS - 1, -1, -1):
-        day_start = today - timedelta(days=days_ago)
-        x = (HISTORY_DAYS - 1 - days_ago) / (HISTORY_DAYS - 1)
-        weights = [max(PROFILES[title](x), 0.0) for title in titles]
-        lam = ORDERS_PER_DAY * WEEKDAY_FACTORS[day_start.weekday()]
-
-        def joined(at: datetime) -> list[Buyer]:
-            return [b for b in buyers if b.joined_at < at]
-
-        for _ in range(poisson(rng, lam)):
-            at = time_of_day(rng, day_start)
+    for day_start, day_sales in zip(days, sales):
+        for lines in pack_orders(rng, day_sales):
+            at = sale_time(rng, day_start, latest)
             candidates = joined(at)
-            if at > latest or not candidates:
-                continue
-            events.append(Event(at, "order", rng.choice(candidates), pick_lines(rng, ordered, weights)))
+            if candidates:
+                events.append(Event(at, "order", rng.choice(candidates), lines))
 
-        for kind, rate in (("pack", PACKS_PER_DAY), ("ad", ADS_PER_DAY)):
-            for _ in range(poisson(rng, rate)):
+    for kind, rate in (("pack", PACKS_PER_DAY), ("ad", ADS_PER_DAY)):
+        for day_start, count in zip(days, daily_counts([rate] * len(days), rng.random())):
+            for _ in range(count):
                 at = time_of_day(rng, day_start)
                 candidates = joined(at)
                 # Ads stay out of the last day: the real 24 h ad limit counts from now

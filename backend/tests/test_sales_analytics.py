@@ -11,10 +11,12 @@ data, so orders, registrations and audit entries of other tests never fall into 
 
 import csv
 import io
+import random
 import secrets
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import delete, func, select, update
@@ -28,7 +30,7 @@ from app.auth import create_access_token
 from app.database import get_db
 from app.main import app
 from app.models import AuditLog, Category, Order, OrderItem, Product, User
-from app.services import analytics_forecast, analytics_rules
+from app.services import analytics_forecast, analytics_rules, tracking_service
 from app.services.sales_analytics_service import csv_safe
 from helpers import SHIPPING_ADDRESS, bearer, error_code, unique_email
 
@@ -1054,8 +1056,29 @@ def test_demo_script_needs_confirm(capsys):
     assert "append-only" in out and "--confirm" in out
 
 
-def test_demo_history_has_the_promised_shape(client, iso):
+# The demo history is written for a fixed "now" and the analytics clock is frozen at
+# the same moment, so the test gives the same answer on any day it runs. Two moments:
+# an afternoon, and a night before 3:00 UTC (today's sales move to the day before).
+DEMO_NOW = [
+    datetime(2026, 6, 11, 14, 30, tzinfo=timezone.utc),
+    datetime(2027, 1, 3, 1, 15, tzinfo=timezone.utc),
+]
+# Every advice of the scenario, and the only warnings the history may give
+DEMO_ADVICE = {
+    ("RESTOCK_BESTSELLER", "Veltano Sport sunglasses"),
+    ("DECLINING", "Smartwatch"),
+    ("NO_SALES", "Ombrelis Pilot sunglasses"),
+    ("LOW_MARGIN_HIGH_VOLUME", "Voltrin 10000 power bank"),
+    ("HIGH_MARGIN_LOW_VOLUME", "Amberlune Noir eau de parfum"),
+}
+DEMO_WARNINGS = {(code, title) for code, title in DEMO_ADVICE
+                 if analytics_rules.INSIGHT_RULES[code].severity == "warning"}
+
+
+@pytest.mark.parametrize("now", DEMO_NOW, ids=lambda now: now.strftime("%Y-%m-%d_%H%M"))
+def test_demo_history_has_the_promised_shape(client, iso, monkeypatch, now):
     w = iso
+    monkeypatch.setattr(tracking_service, "utc_now", lambda: now)
     # A clean store: no orders of other tests, only the seeded catalog active
     w.session.execute(delete(OrderItem))
     w.session.execute(delete(Order))
@@ -1063,7 +1086,7 @@ def test_demo_history_has_the_promised_shape(client, iso):
     w.session.execute(update(Product).where(Product.title.in_(seeded)).values(is_active=True))
     w.session.commit()
 
-    stats = seed_demo_history.seed_history(w.session)
+    stats = seed_demo_history.seed_history(w.session, now=now)
     w.session.commit()
     assert stats["buyers"] == len(seed_demo_history.DEMO_BUYERS)
     assert stats["orders"] > 300
@@ -1085,22 +1108,10 @@ def test_demo_history_has_the_promised_shape(client, iso):
 
     body = get(client, w, "insights")
     assert body["status"] == "OK"
-    by_title = {}
-    for advice in body["insights"]:
-        by_title.setdefault(advice["title"], set()).add(advice["code"])
-    assert "RESTOCK_BESTSELLER" in by_title.get("Veltano Sport sunglasses", set())
-    assert "DECLINING" in by_title.get("Smartwatch", set())
-    assert "NO_SALES" in by_title.get("Ombrelis Pilot sunglasses", set())
-    assert "LOW_MARGIN_HIGH_VOLUME" in by_title.get("Voltrin 10000 power bank", set())
-    assert "HIGH_MARGIN_LOW_VOLUME" in by_title.get("Amberlune Noir eau de parfum", set())
-    # Steady demand gives no false warnings: they come only from the scenario products
-    scenario = {
-        titles["en"]
-        for _, titles, *_ in seed.PRODUCTS
-        if titles[seed.BASE_LANG] in seed_demo_history.PROFILES
-    }
-    warnings = {a["title"] for a in body["insights"] if a["severity"] == "warning"}
-    assert warnings <= scenario
+    advice = {(a["code"], a["title"]) for a in body["insights"]}
+    assert advice >= DEMO_ADVICE
+    # No false warnings: neither from the steady catalog nor from the other scenario products
+    assert {(a["code"], a["title"]) for a in body["insights"] if a["severity"] == "warning"} == DEMO_WARNINGS
 
     products = get(client, w, "products", sort="units", limit=200)["items"]
     assert by_title_units(products, "Ombrelis Pilot sunglasses") == 0
@@ -1116,7 +1127,79 @@ def test_demo_history_has_the_promised_shape(client, iso):
 
     # A second run is refused and changes nothing
     with pytest.raises(SystemExit):
-        seed_demo_history.seed_history(w.session)
+        seed_demo_history.seed_history(w.session, now=now)
+
+
+# The same advice for any date and time of the run, without a database: the events
+# of the history for a moment in every hour of a whole week (the weekday pattern is
+# the only part that moves with the calendar), counted into the last 30 days and the
+# 30 days before them, with the thresholds of the analytics.
+def demo_counts(now: datetime) -> tuple[dict, dict, dict]:
+    products = {
+        titles[seed.BASE_LANG]: SimpleNamespace(en=titles["en"], price=price)
+        for _, titles, _, price, *_ in seed.PRODUCTS
+    }
+    rng = random.Random(seed_demo_history.RNG_SEED)
+    buyers = [
+        seed_demo_history.Buyer(name=name, joined_at=now - timedelta(days=days, hours=rng.randrange(1, 20)))
+        for name, days in seed_demo_history.DEMO_BUYERS
+    ]
+    steady = [(products[title], days) for title, days in seed_demo_history.steady_intervals().items()]
+    events = seed_demo_history.build_events(
+        products, buyers, now, rng, steady=steady,
+        steady_rng=random.Random(seed_demo_history.RNG_SEED + 2),
+    )
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    start, previous_start = today - timedelta(days=29), today - timedelta(days=59)
+    current = {p.en: 0 for p in products.values()}
+    previous = dict(current)
+    extras = {"pack": 0, "ad": 0}
+    for event in events:
+        # Nothing in the last 3 hours (themes are bought long before)
+        assert event.kind == "theme" or event.at <= now - timedelta(hours=3)
+        if event.kind in extras and event.at >= start:
+            extras[event.kind] += 1
+        for product, quantity in event.lines:
+            if event.at >= start:
+                current[product.en] += quantity
+            elif event.at >= previous_start:
+                previous[product.en] += quantity
+    return current, previous, extras
+
+
+def test_demo_history_advice_holds_on_any_date():
+    monday = datetime(2026, 12, 7, tzinfo=timezone.utc)
+    for hour in range(7 * 24):
+        now = monday + timedelta(hours=hour, minutes=(hour * 17) % 60)
+        current, previous, extras = demo_counts(now)
+        units = sorted(current.values())
+
+        def share_above(n: int) -> Decimal:
+            return Decimal(sum(u > n for u in units)) / len(units) * 100
+
+        def growth(title: str) -> Decimal:
+            return Decimal(current[title] - previous[title]) / previous[title] * 100
+
+        assert [t for t, u in current.items() if u == 0] == ["Ombrelis Pilot sunglasses"], now
+        assert max(current, key=current.get) in {"Thermal mug", "Veltano Sport sunglasses"}, now
+        # RESTOCK_BESTSELLER: in the top 20 % and still growing
+        veltano = current["Veltano Sport sunglasses"]
+        assert share_above(veltano) < analytics_rules.RESTOCK_TOP_PCT, now
+        assert growth("Veltano Sport sunglasses") >= analytics_rules.RESTOCK_MIN_GROWTH_PCT, now
+        # LOW_MARGIN_HIGH_VOLUME needs the power bank in the top 30 %
+        assert share_above(current["Voltrin 10000 power bank"]) < analytics_rules.LOW_MARGIN_TOP_PCT, now
+        # HIGH_MARGIN_LOW_VOLUME needs the perfume in the bottom 30 %
+        perfume = current["Amberlune Noir eau de parfum"]
+        fewer = Decimal(sum(u < perfume for u in units)) / len(units) * 100
+        assert fewer < analytics_rules.HIGH_MARGIN_BOTTOM_PCT, now
+        # DECLINING for the smartwatch only
+        declining = {
+            title for title in current
+            if previous[title] >= analytics_rules.DECLINING_MIN_PREVIOUS_UNITS
+            and growth(title) <= -analytics_rules.DECLINING_MIN_DROP_PCT
+        }
+        assert declining == {"Smartwatch"}, now
+        assert extras["pack"] > 0 and extras["ad"] > 0, now
 
 
 def by_title_units(items: list[dict], title: str) -> int:
