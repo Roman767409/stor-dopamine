@@ -53,14 +53,15 @@ function SavingsChart({ data, label }) {
                   x2={width - PADDING.right}
                   y1={y}
                   y2={y}
-                  className={tick === 0 ? 'stroke-gray-400' : 'stroke-gray-200'}
+                  className={tick === 0 ? 'stroke-input' : 'stroke-input/25'}
+                  strokeDasharray={tick === 0 ? undefined : '4 4'}
                 />
                 <text
                   x={PADDING.left - 8}
                   y={y}
                   dy="0.35em"
                   textAnchor="end"
-                  className="fill-gray-600 text-xs"
+                  className="fill-secondary text-micro"
                 >
                   {formatNumber(tick)}
                 </text>
@@ -72,7 +73,7 @@ function SavingsChart({ data, label }) {
             y={PADDING.top + plotHeight / 2}
             textAnchor="middle"
             transform={`rotate(-90 12 ${PADDING.top + plotHeight / 2})`}
-            className="fill-gray-600 text-xs"
+            className="fill-secondary text-micro"
           >
             DP
           </text>
@@ -91,8 +92,8 @@ function SavingsChart({ data, label }) {
                     y={baseline - barHeight}
                     width={barWidth}
                     height={barHeight}
-                    rx={2}
-                    className="fill-green-400"
+                    rx={Math.min(4, barWidth / 2)}
+                    className="fill-accent"
                   />
                 )}
               </g>
@@ -107,7 +108,7 @@ function SavingsChart({ data, label }) {
                 x={PADDING.left + index * slot + slot / 2}
                 y={HEIGHT - 10}
                 textAnchor="middle"
-                className="fill-gray-600 text-xs"
+                className="fill-secondary text-micro"
               >
                 {formatDayMonth(day.date)}
               </text>

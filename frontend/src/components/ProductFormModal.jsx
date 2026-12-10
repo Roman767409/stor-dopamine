@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next'
 import FormField from './FormField'
 import Modal from './Modal'
 import { TRANSLATION_LANGUAGES, cleanTranslations } from '../utils/productTranslations'
-import { btnPrimary, btnSecondary, errorClass, focusRing } from '../utils/styles'
+import Button from './ui/Button'
+import Checkbox from './ui/Checkbox'
+import Dropdown from './ui/Dropdown'
+import { errorClass } from '../utils/styles'
 
 // Backend limits (app/schemas/admin_products.py)
 const TITLE_MAX_LENGTH = 120
@@ -19,6 +22,9 @@ const LANGUAGE_NAME_KEYS = {
   pl: 'admin.products.form.languages.pl',
   uk: 'admin.products.form.languages.uk',
 }
+
+// Short names on the translation tabs
+const TAB_LABELS = { en: 'EN', pl: 'PL', uk: 'UA' }
 
 // Form values for { en, pl, uk } translations: every language present, '' when missing
 function translationValues(translations) {
@@ -52,6 +58,8 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
   }))
   // Field errors as [translationKey, options], translated while rendering
   const [errors, setErrors] = useState({})
+  // Language shown in the Translations block
+  const [tab, setTab] = useState(TRANSLATION_LANGUAGES[0])
 
   function update(name, value) {
     setValues((prev) => ({ ...prev, [name]: value }))
@@ -103,6 +111,9 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
     event.preventDefault()
     const nextErrors = validate()
     setErrors(nextErrors)
+    // A wrong translated title is on another tab: open it, so the message is seen
+    const languageWithError = TRANSLATION_LANGUAGES.find((language) => nextErrors[`title_i18n.${language}`])
+    if (languageWithError && !nextErrors[`title_i18n.${tab}`]) setTab(languageWithError)
     if (Object.keys(nextErrors).length > 0 || isSaving) return
 
     // Price goes as a string so the backend Decimal gets exactly what was typed
@@ -126,6 +137,22 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
     return error ? t(error[0], error[1]) : undefined
   }
 
+  // Arrow keys move between the language tabs (WAI-ARIA tabs pattern)
+  function handleTabKey(event) {
+    const index = TRANSLATION_LANGUAGES.indexOf(tab)
+    let next = null
+    if (event.key === 'ArrowRight') next = (index + 1) % TRANSLATION_LANGUAGES.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + TRANSLATION_LANGUAGES.length) % TRANSLATION_LANGUAGES.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = TRANSLATION_LANGUAGES.length - 1
+    if (next === null) return
+    event.preventDefault()
+    setTab(TRANSLATION_LANGUAGES[next])
+    document.getElementById(`product-tab-${TRANSLATION_LANGUAGES[next]}`)?.focus()
+  }
+
+  const tabName = t(LANGUAGE_NAME_KEYS[tab])
+
   return (
     <Modal title={product ? t('admin.products.form.editTitle') : t('admin.products.form.addTitle')} onClose={onCancel}>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -144,21 +171,15 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
           value={values.description}
           onChange={(event) => update('description', event.target.value)}
         />
-        <div className="grid grid-cols-2 gap-5">
-          <FormField
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Dropdown
             id="product-category"
             label={t('admin.products.form.category')}
-            as="select"
             value={values.category_id}
+            options={categories.map((category) => ({ value: String(category.id), label: category.name }))}
+            onChange={(value) => update('category_id', value)}
             error={errorText('category_id')}
-            onChange={(event) => update('category_id', event.target.value)}
-          >
-            {categories.map((category) => (
-              <option key={category.id} value={String(category.id)}>
-                {category.name}
-              </option>
-            ))}
-          </FormField>
+          />
           <FormField
             id="product-price"
             label={t('admin.products.form.price')}
@@ -199,51 +220,74 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
           error={errorText('seller')}
           onChange={(event) => update('seller', event.target.value)}
         />
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={values.is_active}
-            onChange={(event) => update('is_active', event.target.checked)}
-            className={`w-4 h-4 accent-gray-900 ${focusRing}`}
-          />
-          {t('admin.products.form.isActive')}
-        </label>
+        <Checkbox
+          label={t('admin.products.form.isActive')}
+          checked={values.is_active}
+          onChange={(event) => update('is_active', event.target.checked)}
+          className="text-body-s"
+        />
 
-        {/* A legend is not a flex item, so the fields get their own flex wrapper */}
-        <fieldset>
-          <legend className="text-sm font-semibold">{t('admin.products.form.translations')}</legend>
-          <p className="mt-1 mb-5 text-xs text-gray-600">{t('admin.products.form.translationsHint')}</p>
-          <div className="flex flex-col gap-5">
+        <section aria-labelledby="product-translations-title" className="border-t border-input/35 pt-5">
+          <h3 id="product-translations-title" className="text-label-title font-bold">
+            {t('admin.products.form.translations')}
+          </h3>
+          <p className="mt-1 mb-4 text-caption text-secondary">{t('admin.products.form.translationsHint')}</p>
+
+          <div role="tablist" aria-labelledby="product-translations-title" className="segmented mb-5">
             {TRANSLATION_LANGUAGES.map((language) => {
-              const languageName = t(LANGUAGE_NAME_KEYS[language])
+              const hasError = Boolean(errors[`title_i18n.${language}`])
               return (
-                <div key={language} className="flex flex-col gap-3">
-                  <FormField
-                    id={`product-title-${language}`}
-                    lang={language}
-                    label={t('admin.products.form.translationTitle', { language: languageName })}
-                    value={values.title_i18n[language]}
-                    error={errorText(`title_i18n.${language}`)}
-                    onChange={(event) => updateTranslation('title_i18n', language, event.target.value)}
-                  />
-                  <FormField
-                    id={`product-description-${language}`}
-                    lang={language}
-                    label={t('admin.products.form.translationDescription', {
-                      language: languageName,
-                    })}
-                    as="textarea"
-                    rows={2}
-                    value={values.description_i18n[language]}
-                    onChange={(event) =>
-                      updateTranslation('description_i18n', language, event.target.value)
-                    }
-                  />
-                </div>
+                <button
+                  key={language}
+                  id={`product-tab-${language}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === language}
+                  aria-controls="product-translation-panel"
+                  tabIndex={tab === language ? 0 : -1}
+                  onClick={() => setTab(language)}
+                  onKeyDown={handleTabKey}
+                  lang={language}
+                >
+                  {TAB_LABELS[language]}
+                  {hasError && (
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-error" aria-hidden="true" />
+                      <span className="sr-only">{t('admin.products.form.tabHasError')}</span>
+                    </>
+                  )}
+                </button>
               )
             })}
           </div>
-        </fieldset>
+
+          <div
+            id="product-translation-panel"
+            role="tabpanel"
+            aria-labelledby={`product-tab-${tab}`}
+            className="flex flex-col gap-5"
+          >
+            <FormField
+              key={`title-${tab}`}
+              id={`product-title-${tab}`}
+              lang={tab}
+              label={t('admin.products.form.translationTitle', { language: tabName })}
+              value={values.title_i18n[tab]}
+              error={errorText(`title_i18n.${tab}`)}
+              onChange={(event) => updateTranslation('title_i18n', tab, event.target.value)}
+            />
+            <FormField
+              key={`description-${tab}`}
+              id={`product-description-${tab}`}
+              lang={tab}
+              label={t('admin.products.form.translationDescription', { language: tabName })}
+              as="textarea"
+              rows={2}
+              value={values.description_i18n[tab]}
+              onChange={(event) => updateTranslation('description_i18n', tab, event.target.value)}
+            />
+          </div>
+        </section>
 
         {serverError && (
           <p role="alert" className={errorClass}>
@@ -251,13 +295,13 @@ function ProductFormModal({ product, categories, isSaving, serverError, onSave, 
           </p>
         )}
 
-        <div className="mt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button type="button" onClick={onCancel} disabled={isSaving} className={btnSecondary}>
+        <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onCancel} disabled={isSaving}>
             {t('common.cancel')}
-          </button>
-          <button type="submit" disabled={isSaving} className={btnPrimary}>
+          </Button>
+          <Button type="submit" loading={isSaving}>
             {product ? t('admin.products.form.save') : t('admin.products.add')}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
