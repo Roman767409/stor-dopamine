@@ -1,16 +1,29 @@
-// Empty state block: gray placeholder icon, title, text and an optional action button
-import { btnSecondary } from '../utils/styles'
+// Empty state (screenshots 17, 19): an icon in a glass circle, title, explanation and one
+// accent action, centered. The action is a link (`actionTo`) or a button (`onAction`).
+// `headingLevel` lets a page whose only content is the empty state use it as its h1.
+import { Link } from 'react-router-dom'
+import Button from './ui/Button'
 
-function EmptyState({ title, text, actionLabel, onAction }) {
+function EmptyState({ icon = null, title, text, actionLabel, actionTo, onAction, headingLevel = 'h2', className = '' }) {
+  const Heading = headingLevel
   return (
-    <div className="flex flex-col items-center text-center gap-3 py-16">
-      <div className="bg-gray-200 rounded-xl w-16 h-16 mb-2" aria-hidden="true" />
-      <h2 className="text-xl font-bold">{title}</h2>
-      {text && <p className="text-gray-600 max-w-md">{text}</p>}
-      {actionLabel && onAction && (
-        <button type="button" onClick={onAction} className={`mt-3 ${btnSecondary}`}>
+    <div className={`flex flex-col items-center gap-3 py-16 text-center sm:py-24 ${className}`}>
+      {icon && (
+        <div className="empty-icon glass mb-2" aria-hidden="true">
+          {icon}
+        </div>
+      )}
+      <Heading className="text-modal">{title}</Heading>
+      {text && <p className="max-w-sm text-body-m text-secondary">{text}</p>}
+      {actionLabel && actionTo && (
+        <Button as={Link} to={actionTo} className="mt-4">
           {actionLabel}
-        </button>
+        </Button>
+      )}
+      {actionLabel && !actionTo && onAction && (
+        <Button onClick={onAction} className="mt-4">
+          {actionLabel}
+        </Button>
       )}
     </div>
   )
