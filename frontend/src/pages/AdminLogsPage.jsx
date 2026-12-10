@@ -11,6 +11,7 @@ import { summarizeLog } from '../utils/auditSummary'
 import { formatDp, formatLocalDateTime } from '../utils/format'
 import Pagination from '../components/Pagination'
 import Button from '../components/ui/Button'
+import DatePicker from '../components/ui/DatePicker'
 import Dropdown from '../components/ui/Dropdown'
 import { IconSearch } from '../components/ui/icons'
 import { errorClass, focusRing, labelClass } from '../utils/styles'
@@ -181,26 +182,27 @@ function AdminLogsPage() {
             />
           </div>
         </div>
-        {[
-          ['logs-date-from', 'admin.logs.from', 'dateFrom'],
-          ['logs-date-to', 'admin.logs.to', 'dateTo'],
-        ].map(([id, labelKey, name]) => (
-          <div key={id} className="flex flex-col">
-            <label htmlFor={id} className={`${labelClass} mb-1.5 ${dateError ? 'is-invalid' : ''}`}>
-              {t(labelKey)}
-            </label>
-            <div className="field-pill">
-              <input
-                id={id}
-                type="date"
-                value={filters[name]}
-                aria-invalid={dateError ? 'true' : undefined}
-                aria-describedby={dateError ? 'logs-date-error' : undefined}
-                onChange={(event) => updateFilter(name, event.target.value)}
-              />
-            </div>
-          </div>
-        ))}
+        {/* "From" cannot be later than "To" and the other way round; the days between are tinted */}
+        <DatePicker
+          id="logs-date-from"
+          label={t('admin.logs.from')}
+          value={filters.dateFrom}
+          max={filters.dateTo || undefined}
+          rangeEnd={filters.dateTo}
+          invalid={Boolean(dateError)}
+          describedBy={dateError ? 'logs-date-error' : undefined}
+          onChange={(value) => updateFilter('dateFrom', value)}
+        />
+        <DatePicker
+          id="logs-date-to"
+          label={t('admin.logs.to')}
+          value={filters.dateTo}
+          min={filters.dateFrom || undefined}
+          rangeStart={filters.dateFrom}
+          invalid={Boolean(dateError)}
+          describedBy={dateError ? 'logs-date-error' : undefined}
+          onChange={(value) => updateFilter('dateTo', value)}
+        />
         {dateError && (
           <p id="logs-date-error" role="alert" className={`${errorClass} -mt-2 px-5 sm:col-span-2 xl:col-span-2 xl:col-start-3`}>
             {dateError}

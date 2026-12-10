@@ -15,6 +15,7 @@ import Button from '../components/ui/Button'
 import IconButton from '../components/ui/IconButton'
 import { Badge, Chip } from '../components/ui/Badge'
 import Checkbox from '../components/ui/Checkbox'
+import DatePicker from '../components/ui/DatePicker'
 import Dropdown from '../components/ui/Dropdown'
 import GlassSurface from '../components/ui/GlassSurface'
 import Skeleton from '../components/ui/Skeleton'
@@ -135,6 +136,8 @@ function DevUiPage() {
   const [agree, setAgree] = useState(true)
   const [chip, setChip] = useState('all')
   const [jellyChip, setJellyChip] = useState(30)
+  const [dateFrom, setDateFrom] = useState(() => new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10))
+  const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10))
   const [favorite, setFavorite] = useState(false)
 
   // Preview the chosen theme while the page is open
@@ -428,6 +431,25 @@ function DevUiPage() {
           <Dropdown label="Sort by" value={sort} options={SORT_OPTIONS} onChange={setSort} />
           <Dropdown label="Language (aligned right)" value="en" options={[{ value: 'en', label: 'English' }, { value: 'pl', label: 'Polski' }, { value: 'uk', label: 'Українська' }]} align="end" />
           <Dropdown label="Disabled" value="popular" options={SORT_OPTIONS} disabled />
+        </div>
+      </Section>
+
+      <Section
+        title="Date picker"
+        note="Pill trigger with the date in the UI language; glass panel 8px under the field. Today: accent ring, chosen: jelly pill, the days between From and To: accent/soft. Keyboard: arrows, PageUp / PageDown, Home / End, Enter, Esc."
+      >
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <DatePicker
+            id="dev-date-from"
+            label="From"
+            value={dateFrom}
+            max={dateTo || undefined}
+            rangeEnd={dateTo}
+            onChange={setDateFrom}
+          />
+          <DatePicker id="dev-date-to" label="To" value={dateTo} min={dateFrom || undefined} rangeStart={dateFrom} onChange={setDateTo} />
+          <DatePicker id="dev-date-empty" label="Empty" value="" onChange={() => {}} />
+          <DatePicker id="dev-date-error" label="Error" value="" onChange={() => {}} error="Choose a date" />
         </div>
       </Section>
 
