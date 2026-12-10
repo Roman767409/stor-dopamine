@@ -30,7 +30,10 @@
     "itemsCount_other": "{{count}} items",
     "lastDays_one": "Last day",
     "lastDays_other": "Last {{count}} days",
-    "serverWaking": "Waking up the server… free hosting starts slowly, this can take up to 30 seconds"
+    "serverWaking": "Waking up the server… free hosting starts slowly, this can take up to 30 seconds",
+    "close": "Close",
+    "notifications": "Notifications",
+    "breadcrumb": "Breadcrumb"
   },
   "header": {
     "home": "Home",
@@ -52,12 +55,16 @@
     "account": "Account",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "language": "Language"
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "main": "Main navigation"
   },
   "home": {
-    "heroTitle": "Save up to 30% on impulse purchases",
+    "heroTitle": "Save up to <accent>30%</accent> of your budget on impulse purchases",
     "startNow": "Start Now",
-    "featuredCategories": "Featured Categories",
+    "featuredCategories": "Popular Categories",
     "newYearPack": "New year pack",
     "newYearText": "Save up for bigger things",
     "days": "Days",
@@ -77,11 +84,23 @@
         "categoryCompared": "Because you compared {{category}}",
         "categoryCart": "Because of your cart ({{category}})"
       }
+    },
+    "promo": {
+      "label": "Offers",
+      "craveTitle": "Crave it?\nCart it.",
+      "craveCta": "Jump in!",
+      "pickTitle": "Pick it?\nPack it.",
+      "pickCta": "Let’s go!"
+    },
+    "winterDrop": {
+      "title": "Winter <accent>drop</accent>",
+      "text": "Snow, frost and a cold blue look for the whole store. Get it in Extras.",
+      "cta": "See in Extras"
     }
   },
   "shop": {
     "title": "Shop",
-    "searchPlaceholder": "Product name",
+    "searchPlaceholder": "Search products",
     "all": "All",
     "minPrice": "Min price, DP",
     "maxPrice": "Max price, DP",
@@ -92,7 +111,13 @@
     "sortPriceDesc": "Price high→low",
     "nothingFound": "Nothing found",
     "nothingFoundText": "Try another name, category or price range.",
-    "loadError": "Could not load products"
+    "loadError": "Could not load products",
+    "allProducts": "All products",
+    "filters": "Filters",
+    "reset": "Reset",
+    "apply": "Apply",
+    "showFilters": "Show filters",
+    "hideFilters": "Hide filters"
   },
   "product": {
     "backToShop": "← Back to shop",
@@ -102,9 +127,13 @@
     "quantity": "Quantity",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
-    "addedToCart": "Added to cart ✓",
+    "addedToCart": "Added to cart",
     "soldBy": "Sold by {{seller}}",
-    "specifications": "Specifications"
+    "specifications": "Specifications",
+    "add": "Add",
+    "addNamed": "Add {{title}} to cart",
+    "soldOut": "Sold out",
+    "alsoLike": "You may also like"
   },
   "favorites": {
     "title": "Favorites",
@@ -219,7 +248,12 @@
     "remove": "Remove",
     "items": "Items",
     "loginToSeeBalance": "Log in to see your balance",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "summary": "Summary",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "free": "Free",
+    "emptyText": "Pick something nice in the shop: it costs no real money."
   },
   "checkout": {
     "title": "Checkout",
@@ -277,9 +311,10 @@
     "orderedOn": "Ordered on",
     "shippingAddress": "Shipping address",
     "success": {
-      "title": "Order created",
+      "title": "Order placed!",
       "newBalance": "New balance",
-      "continueShopping": "Continue shopping"
+      "continueShopping": "Continue shopping",
+      "kept": "You just kept {{amount}} of real money in your pocket. Nice impulse control."
     }
   },
   "tracking": {
@@ -291,7 +326,9 @@
     "currentStatus": "(current status)",
     "expected": "Expected {{date}}",
     "delivered": "Delivered:",
-    "estimatedDelivery": "Estimated delivery:"
+    "estimatedDelivery": "Estimated delivery:",
+    "subtitle": "Enter the tracking number from your order.",
+    "placeholder": "e.g. {{example}}"
   },
   "dashboard": {
     "title": "Savings dashboard",
@@ -305,7 +342,7 @@
     "largestOrder": "Largest order",
     "chartLabel_one": "Saved DP per day for the last day",
     "chartLabel_other": "Saved DP per day for the last {{count}} days",
-    "byCategory": "By category",
+    "byCategory": "Your most popular category",
     "milestones": "Milestones",
     "progressTo": "Progress to {{amount}}",
     "reached": "Reached",
@@ -354,9 +391,10 @@
       "turnOn": "Turn on",
       "turnOff": "Turn off",
       "bought": "Winter theme bought. Turn it on whenever you like.",
-      "enabled": "Winter theme is on",
+      "enabled": "Winter theme activated",
       "disabled": "Classic theme is back",
-      "error": "Could not change the theme"
+      "error": "Could not change the theme",
+      "summary": "Winter theme for {{price}}"
     },
     "paid": {
       "title": "{{dp}} for {{price}}",
@@ -371,7 +409,7 @@
       "left": "Ads left today: {{remaining}} of {{limit}}",
       "nextAt": "Next ad: {{time}}",
       "watch": "Watch ad",
-      "title": "Advertisement",
+      "title": "Simulated ad",
       "label": "Ad",
       "placeholder": "Your ad could be here",
       "starting": "Loading the ad…",
@@ -392,7 +430,9 @@
         "invalid": "This ad session has expired. Watch the ad again.",
         "startFailed": "Could not start the ad. Try again.",
         "claimFailed": "Could not get the reward. Try again."
-      }
+      },
+      "progress": "{{done}} of {{total}} s",
+      "after": "+{{dp}} after the ad"
     },
     "card": {
       "title": "Test payment",
@@ -410,11 +450,12 @@
         "cvc": "Enter 3 digits",
         "failed": "The payment did not go through. Try again."
       }
-    }
+    },
+    "buy": "Buy"
   },
   "auth": {
-    "welcome": "Welcome!",
-    "signUpTitle": "Sign up",
+    "welcome": "Welcome back",
+    "signUpTitle": "Create account",
     "signUp": "Sign up",
     "subtitle": "Enter Your Details Below",
     "email": "Email",
@@ -422,23 +463,32 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "forgotPassword": "Forgot password?",
-    "googleLogin": "Log in with Google",
+    "googleLogin": "Continue with Google",
     "googleComingSoon": "Coming soon",
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",
     "emailRequired": "Enter your email",
     "passwordTooShort_one": "Password must be at least {{count}} character",
     "passwordTooShort_other": "Password must be at least {{count}} characters",
-    "registerInvalid": "Use a valid email and a password of at least 8 characters with a letter and a digit."
+    "registerInvalid": "Use a valid email and a password of at least 8 characters with a letter and a digit.",
+    "createAccount": "Create account",
+    "emailInvalid": "Enter a valid email address",
+    "nothingReal": "I understand that nothing here is real",
+    "confirmRequired": "Please confirm to continue"
   },
   "about": {
     "title": "About us",
     "p1": "DopamineStore is an online shopping simulator for mindful consumption. It gives you the full joy of shopping: browsing the catalog, filling the cart, checking out and tracking the parcel, without spending a single real cent.",
     "p2": "Every purchase is paid with virtual Dopamine Points (DP). Each account starts with {{amount}}, no real money is involved and nothing is ever charged or shipped.",
-    "p3": "Every order you place here is money you kept in the real world. The savings dashboard shows how much you didn't spend, so the urge to buy turns into a visible result."
+    "p3": "Every order you place here is money you kept in the real world. The savings dashboard shows how much you didn't spend, so the urge to buy turns into a visible result.",
+    "facts": {
+      "points": "Points to start with",
+      "money": "Real money ever charged",
+      "dopamine": "Dopamine, guilt-free"
+    }
   },
   "notFound": {
-    "title": "404, page not found",
+    "title": "Page not found",
     "text": "The page you are looking for does not exist."
   },
   "forbidden": {
@@ -501,7 +551,8 @@
         },
         "costPrice": "Cost price, DP (optional)",
         "costPriceHint": "Visible only to administrators. Used for profit and margin in the analytics.",
-        "costPriceInvalid": "Cost must be 0 or more, with at most 2 decimal places"
+        "costPriceInvalid": "Cost must be 0 or more, with at most 2 decimal places",
+        "tabHasError": "contains an error"
       },
       "margin": "margin {{value}}"
     },
@@ -766,9 +817,10 @@
         "packsDp": "{{dp}} credited",
         "ads_one": "{{value}} ad watched, DP given",
         "ads_other": "{{value}} ads watched, DP given",
-        "themes_one": "{{value}} theme bought, DP spent",
-        "themes_other": "{{value}} themes bought, DP spent",
-        "simulation": "A simulation: the euros are not real money, and no card data is stored."
+        "themes_one": "{{value}} theme bought",
+        "themes_other": "{{value}} themes bought",
+        "simulation": "A simulation: the euros are not real money, and no card data is stored.",
+        "themesDp": "plus {{dp}} from earlier DP purchases"
       }
     }
   },
@@ -804,14 +856,16 @@
     "charactersLeft_other": "{{count}} characters left",
     "loginPrompt": "Log in to chat with DopaBot",
     "open": "Open DopaBot chat",
-    "closeToggle": "Close DopaBot chat"
+    "closeToggle": "Close DopaBot chat",
+    "status": "Online · EN · PL · UA",
+    "tooLong": "Message is too long: up to {{max}} characters"
   },
   "errors": {
     "UNAUTHORIZED": "Your session has expired. Please log in again.",
     "FORBIDDEN": "403, no access. This page is only available to administrators.",
     "VALIDATION_ERROR": "Some of the data is invalid. Check it and try again.",
     "EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
-    "INVALID_CREDENTIALS": "Wrong email or password.",
+    "INVALID_CREDENTIALS": "Incorrect email or password",
     "INSUFFICIENT_FUNDS": "Not enough Dopamine Points.",
     "PRODUCT_UNAVAILABLE": "One of the products is no longer available. Please update your cart.",
     "PRODUCT_NOT_FOUND": "Product not found.",
@@ -837,5 +891,10 @@
     "PROCESSING": "Processing",
     "IN_TRANSIT": "In transit",
     "DELIVERED": "Delivered"
+  },
+  "footer": {
+    "tagline": "No real money was harmed.",
+    "contacts": "Contacts",
+    "copyright": "© {{year}} DopamineStore"
   }
 }

@@ -36,7 +36,10 @@
     "lastDays_few": "Ostatnie {{count}} dni",
     "lastDays_many": "Ostatnie {{count}} dni",
     "lastDays_other": "Ostatnie {{count}} dnia",
-    "serverWaking": "Budzimy serwer… darmowy hosting startuje powoli, to może potrwać do 30 sekund"
+    "serverWaking": "Budzimy serwer… darmowy hosting startuje powoli, to może potrwać do 30 sekund",
+    "close": "Zamknij",
+    "notifications": "Powiadomienia",
+    "breadcrumb": "Ścieżka nawigacji"
   },
   "header": {
     "home": "Strona główna",
@@ -64,12 +67,16 @@
     "account": "Konto",
     "openMenu": "Otwórz menu",
     "closeMenu": "Zamknij menu",
-    "language": "Język"
+    "language": "Język",
+    "theme": "Motyw",
+    "themeLight": "Jasny",
+    "themeDark": "Ciemny",
+    "main": "Nawigacja główna"
   },
   "home": {
-    "heroTitle": "Zaoszczędź nawet 30% na impulsywnych zakupach",
+    "heroTitle": "Zaoszczędź nawet <accent>30%</accent> budżetu na impulsywnych zakupach",
     "startNow": "Zaczynamy",
-    "featuredCategories": "Polecane kategorie",
+    "featuredCategories": "Popularne kategorie",
     "newYearPack": "Pakiet noworoczny",
     "newYearText": "Odkładaj na większe cele",
     "days": "Dni",
@@ -89,11 +96,23 @@
         "categoryCompared": "Bo porównujesz produkty z kategorii „{{category}}”",
         "categoryCart": "Na podstawie Twojego koszyka ({{category}})"
       }
+    },
+    "promo": {
+      "label": "Oferty",
+      "craveTitle": "Masz ochotę?\nDo koszyka.",
+      "craveCta": "Wskakuj!",
+      "pickTitle": "Wybierz.\nSpakuj.",
+      "pickCta": "Ruszamy!"
+    },
+    "winterDrop": {
+      "title": "Zimowa <accent>kolekcja</accent>",
+      "text": "Śnieg, mróz i chłodny błękit w całym sklepie. Znajdziesz go w Extras.",
+      "cta": "Zobacz w Extras"
     }
   },
   "shop": {
     "title": "Sklep",
-    "searchPlaceholder": "Nazwa produktu",
+    "searchPlaceholder": "Szukaj produktów",
     "all": "Wszystkie",
     "minPrice": "Cena od, DP",
     "maxPrice": "Cena do, DP",
@@ -104,7 +123,13 @@
     "sortPriceDesc": "Cena: od najwyższej",
     "nothingFound": "Nic nie znaleziono",
     "nothingFoundText": "Spróbuj innej nazwy, kategorii lub zakresu cen.",
-    "loadError": "Nie udało się wczytać produktów"
+    "loadError": "Nie udało się wczytać produktów",
+    "allProducts": "Wszystkie produkty",
+    "filters": "Filtry",
+    "reset": "Wyczyść",
+    "apply": "Zastosuj",
+    "showFilters": "Pokaż filtry",
+    "hideFilters": "Ukryj filtry"
   },
   "product": {
     "backToShop": "← Wróć do sklepu",
@@ -114,9 +139,13 @@
     "quantity": "Ilość",
     "decrease": "Zmniejsz ilość",
     "increase": "Zwiększ ilość",
-    "addedToCart": "Dodano do koszyka ✓",
+    "addedToCart": "Dodano do koszyka",
     "soldBy": "Sprzedawca: {{seller}}",
-    "specifications": "Specyfikacja"
+    "specifications": "Specyfikacja",
+    "add": "Dodaj",
+    "addNamed": "Dodaj {{title}} do koszyka",
+    "soldOut": "Wyprzedane",
+    "alsoLike": "Może Ci się spodobać"
   },
   "favorites": {
     "title": "Ulubione",
@@ -235,7 +264,12 @@
     "remove": "Usuń",
     "items": "Liczba sztuk",
     "loginToSeeBalance": "Zaloguj się, aby zobaczyć saldo",
-    "checkout": "Przejdź do kasy"
+    "checkout": "Przejdź do kasy",
+    "summary": "Podsumowanie",
+    "subtotal": "Suma częściowa",
+    "delivery": "Dostawa",
+    "free": "Za darmo",
+    "emptyText": "Wybierz coś miłego w sklepie: nie kosztuje to prawdziwych pieniędzy."
   },
   "checkout": {
     "title": "Kasa",
@@ -293,9 +327,10 @@
     "orderedOn": "Data zamówienia",
     "shippingAddress": "Adres dostawy",
     "success": {
-      "title": "Zamówienie złożone",
+      "title": "Zamówienie złożone!",
       "newBalance": "Nowe saldo",
-      "continueShopping": "Kontynuuj zakupy"
+      "continueShopping": "Kontynuuj zakupy",
+      "kept": "W Twojej kieszeni właśnie zostało {{amount}} prawdziwych pieniędzy. Świetna kontrola impulsów."
     }
   },
   "tracking": {
@@ -307,7 +342,9 @@
     "currentStatus": "(obecny status)",
     "expected": "Przewidywane: {{date}}",
     "delivered": "Dostarczono:",
-    "estimatedDelivery": "Przewidywana dostawa:"
+    "estimatedDelivery": "Przewidywana dostawa:",
+    "subtitle": "Wpisz numer przesyłki ze swojego zamówienia.",
+    "placeholder": "np. {{example}}"
   },
   "dashboard": {
     "title": "Panel oszczędności",
@@ -323,7 +360,7 @@
     "chartLabel_few": "Zaoszczędzone DP dziennie z ostatnich {{count}} dni",
     "chartLabel_many": "Zaoszczędzone DP dziennie z ostatnich {{count}} dni",
     "chartLabel_other": "Zaoszczędzone DP dziennie z ostatnich {{count}} dnia",
-    "byCategory": "Według kategorii",
+    "byCategory": "Twoje najpopularniejsze kategorie",
     "milestones": "Cele",
     "progressTo": "Postęp do {{amount}}",
     "reached": "Osiągnięto",
@@ -372,9 +409,10 @@
       "turnOn": "Włącz",
       "turnOff": "Wyłącz",
       "bought": "Kupiono motyw zimowy. Włącz go, kiedy zechcesz.",
-      "enabled": "Motyw zimowy jest włączony",
+      "enabled": "Motyw zimowy włączony",
       "disabled": "Wrócił motyw klasyczny",
-      "error": "Nie udało się zmienić motywu"
+      "error": "Nie udało się zmienić motywu",
+      "summary": "Motyw zimowy za {{price}}"
     },
     "paid": {
       "title": "{{dp}} za {{price}}",
@@ -389,7 +427,7 @@
       "left": "Pozostało reklam na dziś: {{remaining}} z {{limit}}",
       "nextAt": "Następna reklama: {{time}}",
       "watch": "Obejrzyj reklamę",
-      "title": "Reklama",
+      "title": "Symulowana reklama",
       "label": "Reklama",
       "placeholder": "Tu może być Twoja reklama",
       "starting": "Wczytywanie reklamy…",
@@ -414,7 +452,9 @@
         "invalid": "Sesja reklamy wygasła. Obejrzyj reklamę ponownie.",
         "startFailed": "Nie udało się uruchomić reklamy. Spróbuj ponownie.",
         "claimFailed": "Nie udało się odebrać nagrody. Spróbuj ponownie."
-      }
+      },
+      "progress": "{{done}} z {{total}} s",
+      "after": "+{{dp}} po reklamie"
     },
     "card": {
       "title": "Płatność testowa",
@@ -432,11 +472,12 @@
         "cvc": "Podaj 3 cyfry",
         "failed": "Płatność nie powiodła się. Spróbuj ponownie."
       }
-    }
+    },
+    "buy": "Kup"
   },
   "auth": {
-    "welcome": "Witaj!",
-    "signUpTitle": "Rejestracja",
+    "welcome": "Witaj ponownie",
+    "signUpTitle": "Załóż konto",
     "signUp": "Zarejestruj się",
     "subtitle": "Wpisz swoje dane poniżej",
     "email": "E-mail",
@@ -444,7 +485,7 @@
     "showPassword": "Pokaż hasło",
     "hidePassword": "Ukryj hasło",
     "forgotPassword": "Nie pamiętasz hasła?",
-    "googleLogin": "Zaloguj się przez Google",
+    "googleLogin": "Kontynuuj z Google",
     "googleComingSoon": "Dostępne wkrótce",
     "noAccount": "Nie masz konta?",
     "haveAccount": "Masz już konto?",
@@ -453,16 +494,25 @@
     "passwordTooShort_few": "Hasło musi mieć co najmniej {{count}} znaki",
     "passwordTooShort_many": "Hasło musi mieć co najmniej {{count}} znaków",
     "passwordTooShort_other": "Hasło musi mieć co najmniej {{count}} znaku",
-    "registerInvalid": "Podaj poprawny e-mail i hasło: co najmniej 8 znaków, w tym litera i cyfra."
+    "registerInvalid": "Podaj poprawny e-mail i hasło: co najmniej 8 znaków, w tym litera i cyfra.",
+    "createAccount": "Załóż konto",
+    "emailInvalid": "Podaj prawidłowy adres e-mail",
+    "nothingReal": "Rozumiem, że nic tutaj nie jest prawdziwe",
+    "confirmRequired": "Potwierdź, aby kontynuować"
   },
   "about": {
     "title": "O nas",
     "p1": "DopamineStore to symulator zakupów online dla osób, które chcą kupować świadomie. Daje całą radość zakupów: przeglądanie katalogu, pakowanie koszyka, składanie zamówienia i śledzenie przesyłki — bez wydawania ani grosza.",
     "p2": "Za wszystko płacisz wirtualnymi punktami Dopamine Points (DP). Każde konto zaczyna z {{amount}}, prawdziwe pieniądze nie biorą w tym udziału, a nic nie jest naprawdę pobierane ani wysyłane.",
-    "p3": "Każde zamówienie złożone tutaj to pieniądze, które zostały w Twoim prawdziwym portfelu. Panel oszczędności pokazuje, ile udało się nie wydać, więc chęć zakupu zamienia się w widoczny wynik."
+    "p3": "Każde zamówienie złożone tutaj to pieniądze, które zostały w Twoim prawdziwym portfelu. Panel oszczędności pokazuje, ile udało się nie wydać, więc chęć zakupu zamienia się w widoczny wynik.",
+    "facts": {
+      "points": "Punktów na start",
+      "money": "Prawdziwych pieniędzy pobranych",
+      "dopamine": "Dopaminy bez wyrzutów sumienia"
+    }
   },
   "notFound": {
-    "title": "404, nie znaleziono strony",
+    "title": "Nie znaleziono strony",
     "text": "Strona, której szukasz, nie istnieje."
   },
   "forbidden": {
@@ -527,7 +577,8 @@
         },
         "costPrice": "Koszt zakupu, DP (opcjonalnie)",
         "costPriceHint": "Widoczny tylko dla administratorów. Służy do liczenia zysku i marży w analityce.",
-        "costPriceInvalid": "Koszt musi wynosić 0 lub więcej, z najwyżej 2 miejscami po przecinku"
+        "costPriceInvalid": "Koszt musi wynosić 0 lub więcej, z najwyżej 2 miejscami po przecinku",
+        "tabHasError": "zawiera błąd"
       },
       "margin": "marża {{value}}"
     },
@@ -824,11 +875,12 @@
         "ads_few": "{{value}} obejrzane reklamy, przyznane DP",
         "ads_many": "{{value}} obejrzanych reklam, przyznane DP",
         "ads_other": "{{value}} obejrzanej reklamy, przyznane DP",
-        "themes_one": "Kupiono {{value}} motyw, wydane DP",
-        "themes_few": "Kupiono {{value}} motywy, wydane DP",
-        "themes_many": "Kupiono {{value}} motywów, wydane DP",
-        "themes_other": "Kupiono {{value}} motywu, wydane DP",
-        "simulation": "To symulacja: euro nie są prawdziwymi pieniędzmi, a dane kart nie są zapisywane."
+        "themes_one": "Kupiono {{value}} motyw",
+        "themes_few": "Kupiono {{value}} motywy",
+        "themes_many": "Kupiono {{value}} motywów",
+        "themes_other": "Kupiono {{value}} motywu",
+        "simulation": "To symulacja: euro nie są prawdziwymi pieniędzmi, a dane kart nie są zapisywane.",
+        "themesDp": "oraz {{dp}} z wcześniejszych zakupów za DP"
       }
     }
   },
@@ -866,7 +918,9 @@
     "charactersLeft_other": "Zostało {{count}} znaku",
     "loginPrompt": "Zaloguj się, aby porozmawiać z DopaBotem",
     "open": "Otwórz czat z DopaBotem",
-    "closeToggle": "Zamknij czat z DopaBotem"
+    "closeToggle": "Zamknij czat z DopaBotem",
+    "status": "Online · EN · PL · UA",
+    "tooLong": "Wiadomość jest za długa: maksymalnie {{max}} znaków"
   },
   "errors": {
     "UNAUTHORIZED": "Sesja wygasła. Zaloguj się ponownie.",
@@ -899,5 +953,10 @@
     "PROCESSING": "W realizacji",
     "IN_TRANSIT": "W drodze",
     "DELIVERED": "Dostarczone"
+  },
+  "footer": {
+    "tagline": "Żadne prawdziwe pieniądze nie ucierpiały.",
+    "contacts": "Kontakt",
+    "copyright": "© {{year}} DopamineStore"
   }
 }
