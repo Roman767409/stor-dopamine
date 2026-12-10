@@ -6,15 +6,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>frontend</title>
     <script>
-      // Applies the saved Extras theme before the first paint (see src/utils/theme.js).
-      // Only for a signed-in visitor: without tokens the page is always classic.
-      try {
-        if (localStorage.getItem('theme') === 'winter' && localStorage.getItem('access_token')) {
-          document.documentElement.dataset.theme = 'winter'
+      // Applies the theme before the first paint (rules and keys: src/utils/theme.js).
+      // Winter (bought in Extras) only for a signed-in visitor, otherwise the saved
+      // Light / Dark choice; on the first visit the system setting picks it and it is saved.
+      ;(function () {
+        var root = document.documentElement
+        var mode = 'light'
+        try {
+          mode = localStorage.getItem('color-mode')
+          if (mode !== 'light' && mode !== 'dark') {
+            mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+            localStorage.setItem('color-mode', mode)
+          }
+          if (localStorage.getItem('theme') === 'winter' && localStorage.getItem('access_token')) {
+            root.dataset.theme = 'winter'
+            return
+          }
+        } catch {
+          // Storage is unavailable: the mode found so far (Light by default)
+          if (mode !== 'dark') mode = 'light'
         }
-      } catch {
-        // Storage is unavailable: classic theme
-      }
+        root.dataset.theme = mode
+      })()
     </script>
   </head>
   <body>

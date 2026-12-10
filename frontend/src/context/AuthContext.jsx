@@ -56,8 +56,9 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(() => readItem(ACCESS_KEY) !== null)
 
   // The Extras theme follows the signed-in user (active_theme from the backend);
-  // guests and logged-out visitors get the classic one. While the session is
-  // checked, the theme that index.html applied from storage stays as it is.
+  // guests and logged-out visitors get no Extras theme, i.e. their Light / Dark choice
+  // (utils/theme.js). While the session is checked, the theme that index.html applied
+  // from storage stays as it is.
   const activeTheme = user?.active_theme
   useEffect(() => {
     if (!isLoading) applyTheme(activeTheme)

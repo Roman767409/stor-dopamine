@@ -1,10 +1,98 @@
 @import "tailwindcss";
+@import "./styles/fonts.css";
+@import "./styles/tokens.css";
+@import "./styles/ui.css";
+
+/*
+ * Design tokens (styles/tokens.css) as Tailwind utilities: bg-page, text-primary,
+ * text-secondary, text-accent, bg-accent-soft, border-input, outline-focus, font-heading,
+ * shadow-overlay-m and so on. "inline" makes each utility read the token variable itself,
+ * so it follows the theme of the element; "reference" keeps Tailwind from re-declaring
+ * the variables (the tokens are the only source).
+ * text-accent / bg-accent use accent-ink (readable as text in every theme);
+ * accent-bright is the design's brighter accent for decoration only.
+ */
+@theme inline reference {
+  --color-page: var(--color-bg-page);
+  --color-primary: var(--color-text-primary);
+  --color-secondary: var(--color-text-secondary);
+  --color-accent: var(--color-accent-ink);
+  --color-accent-bright: var(--color-accent-default);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-accent-glow: var(--color-accent-glow);
+  --color-on-accent: var(--color-on-accent);
+  --color-input: var(--color-border-input);
+  --color-focus: var(--color-border-focus);
+  --color-error: var(--color-state-error);
+  --color-error-soft: var(--color-state-error-soft);
+  --color-success: var(--color-state-success);
+  --color-success-soft: var(--color-state-success-soft);
+  --color-neutral-soft: var(--color-neutral-soft);
+  --color-scrim: var(--color-overlay-scrim);
+  --color-hover: var(--color-state-hover-overlay);
+  --color-pressed: var(--color-state-pressed-overlay);
+
+  --font-heading: var(--font-heading);
+  --font-body: var(--font-body);
+
+  --shadow-overlay-s: var(--shadow-overlay-s);
+  --shadow-overlay-m: var(--shadow-overlay-m);
+  --shadow-overlay-l: var(--shadow-overlay-l);
+}
+
+/* Page colors and the body font come from the theme. Headings keep their page classes for
+   now: the pages move to the text styles (text-h1 ...) in D2-D6. */
+@layer base {
+  html {
+    background-color: var(--color-bg-page);
+    color: var(--color-text-primary);
+    font-family: var(--font-body);
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  /* An element with its own theme (the /dev/ui sheet) paints its own page color */
+  body [data-theme] {
+    background-color: var(--color-bg-page);
+    color: var(--color-text-primary);
+  }
+}
+
+/*
+ * Dark theme for the pages that still use the Tailwind palette (until D2-D6 move them to
+ * the tokens). The way the Winter theme below works: <html data-theme="dark"> re-defines
+ * the palette variables, so white surfaces turn dark and gray text turns light without
+ * changing the pages. green-400 (the old accent) becomes the purple accent; green-700/800
+ * stay green for success messages. Text pairs keep at least 4.5:1, field borders 3:1.
+ * Unlayered and with :root, so it wins over Tailwind's @layer theme values.
+ */
+:root[data-theme="dark"] {
+  --color-white: #0e0b1d;
+  --color-gray-50: #120e24;
+  --color-gray-100: #1a1530;
+  --color-gray-200: #29223f;
+  --color-gray-300: #3d3558;
+  --color-gray-400: #817b9b;
+  --color-gray-500: #9a95b0;
+  --color-gray-600: #babac2;
+  --color-gray-700: #cfcfd6;
+  --color-gray-800: #e3e3e8;
+  --color-gray-900: #f5f5f5;
+  --color-green-100: #15301f;
+  --color-green-400: #9e78ff;
+  --color-green-700: #6fd69c;
+  --color-green-800: #8fe2b4;
+  --color-red-600: #f0736a;
+}
 
 /*
  * Winter theme (Extras). <html data-theme="winter"> re-defines the Tailwind palette
  * variables the app uses (--color-gray-*, --color-white, the green accents), so
- * every page turns cold blue-white without changing its classes. The classic theme
- * has no attribute and keeps Tailwind's defaults. Text/background pairs keep at
+ * every page turns cold blue-white without changing its classes. The page and text
+ * colors come from the Winter tokens. Text/background pairs keep at
  * least 4.5:1 contrast, borders of form fields at least 3:1.
  * Unlayered and with :root, so it wins over Tailwind's @layer theme values.
  */
@@ -27,10 +115,6 @@
   --color-green-800: #114a72;
   /* Error text stays red, a bit darker for the tinted background */
   --color-red-600: #c4000a;
-
-  background-color: #f1f7fd;
-  color: #0b1f33;
-  color-scheme: light;
 }
 
 /*
@@ -71,54 +155,68 @@
 }
 
 /*
- * DopaBot (ChatWidget): the toggle button and the chat window.
+ * DopaBot (ChatWidget): the launcher and the chat window (DESIGN.md, section 7): a 52px glass
+ * circle fixed 24px from the right and bottom edges (16px on phones); the window opens above it.
  * --vv-top, --vv-bottom and --vv-height come from window.visualViewport (set by the
  * component): the parts of the layout viewport hidden by the on-screen keyboard, so
  * the window shrinks above the keyboard and its input stays visible. Without them
  * the window is limited by 100dvh.
  */
-.chat-toggle {
-  position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: calc(var(--vv-bottom, 0px) + max(1rem, env(safe-area-inset-bottom)));
+:root {
+  --chat-edge: 24px;
+  /* Launcher height + gap: where the window starts above the edge */
+  --chat-above: calc(var(--size-chat-launcher) + 16px);
 }
 
-/* Desktop and tablets: 360x520 above the toggle, never taller than the screen */
+.chat-toggle {
+  position: fixed;
+  right: max(var(--chat-edge), env(safe-area-inset-right));
+  bottom: calc(var(--vv-bottom, 0px) + max(var(--chat-edge), env(safe-area-inset-bottom)));
+}
+
+/* Desktop and tablets: 360x520 above the launcher, never taller than the screen */
 .chat-panel {
   position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: calc(var(--vv-bottom, 0px) + max(1rem, env(safe-area-inset-bottom)) + 5rem);
+  right: max(var(--chat-edge), env(safe-area-inset-right));
+  bottom: calc(var(--vv-bottom, 0px) + max(var(--chat-edge), env(safe-area-inset-bottom)) + var(--chat-above));
   width: 360px;
   height: 520px;
   max-height: calc(
-    var(--vv-height, 100dvh) - max(1rem, env(safe-area-inset-bottom)) - 5rem -
+    var(--vv-height, 100dvh) - max(var(--chat-edge), env(safe-area-inset-bottom)) - var(--chat-above) -
       max(1rem, env(safe-area-inset-top))
   );
 }
 
-/* Phones in portrait (narrower than 640 px): full width, above the toggle */
+/* Phones in portrait (narrower than 640 px): full width, above the launcher */
 @media (max-width: 639.98px) {
+  :root {
+    --chat-edge: 16px;
+    --chat-above: calc(var(--size-chat-launcher) + 8px);
+  }
+
   .chat-panel {
     top: calc(var(--vv-top, 0px) + max(0.5rem, env(safe-area-inset-top)));
     left: max(0.5rem, env(safe-area-inset-left));
     right: max(0.5rem, env(safe-area-inset-right));
-    bottom: calc(var(--vv-bottom, 0px) + max(1rem, env(safe-area-inset-bottom)) + 4rem);
     width: auto;
     height: auto;
     max-height: none;
   }
 }
 
-/* Low screens (phones in landscape): full height, the toggle stays to the right */
+/* Low screens (phones in landscape): full height, the launcher stays to the right */
 @media (max-height: 499.98px) {
   .chat-panel {
     top: calc(var(--vv-top, 0px) + max(0.5rem, env(safe-area-inset-top)));
     bottom: calc(var(--vv-bottom, 0px) + max(0.5rem, env(safe-area-inset-bottom)));
     left: auto;
-    right: calc(max(1rem, env(safe-area-inset-right)) + 4rem);
+    right: calc(max(var(--chat-edge), env(safe-area-inset-right)) + var(--size-chat-launcher) + 12px);
     width: min(
       36rem,
-      calc(100% - max(0.5rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)) - 4rem)
+      calc(
+        100% - max(0.5rem, env(safe-area-inset-left)) - max(var(--chat-edge), env(safe-area-inset-right)) -
+          var(--size-chat-launcher) - 12px
+      )
     );
     height: auto;
     max-height: none;
@@ -126,20 +224,21 @@
 }
 
 /*
- * Admin analytics charts (src/components/analytics). The colors are variables, so the
- * winter theme changes them together with the rest of the palette: most of them point
- * at the Tailwind palette variables that :root[data-theme="winter"] already redefines.
+ * Admin analytics charts (src/components/analytics). The colors are variables: lines, axes,
+ * the forecast and the up / down colors point at the design tokens, so they follow Light,
+ * Dark and Winter; the category hues have their own set per theme below.
  */
 :root {
-  --chart-actual: var(--color-gray-900);
-  --chart-previous: var(--color-gray-400);
-  --chart-forecast: var(--color-green-700);
-  --chart-band: var(--color-green-100);
-  --chart-grid: var(--color-gray-200);
-  --chart-axis: var(--color-gray-600);
-  --chart-guide: var(--color-gray-400);
-  --chart-up: var(--color-green-700);
-  --chart-down: var(--color-red-600);
+  /* Lines, axes and the forecast follow the design tokens of the theme (D5) */
+  --chart-actual: var(--color-text-primary);
+  --chart-previous: var(--color-text-secondary);
+  --chart-forecast: var(--color-accent-ink);
+  --chart-band: var(--color-accent-soft);
+  --chart-grid: color-mix(in srgb, var(--color-border-input) 35%, transparent);
+  --chart-axis: var(--color-text-secondary);
+  --chart-guide: var(--color-text-secondary);
+  --chart-up: var(--color-state-success);
+  --chart-down: var(--color-state-error);
   /* Categories: distinct hues with at least 3:1 contrast against white */
   --chart-cat-1: #1f2937;
   --chart-cat-2: #15803d;
@@ -147,6 +246,16 @@
   --chart-cat-4: #6d28d9;
   --chart-cat-5: #be123c;
   --chart-cat-6: #0e7490;
+}
+
+/* Dark: light hues, at least 3:1 against the dark surfaces */
+:root[data-theme="dark"] {
+  --chart-cat-1: #e3e3e8;
+  --chart-cat-2: #6fd69c;
+  --chart-cat-3: #f3b562;
+  --chart-cat-4: #b49bff;
+  --chart-cat-5: #f08aa6;
+  --chart-cat-6: #6cc9dc;
 }
 
 :root[data-theme="winter"] {
