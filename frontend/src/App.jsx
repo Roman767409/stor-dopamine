@@ -1,5 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { ToastProvider } from './context/ToastContext'
 import { CartProvider } from './context/CartContext'
 import { FavoritesProvider } from './context/FavoritesContext'
 import { CompareProvider } from './context/CompareContext'
@@ -30,14 +32,23 @@ import AdminRoute from './components/AdminRoute'
 import AdminLayout from './components/AdminLayout'
 import ChatWidget from './components/ChatWidget'
 import CompareBar from './components/CompareBar'
+import Footer from './components/Footer'
+
+// Design-system sheet (every component and state, three themes) to compare with the Figma
+// screenshots 56 and 57. Dev server only: in a production build this is null and the page
+// is not bundled.
+const DevUiPage = import.meta.env.DEV ? lazy(() => import('./pages/DevUiPage')) : null
 
 // Живе всередині BrowserRouter, тому може читати поточну адресу
 function AppLayout() {
-  const location = useLocation()
-  const showHeader = location.pathname !== '/login'
+  const { pathname } = useLocation()
+  const showHeader = pathname !== '/login'
+  // The footer is only on Home, Shop (catalog and product page) and About us (DESIGN.md, section 7)
+  const showFooter = pathname === '/' || pathname === '/shop' || pathname === '/about' || pathname.startsWith('/product/')
 
+  // A column as tall as the screen at least, so the footer stays at the bottom of short pages
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       {showHeader && <Header />}
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -126,11 +137,23 @@ function AppLayout() {
           <Route path="analytics" element={<AdminAnalyticsPage />} />
         </Route>
         <Route path="/screens" element={<ScreensIndexPage />} />
+        {DevUiPage && (
+          <Route
+            path="/dev/ui"
+            element={
+              <Suspense fallback={null}>
+                <DevUiPage />
+              </Suspense>
+            }
+          />
+        )}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {showFooter && <Footer />}
       {showHeader && <CompareBar />}
-      {showHeader && <ChatWidget />}
-    </>
+      {/* The chat button is on every screen, the log-in page included */}
+      <ChatWidget />
+    </div>
   )
 }
 
@@ -140,9 +163,11 @@ function App() {
       <CartProvider>
         <FavoritesProvider>
           <CompareProvider>
-            <BrowserRouter>
-              <AppLayout />
-            </BrowserRouter>
+            <ToastProvider>
+              <BrowserRouter>
+                <AppLayout />
+              </BrowserRouter>
+            </ToastProvider>
           </CompareProvider>
         </FavoritesProvider>
       </CartProvider>

@@ -40,13 +40,13 @@ const linkClass = `font-medium underline break-all rounded ${focusRing}`
 function ScreensIndexPage() {
   return (
     <PageContainer title="Screens">
-      <p className="-mt-4 mb-8 text-gray-600">
+      <p className="-mt-4 mb-8 text-body-m text-secondary">
         All screens of DopamineStore. Pages marked "Yes" need a logged-in user, "Admin" needs the
         admin role.
       </p>
 
       <table className="w-full text-sm text-left">
-        <thead className="border-b border-gray-200 text-xs text-gray-600">
+        <thead className="border-b border-input/35 text-caption text-secondary">
           <tr>
             <th scope="col" className="py-3 pr-4 font-medium">
               Path
@@ -61,7 +61,7 @@ function ScreensIndexPage() {
         </thead>
         <tbody>
           {SCREENS.map((screen) => (
-            <tr key={screen.path} className="border-b border-gray-200 align-top">
+            <tr key={screen.path} className="border-b border-input/35 align-top">
               <td className="py-3 pr-4">
                 <Link to={screen.path} className={linkClass}>
                   {screen.path}
@@ -74,7 +74,7 @@ function ScreensIndexPage() {
         </tbody>
       </table>
 
-      <h2 className="text-xl font-bold mt-10 mb-4">Tips</h2>
+      <h2 className="text-h4 mt-10 mb-4">Tips</h2>
       <ul className="flex flex-col gap-2 text-sm list-disc pl-5">
         {TIPS.map((tip) => (
           <li key={tip.text}>

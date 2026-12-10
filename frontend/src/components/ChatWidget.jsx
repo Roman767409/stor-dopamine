@@ -10,9 +10,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../context/AuthContext'
-import { focusRing } from '../utils/styles'
+import Button from './ui/Button'
+import { IconChat, IconClose } from './ui/icons'
 
-// Limits of POST /api/chat: message and history texts up to 500 characters, 6 history items
+// Limits of POST /api/chat: message and history texts up to 500 characters, 6 history items.
+// The input itself is not cut at the limit: a longer text shows the "too long" state
+// (red field and counter, Send disabled) instead of losing the pasted end silently.
 const MAX_LENGTH = 500
 const HISTORY_SIZE = 6
 const COUNTER_THRESHOLD = 50
@@ -42,8 +45,6 @@ const ERROR_KEYS = {
 
 // Error kinds that offer the Retry button
 const RETRYABLE = new Set(['timeout', 'retry'])
-
-const smallButton = `rounded-full px-3 py-1.5 text-xs font-medium bg-gray-200 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200 ${focusRing}`
 
 // The visible part of the layout viewport from window.visualViewport, as "top bottom height"
 // in px: top/bottom are the hidden parts (e.g. the on-screen keyboard). A string keeps the
@@ -235,6 +236,13 @@ function ChatWidget() {
 
   const lastBotIndex = messages.findLastIndex((message) => message.from === 'bot')
   const remaining = MAX_LENGTH - draft.length
+  const isTooLong = remaining < 0
+  // Near the limit: "N characters left"; over it: the "too long" message
+  const counterHint = isTooLong
+    ? t('chat.tooLong', { max: MAX_LENGTH })
+    : remaining < COUNTER_THRESHOLD
+      ? t('chat.charactersLeft', { count: remaining })
+      : ''
 
   return (
     <>
@@ -248,21 +256,20 @@ function ChatWidget() {
             if (event.key === 'Escape') closeChat()
           }}
           style={viewport}
-          // Size and position: .chat-panel in index.css (limited by the visible screen height)
-          className="chat-panel z-50 flex flex-col overflow-hidden bg-white border border-gray-200 rounded-xl shadow-md outline-none"
+          // Size and position: .chat-panel in index.css (limited by the visible screen height).
+          // Glass + Shadow/Overlay M (DESIGN.md, screenshots 52-54).
+          className="chat-panel z-50 flex flex-col overflow-hidden glass glass-overlay rounded-3xl shadow-overlay-m outline-none"
         >
-          <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
-              <h2 className="font-semibold">DopaBot</h2>
+          <div className="shrink-0 flex items-center justify-between gap-3 border-b border-input/30 px-5 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="chat-status-dot shrink-0" aria-hidden="true" />
+              <div>
+                <h2 className="text-label-title font-bold">DopaBot</h2>
+                <p className="text-micro text-secondary">{t('chat.status')}</p>
+              </div>
             </div>
-            <button
-              type="button"
-              aria-label={t('chat.close')}
-              onClick={closeChat}
-              className={`w-8 h-8 rounded-full hover:bg-gray-100 ${focusRing}`}
-            >
-              ✕
+            <button type="button" aria-label={t('chat.close')} onClick={closeChat} className="ghost-close">
+              <IconClose />
             </button>
           </div>
 
@@ -270,24 +277,16 @@ function ChatWidget() {
             ref={listRef}
             aria-live="polite"
             aria-label={t('chat.messages')}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 flex flex-col gap-3"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 flex flex-col gap-3"
           >
             {messages.map((message, index) => (
               <Fragment key={message.id}>
-                <p
-                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm break-words whitespace-pre-line ${
-                    message.from === 'user'
-                      ? 'self-end bg-gray-900 text-white'
-                      : 'self-start bg-gray-200'
-                  }`}
-                >
+                <p className={`chat-bubble ${message.from === 'user' ? 'chat-bubble-user' : 'chat-bubble-bot glass'}`}>
                   {message.isGreeting ? t('chat.greeting') : message.text}
                 </p>
 
                 {message.from === 'bot' && MODE_KEYS[message.mode] && (
-                  <p className="-mt-2 self-start px-1 text-xs text-gray-500">
-                    {t(MODE_KEYS[message.mode])}
-                  </p>
+                  <p className="-mt-2 self-start px-1 text-micro text-secondary">{t(MODE_KEYS[message.mode])}</p>
                 )}
 
                 {/* Quick replies only under the latest bot answer */}
@@ -302,7 +301,7 @@ function ChatWidget() {
                           aria-label={t('chat.ask', { text: label })}
                           onClick={() => send(label)}
                           disabled={isTyping}
-                          className={smallButton}
+                          className="chip-outline"
                         >
                           {label}
                         </button>
@@ -314,71 +313,71 @@ function ChatWidget() {
             ))}
 
             {isTyping && (
-              <p
-                role="status"
-                className="self-start bg-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 animate-pulse"
-              >
+              <p role="status" className="chat-bubble chat-bubble-bot glass text-secondary motion-safe:animate-pulse">
                 {t('chat.typing')}
               </p>
             )}
 
             {error && (
-              <div
-                role="alert"
-                className="flex flex-col items-start gap-2 rounded-xl border border-red-200 p-3 text-sm text-red-600"
-              >
+              <div role="alert" className="flex flex-col items-start gap-2 rounded-2xl bg-error-soft p-3 text-body-s text-error">
                 <p>{t(ERROR_KEYS[error.kind], { max: MAX_LENGTH })}</p>
                 {RETRYABLE.has(error.kind) && user && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="s"
                     aria-label={t('chat.retryLabel')}
                     onClick={() => send(error.text, { isRetry: true })}
                     disabled={isTyping}
-                    className={smallButton}
                   >
                     {t('chat.retry')}
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
           </div>
 
-          <div className="shrink-0 border-t border-gray-200 p-3">
+          <div className="shrink-0 border-t border-input/30 p-3">
             {user ? (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-1">
+              <form onSubmit={handleSubmit} className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-2">
                   <label htmlFor="chat-input" className="sr-only">
                     {t('chat.message')}
                   </label>
-                  <input
-                    ref={inputRef}
-                    id="chat-input"
-                    type="text"
-                    autoComplete="off"
-                    placeholder={t('chat.placeholder')}
-                    maxLength={MAX_LENGTH}
-                    aria-describedby={remaining < COUNTER_THRESHOLD ? 'chat-counter' : undefined}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    disabled={isTyping}
-                    className="flex-1 min-w-0 border border-gray-300 rounded-full px-4 py-2 text-sm outline-none focus:border-gray-900 disabled:opacity-50"
-                  />
+                  <div className={`field-pill flex-1 min-w-0 px-4 ${isTooLong ? 'is-invalid' : ''}`}>
+                    <input
+                      ref={inputRef}
+                      id="chat-input"
+                      type="text"
+                      autoComplete="off"
+                      placeholder={t('chat.placeholder')}
+                      aria-invalid={isTooLong ? 'true' : undefined}
+                      aria-describedby={counterHint ? 'chat-counter' : undefined}
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      disabled={isTyping}
+                    />
+                  </div>
                   <button
                     type="submit"
                     aria-label={t('chat.sendLabel')}
-                    disabled={!draft.trim() || isTyping}
-                    className={`shrink-0 bg-gray-900 hover:bg-gray-700 text-white rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-900 ${focusRing}`}
+                    disabled={!draft.trim() || isTyping || isTooLong}
+                    className="btn btn-accent btn-s min-h-11 shrink-0"
                   >
                     {t('chat.send')}
                   </button>
                 </div>
-                <div className="flex items-start gap-2 px-4 text-xs text-gray-600">
-                  {/* Near the limit: a translated warning that the input refers to */}
-                  {remaining < COUNTER_THRESHOLD && (
-                    <p id="chat-counter">{t('chat.charactersLeft', { count: remaining })}</p>
+                <div className="flex items-start gap-2 px-3 text-micro text-secondary">
+                  {counterHint && (
+                    <p id="chat-counter" className={isTooLong ? 'text-error' : ''}>
+                      {counterHint}
+                    </p>
                   )}
-                  {/* Always visible; screen readers get the warning above instead */}
-                  <span aria-hidden="true" className="ml-auto shrink-0 tabular-nums">
+                  {/* Announced once when the text goes over the limit */}
+                  <span className="sr-only" aria-live="polite">
+                    {isTooLong ? t('chat.tooLong', { max: MAX_LENGTH }) : ''}
+                  </span>
+                  {/* Always visible; screen readers get the hint above instead */}
+                  <span aria-hidden="true" className={`ml-auto shrink-0 tabular-nums ${isTooLong ? 'font-bold text-error' : ''}`}>
                     {draft.length}/{MAX_LENGTH}
                   </span>
                 </div>
@@ -386,14 +385,10 @@ function ChatWidget() {
             ) : (
               !isLoading && (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm text-gray-600">{t('chat.loginPrompt')}</p>
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className={`shrink-0 bg-gray-900 hover:bg-gray-700 text-white rounded-full px-4 py-2 text-sm font-medium ${focusRing}`}
-                  >
+                  <p className="text-body-s text-secondary">{t('chat.loginPrompt')}</p>
+                  <Button as={Link} to="/login" size="s" onClick={() => setIsOpen(false)} className="shrink-0">
                     {t('common.logIn')}
-                  </Link>
+                  </Button>
                 </div>
               )
             )}
@@ -401,6 +396,7 @@ function ChatWidget() {
         </div>
       )}
 
+      {/* Launcher: 52px glass circle; shows a cross while the window is open */}
       <button
         ref={toggleRef}
         type="button"
@@ -408,9 +404,9 @@ function ChatWidget() {
         aria-label={isOpen ? t('chat.closeToggle') : t('chat.open')}
         aria-expanded={isOpen}
         style={viewport}
-        className={`chat-toggle z-50 w-14 h-14 rounded-full bg-gray-900 hover:bg-gray-700 text-white text-2xl shadow-md flex items-center justify-center ${focusRing}`}
+        className="chat-toggle icon-btn chat-launcher glass-overlay z-50"
       >
-        <span aria-hidden="true">{isOpen ? '✕' : '💬'}</span>
+        {isOpen ? <IconClose /> : <IconChat />}
       </button>
     </>
   )

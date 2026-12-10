@@ -1,8 +1,12 @@
-// Page wrapper with the same width, paddings and h1 style as the Shop and Cart pages
-function PageContainer({ title, children }) {
+// Page wrapper: the 1200px content column (DESIGN.md, section 7) with the page header
+// (breadcrumbs + H1, see PageHeader) when the page has a title. The section gap (64px)
+// stays under the content.
+import PageHeader from './PageHeader'
+
+function PageContainer({ title, breadcrumbs, subtitle, actions, children }) {
   return (
-    <main className="max-w-[1100px] mx-auto px-6 py-10">
-      {title && <h1 className="text-3xl font-bold mb-8">{title}</h1>}
+    <main className={`page-column pb-16 ${title ? '' : 'pt-8 sm:pt-[33px]'}`}>
+      {title && <PageHeader title={title} breadcrumbs={breadcrumbs} subtitle={subtitle} actions={actions} />}
       {children}
     </main>
   )
