@@ -1,7 +1,9 @@
-// KPI cards of the period, optionally with the change against the previous period
+// KPI cards of the period (screenshot 43): glass cards with a Caption label, a large Unbounded
+// value (money in the accent), the period in small print and, when comparing, the change against
+// the previous period as a badge with an arrow.
 import { useTranslation } from 'react-i18next'
 import { formatDp, formatNumber, formatPercent } from '../../utils/format'
-import { cardClass } from '../../utils/styles'
+import GlassSurface from '../ui/GlassSurface'
 import ChangeBadge from './ChangeBadge'
 
 // key: field of kpis.current / previous / change_pct; money: DP amount
@@ -14,7 +16,8 @@ const CARDS = [
   { key: 'profit', label: 'admin.analytics.kpi.profit', money: true },
 ]
 
-function KpiCards({ kpis, compare }) {
+// periodLabel: short text of the period, e.g. "30 days"
+function KpiCards({ kpis, compare, periodLabel }) {
   const { t } = useTranslation()
   const { current, previous, change_pct: change } = kpis
 
@@ -41,26 +44,28 @@ function KpiCards({ kpis, compare }) {
   }
 
   return (
-    <ul className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-4">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
       {CARDS.map((card) => {
         const extra = note(card)
         return (
-          <li key={card.key} className={`${cardClass} flex flex-col gap-1 min-w-0`}>
-            <span className="text-sm text-gray-600">{t(card.label)}</span>
-            <span className="text-2xl font-bold break-words">{format(card, current[card.key])}</span>
+          <GlassSurface as="li" key={card.key} className="flex min-w-0 flex-col gap-2 p-5 sm:p-6">
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="text-caption text-secondary">{t(card.label)}</span>
+              {periodLabel && <span className="text-micro whitespace-nowrap text-secondary">{periodLabel}</span>}
+            </span>
+            <span className={`text-h3 break-words tabular-nums 2xl:text-h2 ${card.money ? 'text-accent' : ''}`}>
+              {format(card, current[card.key])}
+            </span>
             {compare && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <ChangeBadge
-                  value={change[card.key]}
-                  isNew={change[card.key] === null && current[card.key] > 0}
-                />
-                <span className="text-xs text-gray-600">
+                <ChangeBadge value={change[card.key]} isNew={change[card.key] === null && current[card.key] > 0} />
+                <span className="text-micro text-secondary">
                   {t('admin.analytics.kpi.previous', { value: format(card, previous[card.key]) })}
                 </span>
               </span>
             )}
-            {extra && <span className="text-xs text-gray-600">{extra}</span>}
-          </li>
+            {extra && <span className="text-micro text-secondary">{extra}</span>}
+          </GlassSurface>
         )
       })}
     </ul>

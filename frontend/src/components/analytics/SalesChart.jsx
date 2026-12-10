@@ -1,6 +1,7 @@
-// Daily sales line chart in plain SVG (no chart library): the period, an optional
-// previous period (dashed gray) and an optional forecast (dashed, with its likely range
-// as a band). Redraws to the container width.
+// Daily sales chart in plain SVG (no chart library), drawn like "Last 30 days" of the savings
+// dashboard: rounded accent bars on a thin border/input grid. On top: an optional previous
+// period (a thin secondary line) and an optional forecast (a dashed accent line with its likely
+// range as a soft accent band). Redraws to the container width.
 //
 // Accessibility: the SVG is role="img" with a summary; a focusable layer over it is a
 // slider (arrow keys, Home, End) that moves the tooltip day by day and announces the
@@ -8,11 +9,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatCompact, formatDayMonth } from '../../utils/format'
-import { btnSmall, focusRing } from '../../utils/styles'
+import { focusRing } from '../../utils/styles'
+import Button from '../ui/Button'
 
 const HEIGHT = 260
-const PADDING = { top: 16, right: 12, bottom: 30, left: 48 }
+const PADDING = { top: 16, right: 8, bottom: 30, left: 48 }
 const MIN_LABEL_GAP = 64
+const MAX_BAR = 24
 
 // Round axis maximum: 1, 2, 2.5 or 5 times a power of ten
 function niceMax(value) {
@@ -24,13 +27,17 @@ function niceMax(value) {
   return 10 * power
 }
 
+function hasValue(value) {
+  return value !== null && value !== undefined
+}
+
 // SVG path through the points that have a value; a gap starts a new segment
 function linePath(points, key, x, y) {
   let path = ''
   let drawing = false
   points.forEach((point, index) => {
     const value = point[key]
-    if (value === null || value === undefined) {
+    if (!hasValue(value)) {
       drawing = false
       return
     }
@@ -61,30 +68,33 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
   }, [])
 
   const count = points.length
-  const hasPrevious = points.some((point) => point.previous !== null && point.previous !== undefined)
-  const hasForecast = points.some((point) => point.forecast !== null && point.forecast !== undefined)
+  const hasPrevious = points.some((point) => hasValue(point.previous))
+  const hasForecast = points.some((point) => hasValue(point.forecast))
   const plotWidth = Math.max(0, width - PADDING.left - PADDING.right)
   const plotHeight = HEIGHT - PADDING.top - PADDING.bottom
   const allValues = points
     .flatMap((point) => [point.value, point.previous, point.forecast, point.high])
     .filter((value) => Number.isFinite(value))
   const yMax = niceMax(Math.max(0, ...allValues))
-  const x = (index) => PADDING.left + (count <= 1 ? plotWidth / 2 : (index * plotWidth) / (count - 1))
+  // One slot per day; bars, line points and labels sit in the middle of the slot
+  const slot = count > 0 ? plotWidth / count : 0
+  const barWidth = Math.max(1, Math.min(slot * 0.6, MAX_BAR))
+  const x = (index) => PADDING.left + slot * index + slot / 2
   const y = (value) => PADDING.top + plotHeight - (value / yMax) * plotHeight
   const baseline = PADDING.top + plotHeight
 
-  // The forecast line starts at the last real point, so the two lines join
-  const firstForecast = points.findIndex((point) => point.forecast !== null && point.forecast !== undefined)
+  // The forecast line starts at the top of the last real bar, so the two join
+  const firstForecast = points.findIndex((point) => hasValue(point.forecast))
   let forecastPath = ''
   let bandPath = ''
   if (firstForecast >= 0) {
     const forecastPoints = points
       .map((point, index) => ({ ...point, index }))
-      .filter((point) => point.forecast !== null && point.forecast !== undefined)
+      .filter((point) => hasValue(point.forecast))
     const join = points
       .slice(0, firstForecast)
       .map((point, index) => ({ ...point, index }))
-      .filter((point) => point.value !== null && point.value !== undefined)
+      .filter((point) => hasValue(point.value))
       .at(-1)
     const line = join ? [{ index: join.index, forecast: join.value }, ...forecastPoints] : forecastPoints
     forecastPath = line
@@ -105,10 +115,10 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
   function pointText(point) {
     if (!point) return ''
     const parts = [formatDayMonth(point.date)]
-    if (point.value !== null && point.value !== undefined) {
+    if (hasValue(point.value)) {
       parts.push(`${valueLabel}: ${formatValue(point.value)}`)
     }
-    if (point.previous !== null && point.previous !== undefined) {
+    if (hasValue(point.previous)) {
       parts.push(
         t('admin.analytics.chart.previousValue', {
           date: formatDayMonth(point.previousDate),
@@ -116,7 +126,7 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
         })
       )
     }
-    if (point.forecast !== null && point.forecast !== undefined) {
+    if (hasValue(point.forecast)) {
       parts.push(
         t('admin.analytics.chart.forecastValue', {
           value: formatValue(point.forecast),
@@ -128,12 +138,12 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
     return parts.join('; ')
   }
 
-  // Index of the day under the pointer
+  // Index of the day (slot) under the pointer
   function indexAt(clientX) {
     const rect = containerRef.current.getBoundingClientRect()
     const offset = clientX - rect.left - PADDING.left
-    if (count <= 1) return 0
-    return Math.min(count - 1, Math.max(0, Math.round((offset / plotWidth) * (count - 1))))
+    if (count <= 1 || slot <= 0) return 0
+    return Math.min(count - 1, Math.max(0, Math.floor(offset / slot)))
   }
 
   function handleKeyDown(event) {
@@ -154,10 +164,17 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
   }
 
   // Default point for the keyboard: the last day with a real value
-  const lastReal = points.findLastIndex((point) => point.value !== null && point.value !== undefined)
+  const lastReal = points.findLastIndex((point) => hasValue(point.value))
   const activePoint = active === null ? null : points[active]
   const tooltipLeft = active === null ? 0 : x(active)
   const tooltipOnRight = tooltipLeft < width / 2
+
+  // Date labels: the first starts at its bar, the ones near the right edge end there
+  function labelAnchor(index) {
+    if (x(index) - PADDING.left < 24) return 'start'
+    if (width - PADDING.right - x(index) < 24) return 'end'
+    return 'middle'
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -165,6 +182,7 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
         {width > 0 && (
           <>
             <svg width={width} height={HEIGHT} role="img" aria-label={label} className="block">
+              {/* Y axis: thin grid lines and values (as in the savings chart) */}
               {yTicks.map((tick) => (
                 <g key={tick}>
                   <line
@@ -172,33 +190,60 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
                     x2={width - PADDING.right}
                     y1={y(tick)}
                     y2={y(tick)}
-                    style={{ stroke: tick === 0 ? 'var(--chart-guide)' : 'var(--chart-grid)' }}
+                    className={tick === 0 ? 'stroke-input' : 'stroke-input/25'}
+                    strokeDasharray={tick === 0 ? undefined : '4 4'}
                   />
                   <text
-                    x={PADDING.left - 6}
+                    x={PADDING.left - 8}
                     y={y(tick)}
                     dy="0.35em"
                     textAnchor="end"
-                    className="text-xs"
-                    style={{ fill: 'var(--chart-axis)' }}
+                    className="fill-secondary text-micro"
                   >
                     {formatCompact(tick)}
                   </text>
                 </g>
               ))}
 
+              {/* The day under the pointer / keyboard: a soft accent column */}
+              {activePoint && (
+                <rect
+                  x={PADDING.left + slot * active}
+                  y={PADDING.top}
+                  width={slot}
+                  height={plotHeight}
+                  rx={Math.min(6, slot / 2)}
+                  className="fill-accent-soft"
+                />
+              )}
+
               {firstForecast >= 0 && (
                 <g>
                   <line
-                    x1={x(firstForecast)}
-                    x2={x(firstForecast)}
+                    x1={PADDING.left + slot * firstForecast}
+                    x2={PADDING.left + slot * firstForecast}
                     y1={PADDING.top}
                     y2={baseline}
                     strokeDasharray="2 4"
-                    style={{ stroke: 'var(--chart-guide)' }}
+                    className="stroke-secondary"
                   />
-                  <path d={bandPath} style={{ fill: 'var(--chart-band)' }} opacity={0.8} />
+                  <path d={bandPath} className="fill-accent-soft" />
                 </g>
+              )}
+
+              {/* Bars of the period */}
+              {points.map((point, index) =>
+                hasValue(point.value) && point.value > 0 ? (
+                  <rect
+                    key={point.date}
+                    x={x(index) - barWidth / 2}
+                    y={y(point.value)}
+                    width={barWidth}
+                    height={baseline - y(point.value)}
+                    rx={Math.min(4, barWidth / 2)}
+                    className="fill-accent"
+                  />
+                ) : null
               )}
 
               {hasPrevious && (
@@ -206,58 +251,35 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
                   d={linePath(points, 'previous', x, y)}
                   fill="none"
                   strokeWidth={1.5}
-                  strokeDasharray="2 3"
-                  style={{ stroke: 'var(--chart-previous)' }}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className="stroke-secondary"
                 />
               )}
-              <path
-                d={linePath(points, 'value', x, y)}
-                fill="none"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                style={{ stroke: 'var(--chart-actual)' }}
-              />
               {forecastPath && (
                 <path
                   d={forecastPath}
                   fill="none"
                   strokeWidth={2}
                   strokeDasharray="6 4"
-                  style={{ stroke: 'var(--chart-forecast)' }}
+                  strokeLinecap="round"
+                  className="stroke-accent"
                 />
               )}
 
-              {activePoint && (
-                <g>
-                  <line
-                    x1={x(active)}
-                    x2={x(active)}
-                    y1={PADDING.top}
-                    y2={baseline}
-                    style={{ stroke: 'var(--chart-guide)' }}
-                  />
-                  {['value', 'previous', 'forecast'].map((key) =>
-                    activePoint[key] !== null && activePoint[key] !== undefined ? (
-                      <circle
-                        key={key}
-                        cx={x(active)}
-                        cy={y(activePoint[key])}
-                        r={4}
-                        strokeWidth={2}
-                        style={{
-                          fill: 'var(--color-white, #fff)',
-                          stroke:
-                            key === 'value'
-                              ? 'var(--chart-actual)'
-                              : key === 'previous'
-                                ? 'var(--chart-previous)'
-                                : 'var(--chart-forecast)',
-                        }}
-                      />
-                    ) : null
-                  )}
-                </g>
-              )}
+              {activePoint &&
+                ['previous', 'forecast'].map((key) =>
+                  hasValue(activePoint[key]) ? (
+                    <circle
+                      key={key}
+                      cx={x(active)}
+                      cy={y(activePoint[key])}
+                      r={4}
+                      strokeWidth={2}
+                      className={`fill-page ${key === 'previous' ? 'stroke-secondary' : 'stroke-accent'}`}
+                    />
+                  ) : null
+                )}
 
               {points.map((point, index) =>
                 index % labelStep === 0 ? (
@@ -265,9 +287,8 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
                     key={point.date}
                     x={x(index)}
                     y={HEIGHT - 8}
-                    textAnchor={index === 0 ? 'start' : 'middle'}
-                    className="text-xs"
-                    style={{ fill: 'var(--chart-axis)' }}
+                    textAnchor={labelAnchor(index)}
+                    className="fill-secondary text-micro"
                   >
                     {formatDayMonth(point.date)}
                   </text>
@@ -284,7 +305,7 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
               aria-valuemax={Math.max(0, count - 1)}
               aria-valuenow={active ?? Math.max(0, lastReal)}
               aria-valuetext={pointText(points[active ?? Math.max(0, lastReal)])}
-              className={`absolute inset-0 rounded-lg touch-pan-y ${focusRing}`}
+              className={`absolute inset-0 touch-pan-y rounded-2xl ${focusRing}`}
               onPointerMove={(event) => setActive(indexAt(event.clientX))}
               onPointerDown={(event) => setActive(indexAt(event.clientX))}
               onPointerLeave={(event) => {
@@ -297,30 +318,30 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
 
             {activePoint && (
               <div
-                className="pointer-events-none absolute top-1 z-10 max-w-[70%] rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs shadow-sm"
+                className="glass glass-overlay pointer-events-none absolute top-1 z-10 max-w-[70%] rounded-2xl px-3 py-2 text-caption"
                 style={
                   tooltipOnRight
-                    ? { left: Math.min(tooltipLeft + 10, width - 160) }
-                    : { right: Math.max(width - tooltipLeft + 10, 0) }
+                    ? { left: Math.min(tooltipLeft + 12, Math.max(0, width - 180)) }
+                    : { right: Math.max(width - tooltipLeft + 12, 0) }
                 }
                 aria-hidden="true"
               >
-                <p className="font-semibold">{formatDayMonth(activePoint.date)}</p>
-                {activePoint.value !== null && activePoint.value !== undefined && (
+                <p className="font-bold">{formatDayMonth(activePoint.date)}</p>
+                {hasValue(activePoint.value) && (
                   <p>
-                    {valueLabel}: {formatValue(activePoint.value)}
+                    {valueLabel}: <span className="font-bold text-accent">{formatValue(activePoint.value)}</span>
                   </p>
                 )}
-                {activePoint.previous !== null && activePoint.previous !== undefined && (
-                  <p className="text-gray-600">
+                {hasValue(activePoint.previous) && (
+                  <p className="text-secondary">
                     {t('admin.analytics.chart.previousValue', {
                       date: formatDayMonth(activePoint.previousDate),
                       value: formatValue(activePoint.previous),
                     })}
                   </p>
                 )}
-                {activePoint.forecast !== null && activePoint.forecast !== undefined && (
-                  <p className="text-gray-600">
+                {hasValue(activePoint.forecast) && (
+                  <p className="text-secondary">
                     {t('admin.analytics.chart.forecastValue', {
                       value: formatValue(activePoint.forecast),
                       low: formatValue(activePoint.low),
@@ -335,17 +356,17 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-secondary">
           <li className="flex items-center gap-1.5">
-            <svg width="20" height="8" aria-hidden="true">
-              <line x1="0" x2="20" y1="4" y2="4" strokeWidth="2" style={{ stroke: 'var(--chart-actual)' }} />
+            <svg width="12" height="12" aria-hidden="true">
+              <rect x="2" y="1" width="8" height="11" rx="2" className="fill-accent" />
             </svg>
             {t('admin.analytics.chart.legendActual')}
           </li>
           {hasPrevious && (
             <li className="flex items-center gap-1.5">
               <svg width="20" height="8" aria-hidden="true">
-                <line x1="0" x2="20" y1="4" y2="4" strokeWidth="1.5" strokeDasharray="2 3" style={{ stroke: 'var(--chart-previous)' }} />
+                <line x1="1" x2="19" y1="4" y2="4" strokeWidth="1.5" strokeLinecap="round" className="stroke-secondary" />
               </svg>
               {t('admin.analytics.chart.legendPrevious')}
             </li>
@@ -353,61 +374,75 @@ function SalesChart({ points, formatValue, label, valueLabel }) {
           {hasForecast && (
             <li className="flex items-center gap-1.5">
               <svg width="20" height="12" aria-hidden="true">
-                <rect x="0" y="0" width="20" height="12" style={{ fill: 'var(--chart-band)' }} />
-                <line x1="0" x2="20" y1="6" y2="6" strokeWidth="2" strokeDasharray="6 4" style={{ stroke: 'var(--chart-forecast)' }} />
+                <rect x="0" y="0" width="20" height="12" rx="3" className="fill-accent-soft" />
+                <line x1="1" x2="19" y1="6" y2="6" strokeWidth="2" strokeDasharray="6 4" className="stroke-accent" />
               </svg>
               {t('admin.analytics.chart.legendForecast')}
             </li>
           )}
         </ul>
-        <button
-          type="button"
-          className={btnSmall}
+        <Button
+          variant="secondary"
+          size="s"
           aria-expanded={showTable}
           aria-controls={tableId}
           onClick={() => setShowTable((value) => !value)}
         >
           {showTable ? t('admin.analytics.chart.hideTable') : t('admin.analytics.chart.showTable')}
-        </button>
+        </Button>
       </div>
 
       {showTable && (
-        <div id={tableId} className="relative max-h-80 overflow-auto rounded-lg border border-gray-200" tabIndex={0} role="region" aria-label={label}>
-          <table className="w-full text-sm text-left">
+        <div
+          id={tableId}
+          role="region"
+          aria-label={label}
+          tabIndex={0}
+          className={`glass relative max-h-80 overflow-auto rounded-2xl px-4 ${focusRing}`}
+        >
+          <table className="admin-table">
             <caption className="sr-only">{label}</caption>
-            <thead className="sticky top-0 bg-white text-xs text-gray-600 border-b border-gray-200">
+            <thead className="sticky top-0 z-10 bg-page">
               <tr>
-                <th scope="col" className="py-2 px-3 font-medium">{t('admin.analytics.chart.date')}</th>
-                <th scope="col" className="py-2 px-3 font-medium text-right">{valueLabel}</th>
+                <th scope="col">{t('admin.analytics.chart.date')}</th>
+                <th scope="col" className="text-right">
+                  {valueLabel}
+                </th>
                 {hasPrevious && (
-                  <th scope="col" className="py-2 px-3 font-medium text-right">{t('admin.analytics.chart.legendPrevious')}</th>
+                  <th scope="col" className="text-right">
+                    {t('admin.analytics.chart.legendPrevious')}
+                  </th>
                 )}
                 {hasForecast && (
-                  <th scope="col" className="py-2 px-3 font-medium text-right">{t('admin.analytics.chart.legendForecast')}</th>
+                  <th scope="col" className="text-right">
+                    {t('admin.analytics.chart.legendForecast')}
+                  </th>
                 )}
               </tr>
             </thead>
             <tbody>
               {points.map((point) => (
-                <tr key={point.date} className="border-b border-gray-200 last:border-b-0">
-                  <th scope="row" className="py-1.5 px-3 font-normal whitespace-nowrap">{formatDayMonth(point.date)}</th>
-                  <td className="py-1.5 px-3 text-right whitespace-nowrap">
-                    {point.value === null || point.value === undefined ? '—' : formatValue(point.value)}
+                <tr key={point.date}>
+                  <th scope="row" className="whitespace-nowrap text-body-s text-primary">
+                    {formatDayMonth(point.date)}
+                  </th>
+                  <td className="whitespace-nowrap text-right tabular-nums">
+                    {hasValue(point.value) ? formatValue(point.value) : '—'}
                   </td>
                   {hasPrevious && (
-                    <td className="py-1.5 px-3 text-right whitespace-nowrap">
-                      {point.previous === null || point.previous === undefined ? '—' : formatValue(point.previous)}
+                    <td className="whitespace-nowrap text-right tabular-nums">
+                      {hasValue(point.previous) ? formatValue(point.previous) : '—'}
                     </td>
                   )}
                   {hasForecast && (
-                    <td className="py-1.5 px-3 text-right whitespace-nowrap">
-                      {point.forecast === null || point.forecast === undefined
-                        ? '—'
-                        : t('admin.analytics.chart.forecastCell', {
+                    <td className="whitespace-nowrap text-right tabular-nums">
+                      {hasValue(point.forecast)
+                        ? t('admin.analytics.chart.forecastCell', {
                             value: formatValue(point.forecast),
                             low: formatValue(point.low),
                             high: formatValue(point.high),
-                          })}
+                          })
+                        : '—'}
                     </td>
                   )}
                 </tr>

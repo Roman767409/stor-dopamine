@@ -5,21 +5,25 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import api from '../api'
-import AnalyticsControls from '../components/analytics/AnalyticsControls'
-import AnalyticsIcon from '../components/analytics/AnalyticsIcon'
-import { CategoryDonut, SellerBars } from '../components/analytics/Breakdown'
+import AnalyticsControls, { ToggleChip } from '../components/analytics/AnalyticsControls'
+import { CategoryBars, SellerBars } from '../components/analytics/Breakdown'
 import InsightsPanel from '../components/analytics/InsightsPanel'
 import KpiCards from '../components/analytics/KpiCards'
 import ProductsTable from '../components/analytics/ProductsTable'
 import SalesChart from '../components/analytics/SalesChart'
 import { DemandPlan, ExtrasStats } from '../components/analytics/SideBlocks'
 import ErrorState from '../components/ErrorState'
+import { Badge, Chip } from '../components/ui/Badge'
+import Button from '../components/ui/Button'
+import Dropdown from '../components/ui/Dropdown'
+import GlassSurface from '../components/ui/GlassSurface'
+import SkeletonBlock from '../components/ui/Skeleton'
+import { IconInfo } from '../components/ui/icons'
 import useAdminRequest from '../hooks/useAdminRequest'
-import { DEFAULT_DAYS, presetPeriod, previousPeriod, shiftIso, todayIso } from '../utils/analyticsPeriod'
+import { DEFAULT_DAYS, periodDays, presetPeriod, previousPeriod, shiftIso, todayIso } from '../utils/analyticsPeriod'
 import { getErrorKey, isForbidden } from '../utils/apiErrors'
 import { readBlobError, saveBlob } from '../utils/download'
 import { formatDayMonth, formatDecimal, formatDp, formatNumber } from '../utils/format'
-import { btnSmall, cardClass, focusRing, inputClass, labelClass } from '../utils/styles'
 
 const BASE = '/api/admin/analytics'
 const METRICS = ['revenue', 'orders', 'units']
@@ -36,16 +40,13 @@ const TAB_DEFAULTS = {
   none: { sort: 'units', order: 'asc' },
 }
 
-const segment = (active) =>
-  `px-3 py-1.5 text-sm font-medium rounded-full ${active ? 'bg-gray-900 text-white' : 'bg-gray-200 hover:bg-gray-300'} ${focusRing}`
-
-// Gray pulsing block while a section loads
+// Placeholder block while a section loads (neutral/soft with the shimmer)
 function Skeleton({ height = 160 }) {
   const { t } = useTranslation()
   return (
     <div role="status">
       <span className="sr-only">{t('common.loading')}</span>
-      <div className="animate-pulse rounded-xl bg-gray-200" style={{ height }} aria-hidden="true" />
+      <SkeletonBlock className="rounded-2xl" style={{ height }} />
     </div>
   )
 }
@@ -62,18 +63,36 @@ function Block({ request, height, children }) {
   )
 }
 
-function Section({ id, title, actions, className = '', children }) {
-  return (
-    <section aria-labelledby={id} className={`${cardClass} min-w-0 ${className}`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id={id} className="text-xl font-bold">
-          {title}
-        </h2>
-        {actions}
-      </div>
-      {children}
-    </section>
+// A block of the page: a glass card with an H4 title and optional actions on the right;
+// `plain` drops the card (the products block puts its table into a card of its own)
+function Section({ id, title, actions, plain = false, className = '', children }) {
+  const header = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 id={id} className="text-h4">
+        {title}
+      </h2>
+      {actions}
+    </div>
   )
+  if (plain) {
+    return (
+      <section aria-labelledby={id} className={`min-w-0 ${className}`}>
+        {header}
+        {children}
+      </section>
+    )
+  }
+  return (
+    <GlassSurface as="section" aria-labelledby={id} className={`min-w-0 p-5 sm:p-6 ${className}`}>
+      {header}
+      {children}
+    </GlassSurface>
+  )
+}
+
+// Secondary text under a block (hints, empty states)
+function Note({ className = '', children }) {
+  return <p className={`text-body-s text-secondary ${className}`}>{children}</p>
 }
 
 function AdminAnalyticsPage() {
@@ -248,17 +267,25 @@ function AdminAnalyticsPage() {
         />
 
         {noSales && (
-          <div role="status" className="flex gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm">
-            <AnalyticsIcon name="info" className="w-5 h-5 mt-0.5" />
+          <GlassSurface role="status" radius="lg" className="flex gap-3 p-4 text-body-s">
+            <span className="insight-icon">
+              <IconInfo />
+            </span>
             <div>
-              <p className="font-semibold">{t('admin.analytics.empty.title')}</p>
-              <p className="text-gray-600">{t('admin.analytics.empty.text')}</p>
+              <p className="font-bold">{t('admin.analytics.empty.title')}</p>
+              <p className="text-secondary">{t('admin.analytics.empty.text')}</p>
             </div>
-          </div>
+          </GlassSurface>
         )}
 
         <Block request={summary} height={220}>
-          {(data) => <KpiCards kpis={data.kpis} compare={compare} />}
+          {(data) => (
+            <KpiCards
+              kpis={data.kpis}
+              compare={compare}
+              periodLabel={t('admin.analytics.period.days', { count: periodDays(period.from, period.to) })}
+            />
+          )}
         </Block>
 
         <Section
@@ -267,34 +294,26 @@ function AdminAnalyticsPage() {
           actions={
             <div role="group" aria-label={t('admin.analytics.chart.metric')} className="flex flex-wrap gap-2">
               {METRICS.map((item) => (
-                <button key={item} type="button" aria-pressed={metric === item} onClick={() => setMetric(item)} className={segment(metric === item)}>
+                <Chip key={item} variant="jelly" selected={metric === item} onClick={() => setMetric(item)}>
                   {t(`admin.analytics.chart.metrics.${item}`)}
-                </button>
+                </Chip>
               ))}
             </div>
           }
         >
-          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                role="switch"
-                checked={showForecast}
-                disabled={!forecastAvailable}
-                onChange={(event) => setShowForecast(event.target.checked)}
-                className={`w-4 h-4 accent-gray-900 ${focusRing}`}
-              />
+          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <ToggleChip pressed={showForecast} onChange={setShowForecast} disabled={!forecastAvailable}>
               {t('admin.analytics.forecast.toggle')}
-            </label>
+            </ToggleChip>
             {showForecast && forecastAvailable && (
               <div role="group" aria-label={t('admin.analytics.forecast.horizon')} className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-gray-600" aria-hidden="true">
+                <span className="text-caption text-secondary" aria-hidden="true">
                   {t('admin.analytics.forecast.horizon')}
                 </span>
                 {HORIZONS.map((days) => (
-                  <button key={days} type="button" aria-pressed={horizon === days} onClick={() => setHorizon(days)} className={segment(horizon === days)}>
+                  <Chip key={days} variant="jelly" selected={horizon === days} onClick={() => setHorizon(days)}>
                     {t('admin.analytics.period.days', { count: days })}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             )}
@@ -306,20 +325,18 @@ function AdminAnalyticsPage() {
             )}
           </Block>
 
-          <div className="mt-4 text-sm" aria-live="polite">
-            {!forecastAvailable && showForecast && (
-              <p className="text-gray-600">{t('admin.analytics.forecast.notForOrders')}</p>
-            )}
+          <div className="mt-4 text-body-s" aria-live="polite">
+            {!forecastAvailable && showForecast && <Note>{t('admin.analytics.forecast.notForOrders')}</Note>}
             {forecastAvailable && showForecast && forecast.error && (
-              <p className="text-red-600">
+              <p className="text-error">
                 {t(forecast.error)}{' '}
-                <button type="button" onClick={forecast.retry} className={`underline ${focusRing}`}>
+                <button type="button" onClick={forecast.retry} className="card-link">
                   {t('common.tryAgain')}
                 </button>
               </p>
             )}
             {forecastAvailable && showForecast && forecastData?.status === 'INSUFFICIENT_DATA' && (
-              <p className="text-gray-600">
+              <p className="text-secondary">
                 {t('admin.analytics.forecast.insufficient', {
                   count: forecastData.params.min_history_days,
                   days: forecastData.history_days,
@@ -327,8 +344,8 @@ function AdminAnalyticsPage() {
               </p>
             )}
             {forecastShown && (
-              <div className="flex gap-2 text-gray-700">
-                <AnalyticsIcon name="info" className="w-4 h-4 mt-0.5" />
+              <div className="flex gap-2 text-secondary">
+                <IconInfo size={18} className="mt-0.5 shrink-0 text-accent" />
                 <p>
                   {t(`admin.analytics.forecast.methods.${forecastData.method}`, {
                     defaultValue: t('admin.analytics.forecast.methods.default'),
@@ -350,40 +367,37 @@ function AdminAnalyticsPage() {
           </Block>
         </Section>
 
-        <Section id="analytics-products" title={t('admin.analytics.products.title')}>
-          <div className="mb-4 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <Section id="analytics-products" title={t('admin.analytics.products.title')} plain>
+          <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div role="group" aria-label={t('admin.analytics.products.view')} className="flex flex-wrap gap-2">
               {PRODUCT_TABS.map((item) => (
-                <button key={item} type="button" aria-pressed={tab === item} onClick={() => chooseTab(item)} className={segment(tab === item)}>
+                <Chip key={item} variant="jelly" selected={tab === item} onClick={() => chooseTab(item)}>
                   {t(`admin.analytics.products.tabs.${item}`)}
-                </button>
+                </Chip>
               ))}
             </div>
-            <div className="flex flex-col gap-1 sm:w-64">
-              <label htmlFor="analytics-category" className={labelClass}>
-                {t('common.category')}
-              </label>
-              <select
-                id="analytics-category"
-                value={categoryId ?? ''}
-                onChange={(event) => selectCategory(event.target.value ? Number(event.target.value) : null)}
-                className={inputClass}
-              >
-                <option value="">{t('admin.analytics.products.allCategories')}</option>
-                {categories.map((category) => (
-                  <option key={category.category_id} value={category.category_id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Dropdown
+              id="analytics-category"
+              label={t('common.category')}
+              value={categoryId === null ? '' : String(categoryId)}
+              options={[
+                { value: '', label: t('admin.analytics.products.allCategories') },
+                ...categories.map((category) => ({ value: String(category.category_id), label: category.name })),
+              ]}
+              onChange={(value) => selectCategory(value ? Number(value) : null)}
+              align="end"
+              className="sm:w-64"
+              menuClassName="min-w-full"
+            />
           </div>
-          <p className="mb-3 text-xs text-gray-600">{t(`admin.analytics.products.tabHints.${tab}`)}</p>
+          <p className="mb-3 text-caption text-secondary">{t(`admin.analytics.products.tabHints.${tab}`)}</p>
 
           <Block request={products} height={300}>
             {() =>
               tabProducts.length === 0 ? (
-                <p className="py-8 text-center text-sm text-gray-600">{t(`admin.analytics.products.empty.${tab}`)}</p>
+                <GlassSurface className="px-4 py-10 text-center">
+                  <Note>{t(`admin.analytics.products.empty.${tab}`)}</Note>
+                </GlassSurface>
               ) : (
                 <>
                   <ProductsTable
@@ -395,16 +409,17 @@ function AdminAnalyticsPage() {
                     caption={t(`admin.analytics.products.tabs.${tab}`)}
                   />
                   {tabProducts.length > PRODUCTS_PREVIEW && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="s"
                       onClick={() => setShowAllProducts((value) => !value)}
                       aria-expanded={showAllProducts}
-                      className={`mt-4 ${btnSmall}`}
+                      className="mt-4"
                     >
                       {showAllProducts
                         ? t('admin.analytics.products.showLess')
                         : t('admin.analytics.products.showAll', { count: tabProducts.length })}
-                    </button>
+                    </Button>
                   )}
                 </>
               )
@@ -412,14 +427,14 @@ function AdminAnalyticsPage() {
           </Block>
         </Section>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Section id="analytics-categories" title={t('admin.analytics.breakdown.categories')}>
             <Block request={summary} height={180}>
               {(data) =>
                 data.categories.length === 0 ? (
-                  <p className="text-sm text-gray-600">{t('admin.analytics.breakdown.empty')}</p>
+                  <Note>{t('admin.analytics.breakdown.empty')}</Note>
                 ) : (
-                  <CategoryDonut categories={data.categories} selectedId={categoryId} onSelect={selectCategory} />
+                  <CategoryBars categories={data.categories} selectedId={categoryId} onSelect={selectCategory} />
                 )
               }
             </Block>
@@ -428,7 +443,7 @@ function AdminAnalyticsPage() {
             <Block request={summary} height={180}>
               {(data) =>
                 data.sellers.length === 0 ? (
-                  <p className="text-sm text-gray-600">{t('admin.analytics.breakdown.empty')}</p>
+                  <Note>{t('admin.analytics.breakdown.empty')}</Note>
                 ) : (
                   <SellerBars sellers={data.sellers} />
                 )
@@ -437,24 +452,28 @@ function AdminAnalyticsPage() {
           </Section>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Section id="analytics-demand" title={t('admin.analytics.demand.title', { count: 30 })}>
             <Block request={forecast} height={200}>
               {(data) =>
                 data.status === 'OK' ? (
                   <DemandPlan forecast={data} />
                 ) : (
-                  <p className="text-sm text-gray-600">
+                  <Note>
                     {t('admin.analytics.forecast.insufficient', {
                       count: data.params.min_history_days,
                       days: data.history_days,
                     })}
-                  </p>
+                  </Note>
                 )
               }
             </Block>
           </Section>
-          <Section id="analytics-extras" title={t('admin.analytics.extras.title')}>
+          <Section
+            id="analytics-extras"
+            title={t('admin.analytics.extras.title')}
+            actions={<Badge>{t('extras.simulated')}</Badge>}
+          >
             <Block request={summary} height={160}>
               {(data) => <ExtrasStats extras={data.extras} />}
             </Block>
