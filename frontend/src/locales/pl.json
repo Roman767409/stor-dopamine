@@ -845,8 +845,6 @@
       "breakdown": {
         "categories": "Przychód według kategorii",
         "sellers": "Przychód według sprzedawców",
-        "categoriesLabel": "Udział w przychodzie według kategorii: {{list}}",
-        "total": "Razem, DP",
         "noSeller": "Bez sprzedawcy",
         "empty": "Brak sprzedaży w tym okresie."
       },

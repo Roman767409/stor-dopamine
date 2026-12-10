@@ -795,8 +795,6 @@
       "breakdown": {
         "categories": "Revenue by category",
         "sellers": "Revenue by seller",
-        "categoriesLabel": "Share of revenue by category: {{list}}",
-        "total": "Total, DP",
         "noSeller": "No seller",
         "empty": "No sales in this period."
       },
