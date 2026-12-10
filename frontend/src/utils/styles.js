@@ -1,23 +1,24 @@
-// Shared Tailwind class sets, copied from the existing pages so new screens look the same
+// Shared class sets for the pages. They point at the design-system classes (styles/ui.css),
+// so every page that uses them gets the new look in all three themes.
+// For new code prefer the components in components/ui (Button, IconButton, Dropdown ...).
 
-// Visible keyboard focus for buttons and links
+// Visible keyboard focus for links and small controls (design: border/focus, 2px)
 export const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900'
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 
-// Dark main button (AuthPage submit)
-export const btnPrimary = `bg-gray-900 hover:bg-gray-700 text-white rounded-full px-6 py-3 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-900 ${focusRing}`
+// Main action: accent ("jelly") button, size M
+export const btnPrimary = 'btn btn-accent btn-m'
 
-// Light gray rounded button (Home, Cart), same height as the dark one
-export const btnSecondary = `bg-gray-200 hover:bg-gray-300 rounded-full px-6 py-3 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200 ${focusRing}`
+// Second action: glass button, size M (same height as the main one)
+export const btnSecondary = 'btn btn-secondary btn-m'
 
-// Small light gray button (Cart "Remove")
-export const btnSmall = `bg-gray-200 hover:bg-gray-300 rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-200 ${focusRing}`
+// Small glass button, size S (tables, lists, "Remove")
+export const btnSmall = 'btn btn-secondary btn-s'
 
-// Underlined form field, label and error text (AuthPage)
-export const inputClass =
-  'w-full bg-transparent border-0 border-b border-gray-400 py-2 text-sm outline-none focus:border-gray-900'
-export const labelClass = 'text-xs text-gray-700'
-export const errorClass = 'text-sm text-red-600'
+// Underlined form field, its label and error text
+export const inputClass = 'field-underline'
+export const labelClass = 'field-label'
+export const errorClass = 'field-error'
 
-// Bordered content card (same border color as the header and cart rows)
-export const cardClass = 'border border-gray-200 rounded-xl p-4 md:p-6'
+// Content card: glass surface, radius 24
+export const cardClass = 'glass rounded-3xl p-4 md:p-6'

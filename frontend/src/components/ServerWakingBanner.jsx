@@ -1,17 +1,15 @@
 // Notice shown when the free-hosted backend takes long to answer the first request
 import { useTranslation } from 'react-i18next'
+import Spinner from './ui/Spinner'
 
 function ServerWakingBanner() {
   const { t } = useTranslation()
   return (
     <div
       role="status"
-      className="mb-6 flex items-center gap-3 bg-gray-100 border border-gray-200 rounded-xl px-4 py-3 text-sm"
+      className="glass mb-6 flex items-center gap-3 rounded-2xl px-4 py-3 text-body-s"
     >
-      <span
-        className="shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 border-t-gray-900 animate-spin"
-        aria-hidden="true"
-      />
+      <Spinner size={20} decorative />
       <p>{t('common.serverWaking')}</p>
     </div>
   )

@@ -8,7 +8,7 @@ function ConfirmModal({ title, text, confirmLabel, isBusy = false, onConfirm, on
   const { t } = useTranslation()
   return (
     <Modal title={title} onClose={onCancel}>
-      <p className="text-gray-600">{text}</p>
+      <p className="text-body-m text-secondary">{text}</p>
       <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
         <button type="button" onClick={onCancel} disabled={isBusy} className={btnSecondary}>
           {t('common.cancel')}

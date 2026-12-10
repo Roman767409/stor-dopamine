@@ -1,16 +1,20 @@
-// Error block with a message and a "Try again" button
+// Error block: an alert icon in a glass circle, the message (state/error) and "Try again"
 import { useTranslation } from 'react-i18next'
-import { btnSecondary } from '../utils/styles'
+import Button from './ui/Button'
+import { IconAlert } from './ui/icons'
 
 function ErrorState({ message, onRetry }) {
   const { t } = useTranslation()
   return (
-    <div role="alert" className="flex flex-col items-center text-center gap-4 py-16">
-      <p className="text-red-600 font-medium">{message}</p>
+    <div role="alert" className="flex flex-col items-center gap-4 py-16 text-center">
+      <div className="empty-icon glass text-error" aria-hidden="true">
+        <IconAlert />
+      </div>
+      <p className="max-w-sm text-body-m font-semibold text-error">{message}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className={btnSecondary}>
+        <Button variant="secondary" size="s" onClick={onRetry}>
           {t('common.tryAgain')}
-        </button>
+        </Button>
       )}
     </div>
   )

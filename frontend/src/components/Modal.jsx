@@ -1,6 +1,9 @@
-// Base modal dialog: dark backdrop, closes on Esc and on a click outside the panel.
-// Tab and Shift+Tab stay inside the dialog while it is open.
+// Base modal dialog: glass panel with Shadow/Overlay L over the overlay/scrim backdrop
+// (DESIGN.md, "Випадаючі списки й оверлеї"). Closes on Esc and on a click outside the panel.
+// Tab and Shift+Tab stay inside the dialog while it is open. The × in the header closes it too.
 import { useEffect, useId, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { IconClose } from './ui/icons'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -28,6 +31,7 @@ function trapFocus(event, panel) {
 }
 
 function Modal({ title, onClose, children }) {
+  const { t } = useTranslation()
   const titleId = useId()
   const panelRef = useRef(null)
   const onCloseRef = useRef(onClose)
@@ -57,10 +61,11 @@ function Modal({ title, onClose, children }) {
     }
   }, [])
 
-  // z-[60]: the modal dialog also covers the chat window and its button (z-50)
+  // z-[60]: the modal dialog also covers the chat window and its button (z-50).
+  // The panel keeps the glass edge; the inner block scrolls when the content is too tall.
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-gray-900/50 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -71,12 +76,19 @@ function Modal({ title, onClose, children }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-md max-h-full overflow-y-auto bg-white rounded-xl shadow-md p-6 outline-none"
+        className="glass glass-overlay flex w-full max-w-md max-h-full flex-col rounded-[32px] shadow-overlay-l outline-none"
       >
-        <h2 id={titleId} className="text-xl font-bold mb-4">
-          {title}
-        </h2>
-        {children}
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8">
+          <div className="mb-4 flex items-start justify-between gap-4">
+            <h2 id={titleId} className="text-modal">
+              {title}
+            </h2>
+            <button type="button" onClick={onClose} aria-label={t('common.close')} className="ghost-close -mr-2 mt-0.5 h-9 w-9">
+              <IconClose />
+            </button>
+          </div>
+          {children}
+        </div>
       </div>
     </div>
   )

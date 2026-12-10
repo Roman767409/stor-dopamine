@@ -1,30 +1,13 @@
-// Password field with an eye button that shows or hides the typed text.
-// `className` styles the input itself, so the field keeps the look of the page it is used on.
+// Password field with an eye button that shows or hides the typed text. The eye is closed
+// while the password is hidden and open while it is shown (DESIGN.md, "Поля вводу").
+// `className` styles the input itself, so the field keeps the look of the page it is used on;
+// without it the input is the design's underline field.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { focusRing } from '../utils/styles'
+import { focusRing, inputClass } from '../utils/styles'
+import { IconEye, IconEyeClosed } from './ui/icons'
 
-function EyeIcon({ crossed }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="w-4 h-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
-      <circle cx="12" cy="12" r="3" />
-      {crossed && <path d="M4 4l16 16" />}
-    </svg>
-  )
-}
-
-function PasswordInput({ className = '', ...inputProps }) {
+function PasswordInput({ className = inputClass, ...inputProps }) {
   const { t } = useTranslation()
   const [isVisible, setIsVisible] = useState(false)
   const inputRef = useRef(null)
@@ -56,7 +39,7 @@ function PasswordInput({ className = '', ...inputProps }) {
         spellCheck={false}
         autoCapitalize="none"
         autoCorrect="off"
-        className={`block w-full pr-9 [&::-ms-reveal]:hidden ${className}`}
+        className={`block w-full pr-10 [&::-ms-reveal]:hidden ${className}`}
       />
       <button
         type="button"
@@ -65,9 +48,9 @@ function PasswordInput({ className = '', ...inputProps }) {
         // Keeps the focus (and the phone keyboard) in the field while the button is pressed
         onMouseDown={(event) => event.preventDefault()}
         onClick={handleToggle}
-        className={`absolute inset-y-0 right-0 w-8 flex items-center justify-center rounded text-gray-600 hover:text-gray-900 ${focusRing}`}
+        className={`absolute inset-y-0 right-0 w-9 flex items-center justify-center rounded-md text-secondary hover:text-primary ${focusRing}`}
       >
-        <EyeIcon crossed={isVisible} />
+        {isVisible ? <IconEye /> : <IconEyeClosed />}
       </button>
     </div>
   )
