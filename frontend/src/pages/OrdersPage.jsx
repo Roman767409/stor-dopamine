@@ -1,7 +1,7 @@
 // "My orders" screen: paginated list of the current user's orders from GET /api/orders
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import api from '../api'
 import EmptyState from '../components/EmptyState'
 import ErrorState from '../components/ErrorState'
@@ -11,7 +11,8 @@ import StatusBadge from '../components/StatusBadge'
 import { getErrorKey } from '../utils/apiErrors'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { formatDp, formatLocalDate } from '../utils/format'
-import { btnSmall, cardClass } from '../utils/styles'
+import Pagination from '../components/Pagination'
+import { IconPackage } from '../components/ui/icons'
 
 const PAGE_SIZE = 10
 
@@ -24,7 +25,6 @@ function parsePage(value) {
 function OrdersPage() {
   const { t, i18n } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const navigate = useNavigate()
   // Page lives in the URL so "Back" from order details returns to the same page
   const page = parsePage(searchParams.get('page'))
   const [attempt, setAttempt] = useState(0)
@@ -86,10 +86,11 @@ function OrdersPage() {
 
       {!isLoading && !error && orders.length === 0 && (
         <EmptyState
+          icon={<IconPackage />}
           title={t('orders.emptyTitle')}
           text={t('orders.emptyText')}
           actionLabel={t('common.goToShop')}
-          onAction={() => navigate('/shop')}
+          actionTo="/shop"
         />
       )}
 
@@ -99,21 +100,21 @@ function OrdersPage() {
             {orders.map((order) => (
               <li
                 key={order.order_id}
-                className={`${cardClass} flex flex-col md:flex-row md:items-center gap-4 md:gap-6`}
+                className="glass flex flex-col gap-4 rounded-3xl p-5 md:flex-row md:items-center md:gap-6 md:px-6"
               >
-                <dl className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:items-center">
+                <dl className="grid min-w-0 flex-1 grid-cols-2 gap-4 sm:grid-cols-4 sm:items-center">
                   <div>
-                    <dt className="text-xs text-gray-600">{t('orders.date')}</dt>
-                    <dd className="font-medium">{formatLocalDate(order.created_at)}</dd>
+                    <dt className="text-caption text-secondary">{t('orders.date')}</dt>
+                    <dd className="text-label-m font-bold">{formatLocalDate(order.created_at)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-gray-600">{t('common.trackingNumber')}</dt>
-                    <dd className="font-medium break-all">{order.tracking_number}</dd>
+                    <dt className="text-caption text-secondary">{t('common.trackingNumber')}</dt>
+                    <dd className="text-label-m font-bold break-all">{order.tracking_number}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-gray-600">{t('common.total')}</dt>
-                    <dd className="font-bold whitespace-nowrap">{formatDp(order.total_price)}</dd>
-                    <dd className="text-xs text-gray-600">
+                    <dt className="text-caption text-secondary">{t('common.total')}</dt>
+                    <dd className="text-price whitespace-nowrap">{formatDp(order.total_price)}</dd>
+                    <dd className="text-micro text-secondary">
                       {t('common.itemsCount', { count: order.items_count })}
                     </dd>
                   </div>
@@ -124,18 +125,15 @@ function OrdersPage() {
                     </dd>
                   </div>
                 </dl>
-                <div className="flex gap-2 shrink-0">
-                  <Link
-                    to={`/orders/${order.order_id}`}
-                    className={`flex-1 text-center ${btnSmall}`}
-                  >
+                <div className="flex shrink-0 gap-3">
+                  <Link to={`/orders/${order.order_id}`} className="btn btn-secondary btn-s flex-1">
                     {t('orders.details')}
                   </Link>
                   {/* Same as the success page: the order goes in state for the tracking screen */}
                   <Link
                     to={`/tracking/${order.tracking_number}`}
                     state={{ order }}
-                    className={`flex-1 text-center ${btnSmall}`}
+                    className="btn btn-accent btn-s flex-1"
                   >
                     {t('orders.track')}
                   </Link>
@@ -144,29 +142,7 @@ function OrdersPage() {
             ))}
           </ul>
 
-          {totalPages > 1 && (
-            <nav aria-label={t('common.pagination')} className="mt-10 flex items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => goToPage(page - 1)}
-                disabled={page <= 1}
-                className={btnSmall}
-              >
-                {t('common.previous')}
-              </button>
-              <span className="text-sm font-medium">
-                {t('common.pageOf', { page, total: totalPages })}
-              </span>
-              <button
-                type="button"
-                onClick={() => goToPage(page + 1)}
-                disabled={page >= totalPages}
-                className={btnSmall}
-              >
-                {t('common.next')}
-              </button>
-            </nav>
-          )}
+          <Pagination page={page} totalPages={totalPages} onChange={goToPage} className="mt-10" />
         </>
       )}
     </PageContainer>

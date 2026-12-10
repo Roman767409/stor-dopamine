@@ -5,13 +5,15 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../api'
 import ErrorState from '../components/ErrorState'
-import LoadingSkeleton from '../components/LoadingSkeleton'
 import PageContainer from '../components/PageContainer'
 import StatusBadge from '../components/StatusBadge'
 import { getErrorKey } from '../utils/apiErrors'
 import { formatLocalDateTime } from '../utils/format'
 import { getStatusLabel } from '../utils/orderStatus'
-import { btnPrimary, cardClass, errorClass, inputClass, labelClass } from '../utils/styles'
+import Button from '../components/ui/Button'
+import GlassSurface from '../components/ui/GlassSurface'
+import Skeleton from '../components/ui/Skeleton'
+import { IconCheck } from '../components/ui/icons'
 
 const TRACKING_PATTERN = /^DS-[A-Z0-9]{10}$/
 const EXAMPLE_NUMBER = 'DS-1A2B3C4D5E'
@@ -116,40 +118,47 @@ function TrackingPage() {
   const parcel = current?.parcel ?? null
 
   return (
-    <PageContainer title={t('tracking.title')}>
-      <form onSubmit={handleSubmit} noValidate className="max-w-xl flex flex-col gap-1">
-        <label htmlFor="tracking-number" className={labelClass}>
+    <PageContainer title={t('tracking.title')} subtitle={t('tracking.subtitle')}>
+      <form onSubmit={handleSubmit} noValidate className="flex max-w-xl flex-col">
+        <label htmlFor="tracking-number" className="sr-only">
           {t('common.trackingNumber')}
         </label>
-        <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-          <input
-            id="tracking-number"
-            type="text"
-            placeholder={EXAMPLE_NUMBER}
-            autoComplete="off"
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value)
-              setFormError('')
-            }}
-            aria-invalid={error ? 'true' : undefined}
-            aria-describedby={error ? 'tracking-error' : undefined}
-            className={`${inputClass} uppercase placeholder:normal-case`}
-          />
-          <button type="submit" className={`shrink-0 ${btnPrimary}`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className={`field-pill sm:min-h-[50px] ${error ? 'is-invalid' : ''}`}>
+              <input
+                id="tracking-number"
+                type="text"
+                placeholder={t('tracking.placeholder', { example: EXAMPLE_NUMBER })}
+                autoComplete="off"
+                value={value}
+                onChange={(event) => {
+                  setValue(event.target.value)
+                  setFormError('')
+                }}
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? 'tracking-error' : undefined}
+                className="uppercase placeholder:normal-case"
+              />
+            </div>
+            {error && (
+              <p id="tracking-error" role="alert" className="field-error mt-1.5 px-5">
+                {error}
+              </p>
+            )}
+          </div>
+          <Button type="submit" className="shrink-0">
             {t('tracking.track')}
-          </button>
+          </Button>
         </div>
-        {error && (
-          <p id="tracking-error" role="alert" className={`mt-2 ${errorClass}`}>
-            {error}
-          </p>
-        )}
       </form>
 
       {isLoading && !formError && (
-        <div className="mt-10 max-w-xl">
-          <LoadingSkeleton variant="list" count={2} />
+        <div className="mt-8 max-w-md">
+          <Skeleton className="h-80 w-full rounded-3xl" />
+          <span role="status" className="sr-only">
+            {t('common.loading')}
+          </span>
         </div>
       )}
 
@@ -160,9 +169,9 @@ function TrackingPage() {
       )}
 
       {parcel && !formError && (
-        <section className={`mt-10 max-w-xl ${cardClass}`} aria-labelledby="parcel-title">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-            <h2 id="parcel-title" className="text-xl font-bold break-all">
+        <GlassSurface as="section" className="mt-8 max-w-md p-6" aria-labelledby="parcel-title">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="parcel-title" className="text-h4 break-all">
               {parcel.tracking_number}
             </h2>
             {/* Polite live region: screen readers hear the status when polling changes it */}
@@ -178,34 +187,26 @@ function TrackingPage() {
               const isDone = step.is_reached && !isCurrent
               const isLast = index === parcel.timeline.length - 1
 
-              let dotClass = 'bg-white border-2 border-gray-300'
-              if (isCurrent) dotClass = 'bg-green-400 text-white ring-4 ring-green-100'
-              else if (isDone) dotClass = 'bg-gray-900 text-white'
-
-              let labelColor = 'text-gray-500'
-              if (isCurrent) labelColor = 'text-green-700'
-              else if (isDone) labelColor = 'text-gray-900'
-
               return (
-                <li key={step.status} className={`relative flex gap-4 ${isLast ? '' : 'pb-8'}`}>
+                <li key={step.status} className={`relative flex gap-4 ${isLast ? '' : 'pb-6'}`}>
                   {!isLast && (
                     <span
-                      className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${isDone ? 'bg-gray-900' : 'bg-gray-200'}`}
+                      className={`absolute bottom-0 left-[11px] top-6 w-0.5 ${isDone ? 'bg-accent' : 'bg-input/30'}`}
                       aria-hidden="true"
                     />
                   )}
                   <span
-                    className={`relative z-10 w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${dotClass}`}
+                    className={`timeline-dot ${isCurrent ? 'is-current' : isDone ? 'is-done' : ''}`}
                     aria-hidden="true"
                   >
-                    {(isDone || isCurrent) && '✓'}
+                    {(isDone || isCurrent) && <IconCheck />}
                   </span>
                   <div className="flex flex-col">
-                    <span className={`font-semibold ${labelColor}`}>
+                    <span className={`text-body-m font-bold ${isCurrent ? 'text-accent' : step.is_reached ? '' : 'text-secondary'}`}>
                       {getStatusLabel(step.status, t)}
                       {isCurrent && <span className="sr-only"> {t('tracking.currentStatus')}</span>}
                     </span>
-                    <span className="text-sm text-gray-600">
+                    <span className="text-caption text-secondary">
                       {step.is_reached
                         ? formatLocalDateTime(step.reached_at)
                         : t('tracking.expected', { date: formatLocalDateTime(step.reached_at) })}
@@ -216,13 +217,13 @@ function TrackingPage() {
             })}
           </ol>
 
-          <p className="mt-6 pt-4 border-t border-gray-200 text-sm">
-            <span className="text-gray-600">
+          <p className="mt-6 border-t border-input/35 pt-4 text-body-s">
+            <span className="text-secondary">
               {parcel.status === 'DELIVERED' ? t('tracking.delivered') : t('tracking.estimatedDelivery')}{' '}
             </span>
-            <span className="font-semibold">{formatLocalDateTime(parcel.estimated_delivery_at)}</span>
+            <span className="font-bold">{formatLocalDateTime(parcel.estimated_delivery_at)}</span>
           </p>
-        </section>
+        </GlassSurface>
       )}
     </PageContainer>
   )

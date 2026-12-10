@@ -1,12 +1,26 @@
+// Log in / sign up (screenshots 21-25): a big glass card with a gradient picture on the left
+// and the form on the right. Underline fields with labels, the eye in the password field,
+// L buttons (log in / create account, Continue with Google), "Forgot password?" and the switch
+// between the two modes. Errors sit under their fields; "Incorrect email or password" goes
+// under the password and turns both lines red. Signing up needs the "nothing here is real" box.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import PasswordInput from '../components/PasswordInput'
+import Button from '../components/ui/Button'
+import Checkbox from '../components/ui/Checkbox'
+import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
 import { getApiError, getErrorKey } from '../utils/apiErrors'
+import { inputClass } from '../utils/styles'
 
 const MIN_PASSWORD_LENGTH = 8
+// Enough to catch typos like "kasia@"; the server checks the address properly
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Server errors that belong to a field
+const CREDENTIALS_ERROR = 'errors.INVALID_CREDENTIALS'
+const EMAIL_TAKEN_ERROR = 'errors.EMAIL_ALREADY_EXISTS'
 
 // Translation key for a failed login or registration.
 // On registration VALIDATION_ERROR means the email or password breaks the server rules.
@@ -23,17 +37,22 @@ function AuthPage() {
   const [mode, setMode] = useState('login') // 'login' or 'register'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [agreed, setAgreed] = useState(false)
   // Errors are translation keys, translated while rendering
   const [fieldErrors, setFieldErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const isLogin = mode === 'login'
-  const submitLabel = isLogin ? t('common.logIn') : t('auth.signUp')
+  const submitLabel = isLogin ? t('common.logIn') : t('auth.createAccount')
 
   // The form is hidden while the saved session is checked
   if (isLoading) {
-    return <p className="text-center py-10">{t('common.loading')}</p>
+    return (
+      <main className="flex min-h-dvh items-center justify-center">
+        <Spinner />
+      </main>
+    )
   }
 
   // Already logged in: nothing to do on this page
@@ -45,9 +64,14 @@ function AuthPage() {
     const errors = {}
     if (email.trim() === '') {
       errors.email = 'auth.emailRequired'
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
+      errors.email = 'auth.emailInvalid'
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
       errors.password = 'auth.passwordTooShort'
+    }
+    if (!isLogin && !agreed) {
+      errors.agreed = 'auth.confirmRequired'
     }
     return errors
   }
@@ -80,24 +104,43 @@ function AuthPage() {
     setFieldErrors({})
   }
 
+  // Where each message goes: a taken email under the email, everything else under the password
+  const emailError = fieldErrors.email
+    ? t(fieldErrors.email)
+    : serverError === EMAIL_TAKEN_ERROR
+      ? t(serverError)
+      : ''
+  const passwordError = fieldErrors.password
+    ? t(fieldErrors.password, { count: MIN_PASSWORD_LENGTH })
+    : serverError && serverError !== EMAIL_TAKEN_ERROR
+      ? t(serverError)
+      : ''
+  const badCredentials = serverError === CREDENTIALS_ERROR
+  const emailInvalid = Boolean(emailError) || badCredentials
+  const passwordInvalid = Boolean(fieldErrors.password) || badCredentials
+  const linkClass =
+    'rounded-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+
   return (
-    <main className="min-h-screen bg-gray-300 px-4 py-16 flex items-center justify-center">
-      <div className="relative w-full max-w-[900px] bg-white rounded-3xl p-4 md:p-6 flex gap-6">
-        {/* This page has no Header, so the language is switched in the corner of the card */}
-        <LanguageSwitcher className="absolute top-4 right-4 md:top-6 md:right-6" />
+    <main className="flex min-h-dvh items-center justify-center px-4 py-8 sm:py-16">
+      <div className="glass grid w-full max-w-[920px] gap-6 rounded-[32px] p-3 sm:p-4 lg:grid-cols-2 lg:p-5">
+        {/* Decorative gradient picture; a short strip on phones and tablets */}
+        <div className="auth-art h-24 rounded-3xl sm:h-32 lg:h-auto lg:min-h-[520px]" aria-hidden="true" />
 
-        {/* Image placeholder, hidden on phones */}
-        <div className="hidden md:block md:w-1/2 min-h-[440px] bg-gray-300 rounded-2xl" />
-
-        <div className="w-full md:w-1/2 px-4 py-10 md:px-10 flex flex-col justify-center gap-10">
-          <div className="text-center">
-            <h1 className="text-3xl font-bold">{isLogin ? t('auth.welcome') : t('auth.signUpTitle')}</h1>
-            <p className="mt-2 text-xs text-gray-700">{t('auth.subtitle')}</p>
+        <div className="flex flex-col justify-center gap-8 px-3 pb-6 sm:px-8 lg:px-6 lg:py-8">
+          {/* This page has no header: the logo leads home, the language is switched here */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link to="/" className="site-logo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
+              DopamineStore
+            </Link>
+            <LanguageSwitcher />
           </div>
 
+          <h1 className="text-h1">{isLogin ? t('auth.welcome') : t('auth.signUpTitle')}</h1>
+
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="email" className="sr-only">
+            <div className="flex flex-col">
+              <label htmlFor="email" className={`field-label mb-1 ${emailInvalid ? 'is-invalid' : ''}`}>
                 {t('auth.email')}
               </label>
               <input
@@ -105,18 +148,22 @@ function AuthPage() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="youremail@gmail.com"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="bg-transparent border-0 border-b border-gray-400 py-2 text-sm outline-none focus:border-gray-900"
+                aria-invalid={emailInvalid ? 'true' : undefined}
+                aria-describedby={emailError ? 'email-error' : badCredentials ? 'password-error' : undefined}
+                className={inputClass}
               />
-              {fieldErrors.email && (
-                <p className="text-sm text-red-600">{t(fieldErrors.email)}</p>
+              {emailError && (
+                <p id="email-error" className="field-error mt-1.5">
+                  {emailError}
+                </p>
               )}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="password" className="text-xs text-gray-700">
+            <div className="flex flex-col">
+              <label htmlFor="password" className={`field-label mb-1 ${passwordInvalid ? 'is-invalid' : ''}`}>
                 {t('auth.password')}
               </label>
               <PasswordInput
@@ -125,44 +172,52 @@ function AuthPage() {
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="bg-transparent border-0 border-b border-gray-400 py-1 text-sm outline-none focus:border-gray-900"
+                aria-invalid={passwordInvalid ? 'true' : undefined}
+                aria-describedby={passwordError ? 'password-error' : undefined}
               />
-              {fieldErrors.password && (
-                <p className="text-sm text-red-600">
-                  {t(fieldErrors.password, { count: MIN_PASSWORD_LENGTH })}
+              {passwordError && (
+                <p id="password-error" role={serverError ? 'alert' : undefined} className="field-error mt-1.5">
+                  {passwordError}
                 </p>
               )}
-              <button type="button" className="self-end mt-2 text-xs text-gray-700 hover:underline">
-                {t('auth.forgotPassword')}
-              </button>
-            </div>
-
-            {serverError && <p className="text-sm text-red-600">{t(serverError)}</p>}
-
-            <div className="flex flex-col gap-2">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-gray-900 hover:bg-gray-700 text-white rounded-full px-6 py-3 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? t('common.loading') : submitLabel}
-              </button>
-
               {isLogin && (
-                <button
-                  type="button"
-                  title={t('auth.googleComingSoon')}
-                  className="w-full bg-gray-300 hover:bg-gray-400 rounded-full px-6 py-3 text-sm font-medium"
-                >
-                  {t('auth.googleLogin')}
+                <button type="button" title={t('auth.googleComingSoon')} className={`mt-3 self-end text-label-s ${linkClass}`}>
+                  {t('auth.forgotPassword')}
                 </button>
               )}
             </div>
+
+            {!isLogin && (
+              <div className="flex flex-col">
+                <Checkbox
+                  label={t('auth.nothingReal')}
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
+                  aria-invalid={fieldErrors.agreed ? 'true' : undefined}
+                  aria-describedby={fieldErrors.agreed ? 'agreed-error' : undefined}
+                  className="text-body-s"
+                />
+                {fieldErrors.agreed && (
+                  <p id="agreed-error" className="field-error mt-1.5 pl-[30px]">
+                    {t(fieldErrors.agreed)}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3">
+              <Button type="submit" size="l" loading={isSubmitting}>
+                {submitLabel}
+              </Button>
+              <Button variant="secondary" size="l" title={t('auth.googleComingSoon')}>
+                {t('auth.googleLogin')}
+              </Button>
+            </div>
           </form>
 
-          <p className="text-sm text-center text-gray-600">
+          <p className="text-center text-body-s text-secondary">
             {isLogin ? t('auth.noAccount') : t('auth.haveAccount')}{' '}
-            <button type="button" onClick={toggleMode} className="font-medium text-gray-900 underline">
+            <button type="button" onClick={toggleMode} className={linkClass}>
               {isLogin ? t('auth.signUp') : t('common.logIn')}
             </button>
           </p>
