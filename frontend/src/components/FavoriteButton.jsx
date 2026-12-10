@@ -1,32 +1,33 @@
-// Heart toggle for favorites: outlined when the product is not saved, filled when it is
+// Heart toggle for favorites: outlined when the product is not saved, filled (accent) when it is.
+// Variants: "inline" (28px, next to the name on a product card), "overlay" (36px glass circle
+// over an image), "plain" (36px glass circle), "large" (50px circle, in a row of M buttons).
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
-import { focusRing } from '../utils/styles'
 
 function HeartIcon({ filled }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-5 h-5"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.7-1.8 4.7-9.3 9.3-9.3 9.3z" />
+      <path d="M12 20s-7.5-4.6-8.9-9.4C2.2 7.4 4.3 4.5 7.4 4.5c2 0 3.6 1.1 4.6 2.7 1-1.6 2.6-2.7 4.6-2.7 3.1 0 5.2 2.9 4.3 6.1C19.5 15.4 12 20 12 20z" />
     </svg>
   )
 }
 
-// "overlay" sits on top of an image placeholder; "plain" matches the light gray buttons
 const VARIANTS = {
-  overlay: 'bg-white/90 hover:bg-white shadow-sm',
-  plain: 'bg-gray-200 hover:bg-gray-300',
+  inline: 'icon-ghost',
+  overlay: 'icon-btn glass-overlay',
+  plain: 'icon-btn',
+  large: 'icon-btn icon-btn-l',
 }
 
 function FavoriteButton({ productId, variant = 'overlay', className = '' }) {
@@ -54,9 +55,7 @@ function FavoriteButton({ productId, variant = 'overlay', className = '' }) {
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`w-9 h-9 shrink-0 flex items-center justify-center rounded-full disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTS[variant]} ${
-        active ? 'text-red-500' : 'text-gray-900'
-      } ${focusRing} ${className}`}
+      className={`${VARIANTS[variant] ?? VARIANTS.overlay} favorite-toggle ${active ? 'is-on' : ''} ${className}`}
     >
       <HeartIcon filled={active} />
     </button>
