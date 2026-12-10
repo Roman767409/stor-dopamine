@@ -9,7 +9,11 @@ import LoadingSkeleton from '../components/LoadingSkeleton'
 import { getErrorKey, isForbidden } from '../utils/apiErrors'
 import { summarizeLog } from '../utils/auditSummary'
 import { formatDp, formatLocalDateTime } from '../utils/format'
-import { btnSmall, errorClass, inputClass, labelClass } from '../utils/styles'
+import Pagination from '../components/Pagination'
+import Button from '../components/ui/Button'
+import Dropdown from '../components/ui/Dropdown'
+import { IconSearch } from '../components/ui/icons'
+import { errorClass, focusRing, labelClass } from '../utils/styles'
 
 const PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 300
@@ -28,6 +32,14 @@ function shortRequestId(requestId) {
 // First characters of the entity id; the full value goes into the title tooltip
 function shortEntityId(entityId) {
   return String(entityId).slice(0, ENTITY_ID_PREVIEW_LENGTH)
+}
+
+// Badge colors by the kind of action: removals red, creations green, changes accent
+function actionBadgeClass(action) {
+  if (/DELET|DEACTIV|REMOV|FAIL|REVOK/.test(action)) return 'bg-error-soft text-error'
+  if (/CREAT|PURCHAS|ACTIVAT|REGISTER|ADDED/.test(action)) return 'bg-success-soft text-success'
+  if (/UPDAT|RESET|CHANG|EDIT|SET/.test(action)) return 'bg-accent-soft text-accent'
+  return 'bg-neutral-soft text-primary'
 }
 
 function AdminLogsPage() {
@@ -136,95 +148,73 @@ function AdminLogsPage() {
   }
 
   if (forbidden) {
-    return (
-      <>
-        <h1 className="text-3xl font-bold mb-8">{t('admin.logs.title')}</h1>
-        <ErrorState message={t('errors.FORBIDDEN')} />
-      </>
-    )
+    return <ErrorState message={t('errors.FORBIDDEN')} />
   }
 
   const { items: logs, total, error, filterError } = result
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const dateError = !isLoading && filterError ? t(filterError) : ''
 
   return (
     <>
-      <h1 className="text-3xl font-bold mb-8">{t('admin.logs.title')}</h1>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 max-w-2xl">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="logs-action" className={labelClass}>
-            {t('admin.logs.actionType')}
-          </label>
-          <select
-            id="logs-action"
-            value={filters.action}
-            onChange={(event) => updateFilter('action', event.target.value)}
-            className={inputClass}
-          >
-            <option value="">{t('admin.logs.allActions')}</option>
-            {actions.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="logs-search" className={labelClass}>
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Dropdown
+          id="logs-action"
+          label={t('admin.logs.actionType')}
+          value={filters.action}
+          options={[{ value: '', label: t('admin.logs.allActions') }, ...actions.map((type) => ({ value: type, label: type }))]}
+          onChange={(value) => updateFilter('action', value)}
+          menuClassName="min-w-64"
+        />
+        <div className="flex flex-col">
+          <label htmlFor="logs-search" className={`${labelClass} mb-1.5`}>
             {t('admin.logs.userEmail')}
           </label>
-          <input
-            id="logs-search"
-            type="search"
-            placeholder="name@example.com"
-            maxLength={254}
-            value={actor}
-            onChange={(event) => setActor(event.target.value)}
-            className={inputClass}
-          />
+          <div className="field-pill">
+            <input
+              id="logs-search"
+              type="search"
+              placeholder="name@example.com"
+              maxLength={254}
+              value={actor}
+              onChange={(event) => setActor(event.target.value)}
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="logs-date-from" className={labelClass}>
-            {t('admin.logs.from')}
-          </label>
-          <input
-            id="logs-date-from"
-            type="date"
-            value={filters.dateFrom}
-            aria-invalid={filterError ? 'true' : undefined}
-            onChange={(event) => updateFilter('dateFrom', event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="logs-date-to" className={labelClass}>
-            {t('admin.logs.to')}
-          </label>
-          <input
-            id="logs-date-to"
-            type="date"
-            value={filters.dateTo}
-            aria-invalid={filterError ? 'true' : undefined}
-            onChange={(event) => updateFilter('dateTo', event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        {!isLoading && filterError && (
-          <p role="alert" className={`sm:col-span-2 ${errorClass}`}>
-            {t(filterError)}
+        {[
+          ['logs-date-from', 'admin.logs.from', 'dateFrom'],
+          ['logs-date-to', 'admin.logs.to', 'dateTo'],
+        ].map(([id, labelKey, name]) => (
+          <div key={id} className="flex flex-col">
+            <label htmlFor={id} className={`${labelClass} mb-1.5 ${dateError ? 'is-invalid' : ''}`}>
+              {t(labelKey)}
+            </label>
+            <div className="field-pill">
+              <input
+                id={id}
+                type="date"
+                value={filters[name]}
+                aria-invalid={dateError ? 'true' : undefined}
+                aria-describedby={dateError ? 'logs-date-error' : undefined}
+                onChange={(event) => updateFilter(name, event.target.value)}
+              />
+            </div>
+          </div>
+        ))}
+        {dateError && (
+          <p id="logs-date-error" role="alert" className={`${errorClass} -mt-2 px-5 sm:col-span-2 xl:col-span-2 xl:col-start-3`}>
+            {dateError}
           </p>
         )}
       </div>
 
       {isLoading && <LoadingSkeleton variant="list" />}
 
-      {!isLoading && error && (
-        <ErrorState message={t(error)} onRetry={() => setAttempt((value) => value + 1)} />
-      )}
+      {!isLoading && error && <ErrorState message={t(error)} onRetry={() => setAttempt((value) => value + 1)} />}
 
       {!isLoading && !error && logs.length === 0 && (
         <EmptyState
+          icon={<IconSearch />}
           title={t('admin.logs.emptyTitle')}
           text={hasFilters ? t('admin.logs.emptyText') : undefined}
           actionLabel={hasFilters ? t('common.resetFilters') : undefined}
@@ -234,119 +224,89 @@ function AdminLogsPage() {
 
       {!isLoading && !error && logs.length > 0 && (
         <>
-          <table className="w-full text-sm text-left">
-            <thead className="border-b border-gray-200 text-xs text-gray-600">
-              <tr>
-                <th scope="col" className="hidden sm:table-cell py-3 pr-4 font-medium">
-                  {t('admin.logs.time')}
-                </th>
-                <th scope="col" className="py-3 pr-4 sm:px-2 font-medium">
-                  {t('admin.logs.user')}
-                </th>
-                <th scope="col" className="py-3 px-2 font-medium">
-                  {t('admin.logs.action')}
-                </th>
-                <th scope="col" className="hidden lg:table-cell py-3 px-2 font-medium">
-                  {t('admin.logs.requestId')}
-                </th>
-                <th scope="col" className="py-3 pl-2 font-medium text-right">
-                  <span className="sr-only">{t('admin.logs.details')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log) => {
-                const isExpanded = expandedId === log.id
-                const detailsId = `details-${log.id}`
-                const hasDetails = log.details !== null && log.details !== undefined
-                const fullDetails = hasDetails ? JSON.stringify(log.details, null, 2) : ''
-                return (
-                  <Fragment key={log.id}>
-                    <tr className={`align-top ${isExpanded ? '' : 'border-b border-gray-200'}`}>
-                      <td className="hidden sm:table-cell py-4 pr-4 whitespace-nowrap text-gray-600">
-                        {formatLocalDateTime(log.created_at)}
-                      </td>
-                      <td className="py-4 pr-4 sm:px-2">
-                        <span className="break-all">{log.actor_email || '—'}</span>
-                        <span className="block sm:hidden text-xs text-gray-600">
-                          {formatLocalDateTime(log.created_at)}
-                        </span>
-                      </td>
-                      <td className="py-4 px-2">
-                        <span className="inline-block rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium break-all">
-                          {log.action}
-                        </span>
-                        {log.entity_id && (
-                          <span className="ml-2 text-xs text-gray-600" title={String(log.entity_id)}>
-                            {shortEntityId(log.entity_id)}
+          {/* Scrolls sideways inside the card when the screen is too narrow */}
+          <div
+            role="region"
+            aria-label={t('admin.logs.title')}
+            tabIndex={0}
+            className={`glass overflow-x-auto rounded-3xl px-4 py-2 sm:px-6 ${focusRing}`}
+          >
+            <table className="admin-table min-w-[40rem]">
+              <thead>
+                <tr>
+                  <th scope="col">{t('admin.logs.time')}</th>
+                  <th scope="col">{t('admin.logs.user')}</th>
+                  <th scope="col">{t('admin.logs.action')}</th>
+                  <th scope="col" className="hidden lg:table-cell">
+                    {t('admin.logs.requestId')}
+                  </th>
+                  <th scope="col" className="text-right">
+                    <span className="sr-only">{t('admin.logs.details')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.map((log) => {
+                  const isExpanded = expandedId === log.id
+                  const detailsId = `details-${log.id}`
+                  const hasDetails = log.details !== null && log.details !== undefined
+                  const fullDetails = hasDetails ? JSON.stringify(log.details, null, 2) : ''
+                  return (
+                    <Fragment key={log.id}>
+                      <tr>
+                        <td className="whitespace-nowrap text-secondary">{formatLocalDateTime(log.created_at)}</td>
+                        <td>
+                          <span className="break-all">{log.actor_email || '—'}</span>
+                        </td>
+                        <td>
+                          <span className={`badge break-all ${actionBadgeClass(log.action)}`}>{log.action}</span>
+                          {log.entity_id && (
+                            <span className="ml-2 text-micro text-secondary" title={String(log.entity_id)}>
+                              {shortEntityId(log.entity_id)}
+                            </span>
+                          )}
+                          <span className="mt-1 block text-micro text-secondary break-words">
+                            {summarizeLog(log, t, formatDp)}
                           </span>
-                        )}
-                        <span className="block mt-1 text-xs text-gray-600 break-words">
-                          {summarizeLog(log, t, formatDp)}
-                        </span>
-                      </td>
-                      <td
-                        className="hidden lg:table-cell py-4 px-2 text-gray-600 whitespace-nowrap"
-                        title={log.request_id || undefined}
-                      >
-                        {shortRequestId(log.request_id)}
-                      </td>
-                      <td className="py-3 pl-2 text-right">
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-controls={detailsId}
-                          onClick={() => setExpandedId(isExpanded ? null : log.id)}
-                          className={btnSmall}
+                        </td>
+                        <td
+                          className="hidden whitespace-nowrap text-secondary lg:table-cell"
+                          title={log.request_id || undefined}
                         >
-                          {isExpanded ? t('admin.logs.hide') : t('admin.logs.show')}
-                        </button>
-                      </td>
-                    </tr>
-                    {isExpanded && (
-                      <tr className="border-b border-gray-200">
-                        <td colSpan={5} className="pb-4">
-                          <p className="text-xs text-gray-600 mb-2 lg:hidden break-all">
-                            {t('admin.logs.requestIdValue', { id: log.request_id || '—' })}
-                          </p>
-                          <pre
-                            id={detailsId}
-                            className="bg-gray-100 rounded-xl p-4 text-xs whitespace-pre-wrap break-all"
+                          {shortRequestId(log.request_id)}
+                        </td>
+                        <td className="text-right">
+                          <Button
+                            variant="secondary"
+                            size="s"
+                            aria-expanded={isExpanded}
+                            aria-controls={detailsId}
+                            onClick={() => setExpandedId(isExpanded ? null : log.id)}
                           >
-                            {hasDetails ? fullDetails : t('admin.logs.noDetails')}
-                          </pre>
+                            {isExpanded ? t('admin.logs.hide') : t('admin.logs.show')}
+                          </Button>
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
+                      {isExpanded && (
+                        <tr className="border-t-0">
+                          <td colSpan={5} className="pt-0">
+                            <p className="mb-2 text-micro text-secondary break-all lg:hidden">
+                              {t('admin.logs.requestIdValue', { id: log.request_id || '—' })}
+                            </p>
+                            <pre id={detailsId} className="code-block">
+                              {hasDetails ? fullDetails : t('admin.logs.noDetails')}
+                            </pre>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
 
-          {totalPages > 1 && (
-            <nav aria-label={t('common.pagination')} className="mt-10 flex items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => setPage(page - 1)}
-                disabled={page <= 1}
-                className={btnSmall}
-              >
-                {t('common.previous')}
-              </button>
-              <span className="text-sm font-medium">
-                {t('common.pageOf', { page, total: totalPages })}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage(page + 1)}
-                disabled={page >= totalPages}
-                className={btnSmall}
-              >
-                {t('common.next')}
-              </button>
-            </nav>
-          )}
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} className="mt-8" />
         </>
       )}
     </>

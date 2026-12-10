@@ -32,7 +32,12 @@ export function ExtrasStats({ extras }) {
         count: extras.themes_purchased,
         value: formatNumber(extras.themes_purchased),
       }),
-      value: formatDp(extras.themes_dp_spent),
+      // Paid with the test card; DP only for purchases from before the card payment
+      value: formatEur(extras.themes_revenue_eur ?? 0),
+      note:
+        extras.themes_dp_spent > 0
+          ? t('admin.analytics.extras.themesDp', { dp: formatDp(extras.themes_dp_spent) })
+          : null,
     },
   ]
   return (

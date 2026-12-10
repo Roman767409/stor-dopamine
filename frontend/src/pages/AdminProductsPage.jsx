@@ -14,7 +14,12 @@ import { getErrorKey, isForbidden } from '../utils/apiErrors'
 import { formatDp, formatPercent } from '../utils/format'
 import { localizedTitle, sameTranslations } from '../utils/productTranslations'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
-import { btnPrimary, btnSmall, errorClass, inputClass, labelClass } from '../utils/styles'
+import AdminHeaderActions from '../components/AdminHeaderActions'
+import Pagination from '../components/Pagination'
+import Button from '../components/ui/Button'
+import Dropdown from '../components/ui/Dropdown'
+import { IconPackage, IconSearch } from '../components/ui/icons'
+import { errorClass, focusRing } from '../utils/styles'
 
 const PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 300
@@ -29,11 +34,7 @@ const STATUS_OPTIONS = [
 function ActiveBadge({ isActive }) {
   const { t } = useTranslation()
   return (
-    <span
-      className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
-        isActive ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700'
-      }`}
-    >
+    <span className={`badge ${isActive ? 'bg-success-soft text-success' : 'bg-neutral-soft text-primary'}`}>
       {isActive ? t('admin.products.active') : t('admin.products.inactive')}
     </span>
   )
@@ -262,12 +263,7 @@ function AdminProductsPage() {
   }
 
   if (forbidden) {
-    return (
-      <>
-        <h1 className="text-3xl font-bold mb-8">{t('admin.products.title')}</h1>
-        <ErrorState message={t('errors.FORBIDDEN')} />
-      </>
-    )
+    return <ErrorState message={t('errors.FORBIDDEN')} />
   }
 
   const { items: products, total, error } = result
@@ -275,48 +271,39 @@ function AdminProductsPage() {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <h1 className="text-3xl font-bold">{t('admin.products.title')}</h1>
-        <button type="button" onClick={() => openForm('new')} className={btnPrimary}>
-          {t('admin.products.add')}
-        </button>
-      </div>
+      <AdminHeaderActions>
+        <Button onClick={() => openForm('new')}>{t('admin.products.add')}</Button>
+      </AdminHeaderActions>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 max-w-2xl">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="products-search" className={labelClass}>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <label htmlFor="products-search" className="sr-only">
             {t('common.search')}
           </label>
-          <input
-            id="products-search"
-            type="search"
-            placeholder={t('admin.products.searchPlaceholder')}
-            maxLength={100}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className={inputClass}
-          />
+          <div className="field-pill">
+            <IconSearch />
+            <input
+              id="products-search"
+              type="search"
+              placeholder={t('admin.products.searchPlaceholder')}
+              maxLength={100}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="products-status" className={labelClass}>
-            {t('common.status')}
-          </label>
-          <select
-            id="products-status"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value)
-              setPage(1)
-            }}
-            className={inputClass}
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.key)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Dropdown
+          id="products-status"
+          label={t('common.status')}
+          hideLabel
+          value={status}
+          options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.key) }))}
+          onChange={(value) => {
+            setStatus(value)
+            setPage(1)
+          }}
+          className="sm:w-52"
+        />
       </div>
 
       {actionError && (
@@ -331,6 +318,7 @@ function AdminProductsPage() {
 
       {!showSkeleton && !error && products.length === 0 && (
         <EmptyState
+          icon={<IconPackage />}
           title={t('admin.products.emptyTitle')}
           text={query || status ? t('admin.products.emptyFiltered') : t('admin.products.emptyText')}
           actionLabel={query || status ? t('common.resetFilters') : undefined}
@@ -340,128 +328,87 @@ function AdminProductsPage() {
 
       {!showSkeleton && !error && products.length > 0 && (
         <>
-          <table className="w-full text-sm text-left">
-            <thead className="border-b border-gray-200 text-xs text-gray-600">
-              <tr>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  {t('admin.products.columnTitle')}
-                </th>
-                <th scope="col" className="hidden sm:table-cell py-3 px-2 font-medium">
-                  {t('common.category')}
-                </th>
-                <th scope="col" className="py-3 px-2 font-medium text-right">
-                  {t('common.price')}
-                </th>
-                <th scope="col" className="hidden md:table-cell py-3 px-2 font-medium">
-                  {t('common.status')}
-                </th>
-                <th scope="col" className="py-3 pl-2 font-medium text-right">
-                  <span className="sr-only">{t('admin.products.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((product) => (
-                <tr key={product.id} className="border-b border-gray-200 align-top">
-                  <td className="py-4 pr-4">
-                    {/* The list shows the title in the UI language; the form edits the base one */}
-                    <span
-                      className={`font-medium break-words ${product.is_active ? '' : 'text-gray-500'}`}
-                    >
-                      {localizedTitle(product, language)}
-                    </span>
-                    {product.seller && (
-                      <span className="block text-xs text-gray-600 break-words">
-                        {t('product.soldBy', { seller: product.seller })}
-                      </span>
-                    )}
-                    {/* On narrow screens category and status move under the title */}
-                    <span className="block sm:hidden text-xs text-gray-600">
-                      {product.category?.name}
-                    </span>
-                    <span className="block md:hidden mt-1">
-                      <ActiveBadge isActive={product.is_active} />
-                    </span>
-                  </td>
-                  <td className="hidden sm:table-cell py-4 px-2 text-gray-600">
-                    {product.category?.name}
-                  </td>
-                  <td className="py-4 px-2 text-right whitespace-nowrap">
-                    {formatDp(product.price)}
-                    {/* Margin of the list price when the admin-only cost is known */}
-                    {product.cost_price !== null && product.cost_price !== undefined && product.price > 0 && (
-                      <span className="block text-xs text-gray-600">
-                        {t('admin.products.margin', {
-                          value: formatPercent(((product.price - product.cost_price) / product.price) * 100),
-                        })}
-                      </span>
-                    )}
-                  </td>
-                  <td className="hidden md:table-cell py-4 px-2">
-                    <ActiveBadge isActive={product.is_active} />
-                  </td>
-                  <td className="py-3 pl-2">
-                    <div className="flex flex-col lg:flex-row justify-end items-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openForm(product)}
-                        disabled={isBusy}
-                        className={btnSmall}
-                      >
-                        {t('admin.products.edit')}
-                      </button>
-                      {product.is_active ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionError(null)
-                            setToDeactivate(product)
-                          }}
-                          disabled={isBusy}
-                          className={btnSmall}
-                        >
-                          {t('admin.products.deactivate')}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleActivate(product)}
-                          disabled={isBusy}
-                          className={btnSmall}
-                        >
-                          {t('admin.products.activate')}
-                        </button>
-                      )}
-                    </div>
-                  </td>
+          {/* Scrolls sideways inside the card when the screen is too narrow */}
+          <div
+            role="region"
+            aria-label={t('admin.products.title')}
+            tabIndex={0}
+            className={`glass overflow-x-auto rounded-3xl px-4 py-2 sm:px-6 ${focusRing}`}
+          >
+            <table className="admin-table min-w-[36rem]">
+              <thead>
+                <tr>
+                  <th scope="col">{t('admin.products.columnTitle')}</th>
+                  <th scope="col">{t('common.category')}</th>
+                  <th scope="col" className="text-right">
+                    {t('common.price')}
+                  </th>
+                  <th scope="col">{t('common.status')}</th>
+                  <th scope="col" className="text-right">
+                    <span className="sr-only">{t('admin.products.actions')}</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {products.map((product) => (
+                  <tr key={product.id}>
+                    <td className="min-w-44 max-w-64">
+                      {/* The list shows the title in the UI language; the form edits the base one */}
+                      <span className={`block font-bold break-words ${product.is_active ? '' : 'text-secondary'}`}>
+                        {localizedTitle(product, language)}
+                      </span>
+                      {product.seller && (
+                        <span className="block text-micro text-secondary break-words">
+                          {t('product.soldBy', { seller: product.seller })}
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-secondary">{product.category?.name}</td>
+                    <td className="whitespace-nowrap text-right">
+                      <span className="font-semibold">{formatDp(product.price)}</span>
+                      {/* Margin of the list price when the admin-only cost is known */}
+                      {product.cost_price !== null && product.cost_price !== undefined && product.price > 0 && (
+                        <span className="block text-micro text-secondary">
+                          {t('admin.products.margin', {
+                            value: formatPercent(((product.price - product.cost_price) / product.price) * 100),
+                          })}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <ActiveBadge isActive={product.is_active} />
+                    </td>
+                    <td>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button variant="secondary" size="s" onClick={() => openForm(product)} disabled={isBusy}>
+                          {t('admin.products.edit')}
+                        </Button>
+                        {product.is_active ? (
+                          <Button
+                            variant="secondary"
+                            size="s"
+                            onClick={() => {
+                              setActionError(null)
+                              setToDeactivate(product)
+                            }}
+                            disabled={isBusy}
+                          >
+                            {t('admin.products.deactivate')}
+                          </Button>
+                        ) : (
+                          <Button size="s" onClick={() => handleActivate(product)} disabled={isBusy}>
+                            {t('admin.products.activate')}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-          {totalPages > 1 && (
-            <nav aria-label={t('common.pagination')} className="mt-10 flex items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => setPage(page - 1)}
-                disabled={page <= 1}
-                className={btnSmall}
-              >
-                {t('common.previous')}
-              </button>
-              <span className="text-sm font-medium">
-                {t('common.pageOf', { page, total: totalPages })}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage(page + 1)}
-                disabled={page >= totalPages}
-                className={btnSmall}
-              >
-                {t('common.next')}
-              </button>
-            </nav>
-          )}
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} className="mt-8" />
         </>
       )}
 

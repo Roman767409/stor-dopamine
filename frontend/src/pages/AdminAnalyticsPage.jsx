@@ -105,12 +105,8 @@ function AdminAnalyticsPage() {
   const forecast = useAdminRequest(`${BASE}/forecast`, { horizon, to: forecastTo }, 'admin.analytics.loadError')
 
   if (exportForbidden || [summary, previousSummary, products, insights, forecast].some((r) => r.forbidden)) {
-    return (
-      <>
-        <h1 className="text-3xl font-bold mb-8">{t('admin.analytics.title')}</h1>
-        <ErrorState message={t('errors.FORBIDDEN')} />
-      </>
-    )
+    // The page title comes from AdminLayout
+    return <ErrorState message={t('errors.FORBIDDEN')} />
   }
 
   function choosePreset(days) {
@@ -237,8 +233,7 @@ function AdminAnalyticsPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold mb-6">{t('admin.analytics.title')}</h1>
-
+      {/* The page title (H1) comes from AdminLayout */}
       <div className="flex flex-col gap-6">
         <AnalyticsControls
           period={period}
