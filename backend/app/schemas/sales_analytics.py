@@ -87,6 +87,9 @@ class ExtrasOut(BaseModel):
     ad_rewards_granted: int
     ad_rewards_dp: float
     themes_purchased: int
+    # Simulated EUR of the themes bought with the test card
+    themes_revenue_eur: float
+    # DP of the themes bought before the card payment (older audit entries)
     themes_dp_spent: float
 
 

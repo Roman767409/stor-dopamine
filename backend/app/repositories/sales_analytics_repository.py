@@ -163,7 +163,8 @@ def get_sellers(db: Session, start: datetime, end: datetime) -> list[Row]:
 
 
 # Extras activity from the audit log: paid DP packs (their simulated EUR price),
-# DP granted for ads and bought themes. Amounts are stored as exact decimal text.
+# DP granted for ads and bought themes (simulated EUR; purchases from before the card
+# payment were paid in DP and keep their DP price). Amounts are exact decimal text.
 def get_extras(db: Session, start: datetime, end: datetime) -> Row:
     def amount(key: str):
         return cast(AuditLog.details[key].astext, Numeric(14, 2))
@@ -185,6 +186,9 @@ def get_extras(db: Session, start: datetime, end: datetime) -> Row:
                 "ad_rewards_dp"
             ),
             func.count(AuditLog.id).filter(is_theme).label("themes"),
+            func.coalesce(func.sum(amount("price_eur")).filter(is_theme), 0).label(
+                "themes_eur"
+            ),
             func.coalesce(func.sum(amount("price_dp")).filter(is_theme), 0).label(
                 "themes_dp"
             ),

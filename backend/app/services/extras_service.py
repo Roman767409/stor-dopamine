@@ -117,7 +117,7 @@ def get_overview(db: Session, user: User) -> dict:
         "themes": [
             {
                 "id": theme_id,
-                "price_dp": THEMES[theme_id].price_dp if theme_id in THEMES else Decimal("0"),
+                "price_eur": THEMES[theme_id].price_eur if theme_id in THEMES else None,
                 "owned": theme_id in owned,
                 "active": theme_id == user.active_theme,
             }
@@ -218,13 +218,29 @@ def _theme_result(user: User) -> dict:
     }
 
 
-# Buys a theme for DP. Returns (result, created); a repeated Idempotency-Key
-# returns the current state and changes nothing.
+# Result of a theme purchase: the current state and the payment of the audit entry.
+# Entries from before the card payment (themes bought for DP) have no EUR price.
+def _theme_purchase_result(entry, user: User) -> dict:
+    price = entry.details.get("price_eur")
+    return {
+        **_theme_result(user),
+        "theme": entry.details.get("theme"),
+        "price_eur": Decimal(price) if price is not None else None,
+        "currency": CURRENCY,
+        "payment_id": entry.details.get("payment_id"),
+    }
+
+
+# Buys a theme with a simulated card payment, like the paid pack: the charge comes
+# first, then the theme and the audit entry in one transaction. No DP are spent.
+# Returns (result, created); a repeated Idempotency-Key returns the first purchase
+# with the current state and changes nothing.
 def purchase_theme(
     db: Session,
     user_id: uuid.UUID,
     theme_id: str,
     idempotency_key: str,
+    provider: PaymentProvider,
     request_id: str | None = None,
 ) -> tuple[dict, bool]:
     if theme_id == DEFAULT_THEME:
@@ -234,25 +250,34 @@ def purchase_theme(
         raise _error(404, "THEME_NOT_FOUND", "Theme not found")
 
     match = {"idempotency_key": idempotency_key}
-    if audit_repository.find_user_entry(db, user_id, THEME_PURCHASED, match) is not None:
-        return _theme_result(db.get(User, user_id)), False
+    existing = audit_repository.find_user_entry(db, user_id, THEME_PURCHASED, match)
+    if existing is not None:
+        return _theme_purchase_result(existing, db.get(User, user_id)), False
+
+    # Nothing is charged for a theme the user already has
+    if theme.id in (db.get(User, user_id).owned_themes or []):
+        raise _error(409, "THEME_ALREADY_OWNED", "This theme is already owned")
+
+    # Charged before the row lock, as for the paid pack: the provider is idempotent by
+    # the same key, so a retry never charges twice. No card data exists here.
+    payment = provider.charge(theme.price_eur, idempotency_key)
+    if not payment.approved:
+        raise _error(402, "PAYMENT_DECLINED", "The payment was declined")
 
     try:
         user = user_repository.get_for_update(db, user_id)
-        if audit_repository.find_user_entry(db, user_id, THEME_PURCHASED, match) is not None:
+        # Re-check under the lock: a concurrent request with the same key may have won
+        existing = audit_repository.find_user_entry(db, user_id, THEME_PURCHASED, match)
+        if existing is not None:
             db.rollback()
-            return _theme_result(db.get(User, user_id)), False
-
+            return _theme_purchase_result(existing, db.get(User, user_id)), False
+        # A parallel purchase with another key may have won as well
         if theme.id in (user.owned_themes or []):
             raise _error(409, "THEME_ALREADY_OWNED", "This theme is already owned")
-        # Same error as checkout when the balance is too low
-        if user.virtual_balance < theme.price_dp:
-            raise _error(400, "INSUFFICIENT_FUNDS", "Not enough DP to buy the theme")
 
-        user.virtual_balance -= theme.price_dp
         # A new list, so SQLAlchemy sees the JSONB change
         user.owned_themes = [*(user.owned_themes or []), theme.id]
-        audit_service.record(
+        entry = audit_service.record(
             db,
             actor=user,
             action=THEME_PURCHASED,
@@ -261,9 +286,11 @@ def purchase_theme(
             request_id=request_id,
             details={
                 "theme": theme.id,
-                "price_dp": _amount(theme.price_dp),
+                "price_eur": _amount(theme.price_eur),
+                "currency": CURRENCY,
+                "payment_provider": payment.provider,
+                "payment_id": payment.payment_id,
                 "idempotency_key": idempotency_key,
-                "new_balance": _amount(user.virtual_balance),
             },
         )
         db.commit()
@@ -271,7 +298,7 @@ def purchase_theme(
         db.rollback()
         raise
     db.refresh(user)
-    return _theme_result(user), True
+    return _theme_purchase_result(entry, user), True
 
 
 # Selects one of the owned themes; choosing the active one again changes nothing

@@ -359,6 +359,8 @@ def test_summary_extras_come_from_the_audit_log(client, iso):
     for _ in range(2):
         w.audit("DP_PACK_PURCHASED", {"price_eur": "2.00", "dp_amount": "1000.00"}, inside)
     w.audit("AD_REWARD_GRANTED", {"dp_amount": "1000.00"}, inside)
+    # One theme bought with the test card, one older purchase paid in DP
+    w.audit("THEME_PURCHASED", {"theme": "winter", "price_eur": "5.00", "currency": "EUR"}, inside)
     w.audit("THEME_PURCHASED", {"theme": "winter", "price_dp": "1500.00"}, inside)
     # Outside the period
     w.audit("DP_PACK_PURCHASED", {"price_eur": "2.00", "dp_amount": "1000.00"}, END)
@@ -369,7 +371,8 @@ def test_summary_extras_come_from_the_audit_log(client, iso):
         "dp_packs_dp": 2000.0,
         "ad_rewards_granted": 1,
         "ad_rewards_dp": 1000.0,
-        "themes_purchased": 1,
+        "themes_purchased": 2,
+        "themes_revenue_eur": 5.0,
         "themes_dp_spent": 1500.0,
     }
 

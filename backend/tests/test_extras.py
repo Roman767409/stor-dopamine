@@ -90,8 +90,8 @@ def buy_pack(client, headers, key=None, **kwargs):
     return client.post(PACK_URL, headers={**headers, "Idempotency-Key": key or new_key()}, **kwargs)
 
 
-def buy_theme(client, headers, key=None, url=THEME_URL):
-    return client.post(url, headers={**headers, "Idempotency-Key": key or new_key()})
+def buy_theme(client, headers, key=None, url=THEME_URL, **kwargs):
+    return client.post(url, headers={**headers, "Idempotency-Key": key or new_key()}, **kwargs)
 
 
 def start_ad(client, headers) -> str:
@@ -134,8 +134,8 @@ def test_overview_of_a_new_user(client, account):
         "balance": 100000.0,
         "active_theme": "classic",
         "themes": [
-            {"id": "classic", "price_dp": 0.0, "owned": True, "active": True},
-            {"id": "winter", "price_dp": 1500.0, "owned": False, "active": False},
+            {"id": "classic", "price_eur": None, "owned": True, "active": True},
+            {"id": "winter", "price_eur": 5.0, "owned": False, "active": False},
         ],
         "packs": [
             {"id": "dp_pack_paid", "kind": "paid", "dp_amount": 1000.0, "price_eur": 2.0},
@@ -500,17 +500,27 @@ def test_buy_and_select_winter_theme(client, account, db_session):
     bought = buy_theme(client, headers, key)
 
     assert bought.status_code == 201, bought.text
-    assert bought.json() == {
+    body = bought.json()
+    # Paid with the simulated card: the DP balance does not change
+    assert body == {
         "active_theme": "classic",
         "owned_themes": ["classic", "winter"],
-        "new_balance": 98500.0,
+        "new_balance": 100000.0,
+        "theme": "winter",
+        "price_eur": 5.0,
+        "currency": "EUR",
+        "payment_id": body["payment_id"],
     }
+    assert body["payment_id"].startswith("sim_")
     [purchase] = entries(db_session, account, "THEME_PURCHASED")
+    assert purchase.request_id
     assert purchase.details == {
         "theme": "winter",
-        "price_dp": "1500.00",
+        "price_eur": "5.00",
+        "currency": "EUR",
+        "payment_provider": "simulated",
+        "payment_id": body["payment_id"],
         "idempotency_key": key,
-        "new_balance": "98500.00",
     }
 
     selected = client.put(THEME_SELECT_URL, json={"theme": "winter"}, headers=headers)
@@ -519,7 +529,7 @@ def test_buy_and_select_winter_theme(client, account, db_session):
     assert selected.json()["active_theme"] == "winter"
     assert get_me(client, headers)["active_theme"] == "winter"
     overview = client.get(EXTRAS_URL, headers=headers).json()
-    assert overview["themes"][1] == {"id": "winter", "price_dp": 1500.0, "owned": True, "active": True}
+    assert overview["themes"][1] == {"id": "winter", "price_eur": 5.0, "owned": True, "active": True}
     [change] = entries(db_session, account, "THEME_CHANGED")
     assert change.details == {"from": "classic", "to": "winter"}
 
@@ -535,33 +545,100 @@ def test_theme_purchase_same_key_twice_has_one_effect(client, account, db_sessio
 
     assert (first.status_code, second.status_code) == (201, 200)
     assert second.json() == first.json()
-    assert balance(client, account["headers"]) == 98500.0
+    assert balance(client, account["headers"]) == 100000.0
     assert len(entries(db_session, account, "THEME_PURCHASED")) == 1
 
 
-def test_owned_theme_cannot_be_bought_again(client, account):
+def test_owned_theme_cannot_be_bought_again(client, account, payment_provider):
     assert buy_theme(client, account["headers"]).status_code == 201
+    provider = payment_provider(RecordingProvider())
 
     again = buy_theme(client, account["headers"])
 
     assert again.status_code == 409
     assert error_code(again) == "THEME_ALREADY_OWNED"
-    assert balance(client, account["headers"]) == 98500.0
+    # Nothing is charged for a theme the user already has
+    assert provider.calls == []
+    assert balance(client, account["headers"]) == 100000.0
 
 
-def test_theme_with_insufficient_funds_changes_nothing(client, account, db_session):
+def test_theme_needs_no_dp(client, account, db_session):
+    # The theme is paid with the test card, so an empty DP balance does not matter
     user = db_session.get(User, uuid.UUID(account["user"]["id"]))
-    user.virtual_balance = Decimal("1499.99")
+    user.virtual_balance = Decimal("0.00")
     db_session.commit()
 
     response = buy_theme(client, account["headers"])
 
-    assert response.status_code == 400
-    assert error_code(response) == "INSUFFICIENT_FUNDS"
-    assert balance(client, account["headers"]) == 1499.99
+    assert response.status_code == 201, response.text
+    assert balance(client, account["headers"]) == 0.0
+    assert response.json()["owned_themes"] == ["classic", "winter"]
+
+
+def test_theme_purchase_never_takes_card_data(client, account, db_session, payment_provider):
+    provider = payment_provider(RecordingProvider())
+    key = new_key()
+    card = {"card_number": "4242424242424242", "cvc": "123", "expiry": "12/30"}
+
+    response = buy_theme(client, account["headers"], key, json=card)
+
+    assert response.status_code == 201
+    # The provider gets only the theme price and the key
+    assert provider.calls == [(Decimal("5.00"), key)]
+    [entry] = entries(db_session, account, "THEME_PURCHASED")
+    stored = str(entry.details)
+    for value in card.values():
+        assert value not in stored
+    assert "4242" not in response.text
+
+
+def test_declined_theme_payment_changes_nothing(client, account, db_session, payment_provider):
+    payment_provider(RecordingProvider(approved=False))
+
+    response = buy_theme(client, account["headers"])
+
+    assert response.status_code == 402
+    assert error_code(response) == "PAYMENT_DECLINED"
+    assert balance(client, account["headers"]) == 100000.0
     db_session.expire_all()
-    assert db_session.get(User, user.id).owned_themes == []
+    assert db_session.get(User, uuid.UUID(account["user"]["id"])).owned_themes == []
     assert entries(db_session, account) == []
+
+
+@pytest.mark.parametrize("headers", [{}, {"Idempotency-Key": "short"}])
+def test_theme_purchase_needs_a_valid_idempotency_key(client, account, db_session, headers):
+    response = client.post(THEME_URL, headers={**account["headers"], **headers})
+
+    assert response.status_code == 422
+    assert error_code(response) == "VALIDATION_ERROR"
+    assert entries(db_session, account) == []
+
+
+def test_replayed_theme_purchase_from_before_the_card_payment(client, account, db_session):
+    # A purchase recorded when the theme was bought for DP: the replay still answers
+    user = db_session.get(User, uuid.UUID(account["user"]["id"]))
+    user.owned_themes = ["winter"]
+    key = new_key()
+    db_session.add(
+        AuditLog(
+            actor_user_id=user.id,
+            actor_email=user.email,
+            action="THEME_PURCHASED",
+            entity_type="user",
+            entity_id=str(user.id),
+            details={"theme": "winter", "price_dp": "1500.00", "idempotency_key": key},
+        )
+    )
+    db_session.commit()
+
+    response = buy_theme(client, account["headers"], key)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["theme"] == "winter"
+    assert body["price_eur"] is None
+    assert body["payment_id"] is None
+    assert body["owned_themes"] == ["classic", "winter"]
 
 
 def test_select_theme_that_is_not_owned(client, account, db_session):
@@ -618,7 +695,8 @@ def test_extras_do_not_change_savings_or_orders(client, account, clock, make_pro
     assert buy_theme(client, headers).status_code == 201
 
     after = client.get("/api/analytics/savings", headers=headers).json()
-    assert after["current_balance"] == before["current_balance"] + 1000 + 1000 - 1500
+    # The theme is paid with the test card: only the two DP rewards change the balance
+    assert after["current_balance"] == before["current_balance"] + 1000 + 1000
     assert {k: v for k, v in after.items() if k != "current_balance"} == {
         k: v for k, v in before.items() if k != "current_balance"
     }
@@ -636,14 +714,14 @@ def test_balance_after_a_series_of_operations(client, account, clock, make_produ
     assert buy_pack(client, headers, pack_key).status_code == 200  # repeat: nothing
     assert watch_ad(client, headers, clock).status_code == 200  # +1000
     assert watch_ad(client, headers, clock, seconds=1).status_code == 400  # too early
-    assert buy_theme(client, headers).status_code == 201  # -1500
+    assert buy_theme(client, headers).status_code == 201  # card payment, no DP
     assert buy_theme(client, headers).status_code == 409  # already owned
     assert client.put(THEME_SELECT_URL, json={"theme": "winter"}, headers=headers).status_code == 200
     product = make_product(price="500.00")
     assert place_order(client, headers, [item(product)]).status_code == 201  # -500
 
     me = get_me(client, headers)
-    assert me["virtual_balance"] == 100000.0
+    assert me["virtual_balance"] == 101500.0
     assert me["total_saved_amount"] == 500.0
     assert me["active_theme"] == "winter"
 
@@ -655,8 +733,10 @@ def test_balance_after_a_series_of_operations(client, account, clock, make_produ
         "THEME_CHANGED",
         "ORDER_CREATED",
     ]
-    balances = [entry.details["new_balance"] for entry in entries(db_session, account)[:3]]
-    assert balances == ["101000.00", "102000.00", "100500.00"]
+    balances = [entry.details["new_balance"] for entry in entries(db_session, account)[:2]]
+    assert balances == ["101000.00", "102000.00"]
+    [theme_entry] = entries(db_session, account, "THEME_PURCHASED")
+    assert theme_entry.details["price_eur"] == "5.00"
     # No secret in any Extras audit entry
     for entry in entries(db_session, account):
         if entry.action in EXTRAS_ACTIONS:

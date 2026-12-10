@@ -262,6 +262,7 @@ def get_summary(db: Session, period: Period, lang: str = DEFAULT_LANG) -> dict:
             "ad_rewards_granted": int(extras.ad_rewards),
             "ad_rewards_dp": _money(extras.ad_rewards_dp),
             "themes_purchased": int(extras.themes),
+            "themes_revenue_eur": _money(extras.themes_eur),
             "themes_dp_spent": _money(extras.themes_dp),
         },
     }

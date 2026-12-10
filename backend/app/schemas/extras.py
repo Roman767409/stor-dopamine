@@ -10,7 +10,8 @@ from app.services.extras_catalog import THEME_IDS
 
 class ThemeItem(BaseModel):
     id: str
-    price_dp: float
+    # Simulated real-money price; null for the free classic theme
+    price_eur: float | None
     owned: bool
     active: bool
 
@@ -54,6 +55,15 @@ class ThemeStateResponse(BaseModel):
     active_theme: str
     owned_themes: list[str]
     new_balance: float
+
+
+# Theme purchase: the state plus the simulated payment. price_eur and payment_id are
+# null only when an old purchase (bought with DP before the card payment) is replayed.
+class ThemePurchaseResponse(ThemeStateResponse):
+    theme: str
+    price_eur: float | None
+    currency: str
+    payment_id: str | None
 
 
 class AdStartResponse(BaseModel):

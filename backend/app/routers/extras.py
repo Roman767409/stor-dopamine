@@ -18,6 +18,7 @@ from app.schemas.extras import (
     ExtrasOverviewResponse,
     PackPurchaseResponse,
     ThemeChangeRequest,
+    ThemePurchaseResponse,
     ThemeStateResponse,
 )
 from app.services import extras_service
@@ -81,18 +82,20 @@ def complete_ad(
     )
 
 
-# Buys a theme for DP: 201 for a new purchase, 200 for a repeated key
-@router.post("/themes/{theme_id}/purchase", status_code=201, response_model=ThemeStateResponse)
+# Buys a theme with a simulated card payment: 201 for a new purchase, 200 for a
+# repeated key. As for the paid pack, any card data in the body is ignored.
+@router.post("/themes/{theme_id}/purchase", status_code=201, response_model=ThemePurchaseResponse)
 def purchase_theme(
     theme_id: str,
     request: Request,
     response: Response,
     idempotency_key: str = Depends(idempotency_key_header),
+    provider: PaymentProvider = Depends(get_payment_provider),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     result, created = extras_service.purchase_theme(
-        db, current_user.id, theme_id, idempotency_key, request_id=get_request_id(request)
+        db, current_user.id, theme_id, idempotency_key, provider, request_id=get_request_id(request)
     )
     response.status_code = 201 if created else 200
     return result

@@ -460,19 +460,22 @@ class Writer:
         })
         self.stats["ads"] += 1
 
+    # The theme is paid with the simulated card (no DP), like in extras_service
     def theme(self, event: Event) -> None:
         buyer = event.buyer
         theme = THEMES["winter"]
-        if theme.id in buyer.themes or buyer.balance < theme.price_dp:
+        if theme.id in buyer.themes:
             self.stats["skipped"] += 1
             return
-        buyer.balance -= theme.price_dp
         buyer.themes.append(theme.id)
+        key = uuid.uuid4().hex
         self.audit(buyer, "THEME_PURCHASED", event.at, {
             "theme": theme.id,
-            "price_dp": _amount(theme.price_dp),
-            "idempotency_key": uuid.uuid4().hex,
-            "new_balance": _amount(buyer.balance),
+            "price_eur": _amount(theme.price_eur),
+            "currency": "EUR",
+            "payment_provider": "simulated",
+            "payment_id": f"sim_demo_{key[:16]}",
+            "idempotency_key": key,
         })
         self.stats["themes"] += 1
 

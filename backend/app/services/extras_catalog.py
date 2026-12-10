@@ -1,7 +1,8 @@
 """Extras catalog: a teaching model of in-app monetization, kept in code (no table).
 
-Nothing here costs real money: the EUR price of the paid pack is charged by
-SimulatedPaymentProvider, which always approves, and the "ad" is a timer in the UI.
+Nothing here costs real money: the EUR prices of the paid pack and of the winter
+theme are charged by SimulatedPaymentProvider, which always approves, and the "ad"
+is a timer in the UI.
 Amounts are Decimal.
 """
 
@@ -17,7 +18,8 @@ DEFAULT_THEME = "classic"
 @dataclass(frozen=True)
 class Theme:
     id: str
-    price_dp: Decimal
+    # Simulated real-money price, paid with the test card (no DP are spent)
+    price_eur: Decimal
 
 
 @dataclass(frozen=True)
@@ -29,9 +31,9 @@ class DpPack:
     price_eur: Decimal | None = None
 
 
-# Themes that can be bought with DP
+# Themes that can be bought (simulated card payment)
 THEMES: dict[str, Theme] = {
-    "winter": Theme(id="winter", price_dp=Decimal("1500.00")),
+    "winter": Theme(id="winter", price_eur=Decimal("5.00")),
 }
 
 # Every theme id the API accepts, in display order
