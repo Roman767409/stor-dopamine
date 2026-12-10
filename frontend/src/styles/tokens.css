@@ -44,6 +44,17 @@
   --color-state-pressed-overlay: rgb(28 24 56 / 0.08); /* approx */
   --skeleton-shine: rgb(255 255 255 / 0.55); /* new: the shimmer band */
 
+  /* new: category colors of the admin charts (donut segments and their dots). The first is the
+     accent; neighbors differ in hue and lightness; "other" is the neutral for merged categories */
+  --color-chart-1: #ed702e;
+  --color-chart-2: #5b4bc4;
+  --color-chart-3: #13897c;
+  --color-chart-4: #c98a0b;
+  --color-chart-5: #c2417b;
+  --color-chart-6: #2f78c9;
+  --color-chart-other: rgb(94 89 128 / 0.45);
+  --color-chart-empty: rgb(28 24 56 / 0.1);
+
   /* Glass */
   --glass-tint: rgb(229 133 128 / 0.07);
   --glass-tint-end: rgb(229 133 128 / 0);
@@ -140,6 +151,15 @@
   --color-state-pressed-overlay: rgb(255 255 255 / 0.1); /* approx */
   --skeleton-shine: rgb(255 255 255 / 0.06);
 
+  --color-chart-1: #9e78ff;
+  --color-chart-2: #f2a65a;
+  --color-chart-3: #4cc9b0;
+  --color-chart-4: #f07aa8;
+  --color-chart-5: #6fa8ff;
+  --color-chart-6: #e3d06b;
+  --color-chart-other: rgb(186 186 194 / 0.45);
+  --color-chart-empty: rgb(255 255 255 / 0.1);
+
   --glass-tint: rgb(99 25 190 / 0.05);
   --glass-tint-end: rgb(25 7 30 / 0);
   --glass-edge-gradient: linear-gradient(
@@ -185,6 +205,15 @@
   --color-state-success-soft: rgb(31 107 61 / 0.12);
   --color-state-hover-overlay: rgb(20 39 74 / 0.04); /* new, as Light */
   --color-state-pressed-overlay: rgb(20 39 74 / 0.08); /* new, as Light */
+
+  --color-chart-1: #3a7bd5;
+  --color-chart-2: #e0703a;
+  --color-chart-3: #13897c;
+  --color-chart-4: #7c5cc4;
+  --color-chart-5: #c2417b;
+  --color-chart-6: #c98a0b;
+  --color-chart-other: rgb(91 110 143 / 0.45);
+  --color-chart-empty: rgb(20 39 74 / 0.1);
 
   --glass-tint: rgb(156 195 240 / 0.07); /* approx: DESIGN.md says 7% (the handoff had 12%) */
   --glass-tint-end: rgb(156 195 240 / 0);
