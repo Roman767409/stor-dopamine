@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The two fonts of the first screen (latin subsets) start loading with the page instead of
+         after the CSS; the same hashed files as in styles/fonts.css. Cyrillic and latin-ext load
+         only when a page has such letters (unicode-range). -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2" />
     <title>frontend</title>
     <script>
       // Applies the theme before the first paint (rules and keys: src/utils/theme.js).

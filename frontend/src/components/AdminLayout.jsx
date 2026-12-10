@@ -2,11 +2,12 @@
 // H1, with an action slot on the right) above a glass side menu and the section content.
 // On phones the menu becomes a row of pills above the content.
 // A section puts its header button (e.g. "Add product") into the slot with <AdminHeaderActions>.
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AdminActionsSlot } from './AdminHeaderActions'
 import PageHeader from './PageHeader'
+import RouteFallback from './RouteFallback'
 
 const ADMIN_LINKS = [
   { to: '/admin', key: 'admin.nav.products', titleKey: 'admin.products.title', end: true },
@@ -49,7 +50,10 @@ function AdminLayout() {
 
         <div className="min-w-0 flex-1">
           <AdminActionsSlot value={actionsElement}>
-            <Outlet />
+            {/* A section's code loads on its first visit; the layout stays meanwhile */}
+            <Suspense fallback={<RouteFallback inline />}>
+              <Outlet />
+            </Suspense>
           </AdminActionsSlot>
         </div>
       </div>
