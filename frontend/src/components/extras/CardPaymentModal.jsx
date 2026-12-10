@@ -1,16 +1,17 @@
-// Simulated card payment for the paid DP pack (Extras).
+// Simulated card payment (Extras): the paid DP pack and the winter theme.
 // The card fields exist only in this component's state: they have no `name`, are
 // never sent, stored or logged, and disappear when the dialog closes. Only the test
 // card number is accepted, so nobody types a real card here. The backend receives
-// just POST /api/extras/packs/dp_pack_paid/purchase with an Idempotency-Key.
+// just POST `purchaseUrl` with an Idempotency-Key and no body.
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import api from '../../api'
 import Modal from '../Modal'
 import { getApiError, getErrorKey } from '../../utils/apiErrors'
-import { formatDp, formatEur } from '../../utils/format'
+import { formatEur } from '../../utils/format'
 import { makeIdempotencyKey } from '../../utils/requestKey'
-import { btnPrimary, btnSecondary, errorClass, inputClass, labelClass } from '../../utils/styles'
+import { errorClass, inputClass, labelClass } from '../../utils/styles'
+import Button from '../ui/Button'
 
 const TEST_CARD = '4242 4242 4242 4242'
 const TEST_CARD_DIGITS = TEST_CARD.replaceAll(' ', '')
@@ -49,8 +50,9 @@ function validate({ number, expiry, cvc }) {
   return errors
 }
 
-// pack: the dp_pack_paid item from GET /api/extras; onPaid(data) gets the purchase response
-function CardPaymentModal({ pack, onClose, onPaid }) {
+// priceEur: the amount to "pay"; summary: what is bought, e.g. "1,000 DP for €2.00";
+// purchaseUrl: the purchase endpoint; onPaid(data) gets its response
+function CardPaymentModal({ priceEur, summary, purchaseUrl, onClose, onPaid }) {
   const { t } = useTranslation()
   const ids = useId()
   const [fields, setFields] = useState({ number: '', expiry: '', cvc: '' })
@@ -59,11 +61,10 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
   const [isPaying, setIsPaying] = useState(false)
   const payLockRef = useRef(false)
   // One purchase per dialog: a retry after a network error reuses the key,
-  // so the pack can never be bought twice by accident
+  // so nothing can be bought twice by accident
   const idempotencyKeyRef = useRef(null)
 
-  const price = formatEur(pack.price_eur)
-  const dp = formatDp(pack.dp_amount)
+  const price = formatEur(priceEur)
 
   function update(field, value) {
     setFields((prev) => ({ ...prev, [field]: value }))
@@ -83,7 +84,7 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
     idempotencyKeyRef.current ??= makeIdempotencyKey()
     try {
       // No body: the card fields above are not part of the request
-      const { data } = await api.post('/api/extras/packs/dp_pack_paid/purchase', null, {
+      const { data } = await api.post(purchaseUrl, null, {
         headers: { 'Idempotency-Key': idempotencyKeyRef.current },
       })
       onPaid(data)
@@ -111,18 +112,15 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
 
   return (
     <Modal title={t('extras.card.title')} onClose={() => !isPaying && onClose()}>
-      <div
-        role="note"
-        className="mb-4 rounded-lg border border-yellow-300 bg-yellow-100 px-3 py-2 text-sm font-medium text-yellow-900"
-      >
+      <div role="note" className="mb-4 rounded-2xl bg-accent-soft px-4 py-3 text-body-s font-semibold text-primary">
         {t('extras.card.banner')}
       </div>
-      <p className="mb-4 font-medium">{t('extras.card.summary', { dp, price })}</p>
+      <p className="mb-5 text-label-l font-bold">{summary}</p>
 
       {/* autoComplete off and no names: the browser should not offer to save the card */}
       <form onSubmit={handleSubmit} noValidate autoComplete="off" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor={fieldIds.number} className={labelClass}>
+          <label htmlFor={fieldIds.number} className={`${labelClass} ${errors.number ? 'is-invalid' : ''}`}>
             {t('extras.card.number')}
           </label>
           <input
@@ -138,7 +136,7 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
             disabled={isPaying}
             className={inputClass}
           />
-          <p id={`${ids}-hint`} className="text-xs text-gray-600">
+          <p id={`${ids}-hint`} className="mt-0.5 text-caption text-secondary">
             {t('extras.card.hint', { card: TEST_CARD })}
           </p>
           {errors.number && (
@@ -150,7 +148,7 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <label htmlFor={fieldIds.expiry} className={labelClass}>
+            <label htmlFor={fieldIds.expiry} className={`${labelClass} ${errors.expiry ? 'is-invalid' : ''}`}>
               {t('extras.card.expiry')}
             </label>
             <input
@@ -173,7 +171,7 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
             )}
           </div>
           <div className="flex flex-col gap-1 min-w-0">
-            <label htmlFor={fieldIds.cvc} className={labelClass}>
+            <label htmlFor={fieldIds.cvc} className={`${labelClass} ${errors.cvc ? 'is-invalid' : ''}`}>
               {t('extras.card.cvc')}
             </label>
             <input
@@ -203,13 +201,13 @@ function CardPaymentModal({ pack, onClose, onPaid }) {
           </p>
         )}
 
-        <div className="mt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button type="button" onClick={onClose} disabled={isPaying} className={btnSecondary}>
+        <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={isPaying}>
             {t('common.cancel')}
-          </button>
-          <button type="submit" disabled={isPaying} className={btnPrimary}>
+          </Button>
+          <Button type="submit" loading={isPaying}>
             {isPaying ? t('extras.card.paying') : t('extras.card.pay', { price })}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

@@ -8,7 +8,8 @@ import api from '../../api'
 import Modal from '../Modal'
 import { getApiError } from '../../utils/apiErrors'
 import { formatDp, formatLocalDateTime } from '../../utils/format'
-import { btnPrimary, btnSecondary } from '../../utils/styles'
+import Button from '../ui/Button'
+import { IconPlay } from '../ui/icons'
 
 const TICK_MS = 250
 
@@ -41,6 +42,8 @@ function AdModal({ rewardDp, onClose, onRewarded, onLimit }) {
   const [token, setToken] = useState(null)
   const [deadline, setDeadline] = useState(0)
   const [secondsLeft, setSecondsLeft] = useState(null)
+  // Length of the current countdown, for the progress bar
+  const [totalSeconds, setTotalSeconds] = useState(0)
   // { key, params, canRestart } or null
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
@@ -60,6 +63,7 @@ function AdModal({ rewardDp, onClose, onRewarded, onLimit }) {
         setToken(data.ad_token)
         setDeadline(Date.now() + data.min_seconds * 1000)
         setSecondsLeft(data.min_seconds)
+        setTotalSeconds(data.min_seconds)
         setPhase('watching')
       })
       .catch((requestError) => {
@@ -103,6 +107,7 @@ function AdModal({ rewardDp, onClose, onRewarded, onLimit }) {
         const extra = Math.max(1, Number(apiError.details?.retry_after_seconds) || 1)
         setDeadline(Date.now() + extra * 1000)
         setSecondsLeft(extra)
+        setTotalSeconds(extra)
         setError({ key: 'extras.ad.errors.tooEarly', params: { count: extra } })
         setPhase('watching')
       } else {
@@ -119,62 +124,64 @@ function AdModal({ rewardDp, onClose, onRewarded, onLimit }) {
 
   const isReady = phase === 'watching' && secondsLeft === 0
   const dp = formatDp(rewardDp)
+  const watched = totalSeconds > 0 && secondsLeft !== null ? totalSeconds - secondsLeft : 0
+  const progress = totalSeconds > 0 ? (watched / totalSeconds) * 100 : 0
 
   return (
     <Modal title={t('extras.ad.title')} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {/* The "ad" itself: a placeholder, nothing is loaded from outside */}
-        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-gray-100 px-4 py-8 text-center">
-          <p className="text-5xl sm:text-6xl font-black tracking-wide break-words max-w-full" aria-hidden="true">
-            {t('extras.ad.label')}
-          </p>
-          <p className="text-gray-600">{t('extras.ad.placeholder')}</p>
+        <div className="glass flex flex-col items-center justify-center gap-3 rounded-2xl bg-neutral-soft px-4 py-10 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
+            <IconPlay size={26} />
+          </span>
+          <p className="text-body-m font-semibold">{t('extras.ad.placeholder')}</p>
         </div>
 
         {phase === 'starting' && (
-          <p role="status" className="text-sm text-gray-600">
+          <p role="status" className="text-body-s text-secondary">
             {t('extras.ad.starting')}
           </p>
         )}
 
         {(phase === 'watching' || phase === 'claiming') && (
-          <div className="flex flex-col items-center gap-1">
-            {secondsLeft > 0 && (
-              <p role="timer" aria-live="off" className="text-3xl font-bold tabular-nums">
-                {t('extras.ad.countdown', { count: secondsLeft })}
+          <div className="flex flex-col gap-2">
+            <div className="progress-track h-1.5" aria-hidden="true">
+              <div
+                className="progress-fill transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <div className="flex items-baseline justify-between gap-3 text-caption">
+              <p role="timer" aria-live="off" className="tabular-nums text-secondary">
+                {t('extras.ad.progress', { done: watched, total: totalSeconds })}
               </p>
-            )}
+              <p className="font-semibold text-accent">{t('extras.ad.after', { dp })}</p>
+            </div>
             {/* Announced once, when the reward becomes available */}
-            <p role="status" className="text-sm text-gray-600 min-h-5 text-center">
+            <p role="status" className="min-h-5 text-body-s text-secondary">
               {isReady || phase === 'claiming' ? t('extras.ad.ready') : t('extras.ad.closeHint')}
             </p>
           </div>
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="field-error">
             {t(error.key, error.params)}
           </p>
         )}
 
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button type="button" onClick={onClose} disabled={phase === 'claiming'} className={btnSecondary}>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={phase === 'claiming'}>
             {t('extras.ad.close')}
-          </button>
+          </Button>
           {phase === 'error' && error?.canRestart ? (
-            <button type="button" onClick={restart} className={btnPrimary}>
-              {t('extras.ad.restart')}
-            </button>
+            <Button onClick={restart}>{t('extras.ad.restart')}</Button>
           ) : (
             phase !== 'error' && (
-              <button
-                type="button"
-                onClick={claim}
-                disabled={!isReady}
-                className={btnPrimary}
-              >
+              <Button onClick={claim} disabled={!isReady && phase !== 'claiming'} loading={phase === 'claiming'}>
                 {phase === 'claiming' ? t('extras.ad.claiming') : t('extras.ad.claim', { dp })}
-              </button>
+              </Button>
             )
           )}
         </div>

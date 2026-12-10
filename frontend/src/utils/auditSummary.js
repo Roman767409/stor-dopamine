@@ -141,13 +141,16 @@ function adRewardGranted(details, t, formatDp) {
     : t('admin.logs.summary.adReward', { dp: formatDp(dp) })
 }
 
+// The theme is paid with the test card (price_eur); older entries were paid in DP (price_dp)
 function themePurchased(details, t, formatDp) {
   const theme = themeName(details.theme, t)
   if (!theme) return t('admin.logs.summary.themePurchasedNoTheme')
-  const price = amount(details.price_dp)
+  const eur = amount(details.price_eur)
+  const dp = amount(details.price_dp)
+  const price = eur !== null ? formatEur(eur) : dp !== null ? formatDp(dp) : null
   return price === null
     ? t('admin.logs.summary.themePurchasedNoPrice', { theme })
-    : t('admin.logs.summary.themePurchased', { theme, price: formatDp(price) })
+    : t('admin.logs.summary.themePurchased', { theme, price })
 }
 
 function themeChanged(details, t) {
