@@ -186,7 +186,8 @@ flowchart LR
 - All errors use one JSON format, `{"error": {"code", "message", "details",
   "request_id"}}`, and every response carries an `X-Request-ID` header
   (`app/core/errors.py`).
-- CORS allows the Vite dev origin `http://localhost:5173`.
+- CORS allows the origins listed in `CORS_ORIGINS`; by default the Vite dev
+  server (`http://localhost:5173` and `http://127.0.0.1:5173`).
 
 ## Project structure
 
@@ -195,6 +196,7 @@ stor_dopamine/
 ├── README.md
 ├── docs/
 │   ├── DEMO.md                         # presentation script
+│   ├── DEPLOY.md                       # deployment to Render: variables, commands
 │   ├── ASSETS.md                       # which designer photo goes where
 │   ├── IMAGE_CREDITS.md                # photo sources and licenses
 │   ├── design/extra/                   # spare designer photos, not in the build
@@ -386,7 +388,8 @@ listed in `.gitignore`.
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | yes | – | PostgreSQL URL, e.g. `postgresql://dopamine:<password>@localhost:5433/dopaminestore` |
+| `DATABASE_URL` | yes | – | PostgreSQL URL, e.g. `postgresql://dopamine:<password>@localhost:5433/dopaminestore`. `postgres://` and `postgresql://` are switched to `postgresql+psycopg2://` (app and Alembic), so a hosted URL works as it is |
+| `CORS_ORIGINS` | no | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated frontend origins allowed by CORS; on a host, the deployed frontend address |
 | `JWT_SECRET` | yes | – | Secret for signing access tokens (HS256) |
 | `ACCESS_TOKEN_MINUTES` | no | `30` | Access token lifetime in minutes |
 | `REFRESH_TOKEN_DAYS` | no | `7` | Refresh token lifetime in days |
@@ -396,7 +399,10 @@ listed in `.gitignore`.
 | `AI_CHAT_TIMEOUT_SECONDS` | no | `8` | Max time of one model call; slower answers fall back to the rules. The deadline sent to the Gemini API is never under 10 s (its minimum), the client still stops waiting after this value |
 | `AI_CHAT_RATE_PER_MINUTE` | no | `10` | AI answers per user per minute; above it the rule-based bot answers. `0` turns the AI mode off |
 | `TEST_DATABASE_URL` | no | derived | Tests only: overrides the test database URL (the name must end with `_test`) |
-| `VITE_API_URL` | no | `http://127.0.0.1:8000` | Frontend only: backend base URL; empty = relative `/api/...` through the Vite dev server proxy (for a [tunnel](#sharing-the-site-through-a-vs-code-tunnel)) |
+| `VITE_API_URL` | no | `http://127.0.0.1:8000` | Frontend only, fixed at build time: backend base URL (a trailing slash is ignored); empty = relative `/api/...` through the Vite dev server proxy (for a [tunnel](#sharing-the-site-through-a-vs-code-tunnel)) |
+
+Deployment to Render (static frontend, FastAPI web service, PostgreSQL) is
+described in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Tests
 
