@@ -148,6 +148,11 @@ scale, glass, components, screens) is in [`docs/DESIGN.md`](docs/DESIGN.md).
   `Modal`). `npm run dev` also serves `/dev/ui`: every component and state
   in the three themes, for comparison with the Figma sheets. It is not part
   of the production build.
+- **Photos:** the designer's photos (home page, category circles, the dark
+  log-in card) are WebP files in `frontend/public/images/`; where each one
+  goes is in [`docs/ASSETS.md`](docs/ASSETS.md). Their sources and licenses
+  are tracked in [`docs/IMAGE_CREDITS.md`](docs/IMAGE_CREDITS.md) (licenses
+  still to be confirmed with the designer).
 - **Not redesigned yet:** the admin analytics page (no new design yet; it
   only takes the new fonts and theme colors).
 
@@ -190,6 +195,9 @@ stor_dopamine/
 ├── README.md
 ├── docs/
 │   ├── DEMO.md                         # presentation script
+│   ├── ASSETS.md                       # which designer photo goes where
+│   ├── IMAGE_CREDITS.md                # photo sources and licenses
+│   ├── design/extra/                   # spare designer photos, not in the build
 │   └── DopamineStore — Opis projektu.md
 ├── backend/
 │   ├── app/
