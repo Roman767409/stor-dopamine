@@ -12,8 +12,13 @@ import Button from '../components/ui/Button'
 import Checkbox from '../components/ui/Checkbox'
 import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
+import useTheme from '../hooks/useTheme'
 import { getApiError, getErrorKey } from '../utils/apiErrors'
 import { inputClass } from '../utils/styles'
+import { DARK_MODE } from '../utils/theme'
+
+// Picture of the card in the dark theme (docs/ASSETS.md); the real file size
+const AUTH_DARK_IMAGE = { src: '/images/auth/auth-gradient-dark.webp', width: 1400, height: 933 }
 
 const MIN_PASSWORD_LENGTH = 8
 // Enough to catch typos like "kasia@"; the server checks the address properly
@@ -32,6 +37,8 @@ function authErrorKey(error, isLogin) {
 function AuthPage() {
   const { t } = useTranslation()
   const { user, isLoading, login, register } = useAuth()
+  // Dark theme: the designer's gradient photo; Light and Winter keep the CSS gradient
+  const { theme } = useTheme()
   const navigate = useNavigate()
 
   const [mode, setMode] = useState('login') // 'login' or 'register'
@@ -125,7 +132,11 @@ function AuthPage() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-8 sm:py-16">
       <div className="glass grid w-full max-w-[920px] gap-6 rounded-[32px] p-3 sm:p-4 lg:grid-cols-2 lg:p-5">
         {/* Decorative gradient picture; a short strip on phones and tablets */}
-        <div className="auth-art h-24 rounded-3xl sm:h-32 lg:h-auto lg:min-h-[520px]" aria-hidden="true" />
+        <div className="auth-art h-24 rounded-3xl sm:h-32 lg:h-auto lg:min-h-[520px]" aria-hidden="true">
+          {theme === DARK_MODE && (
+            <img src={AUTH_DARK_IMAGE.src} width={AUTH_DARK_IMAGE.width} height={AUTH_DARK_IMAGE.height} alt="" loading="lazy" decoding="async" />
+          )}
+        </div>
 
         <div className="flex flex-col justify-center gap-8 px-3 pb-6 sm:px-8 lg:px-6 lg:py-8">
           {/* This page has no header: the logo leads home, the language is switched here */}

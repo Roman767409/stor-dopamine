@@ -94,6 +94,7 @@
     },
     "winterDrop": {
       "title": "Winter <accent>drop</accent>",
+      "titlePrice": "Winter drop for just <accent>{{price}}</accent>",
       "text": "Snow, frost and a cold blue look for the whole store. Get it in Extras.",
       "cta": "See in Extras"
     },

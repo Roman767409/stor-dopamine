@@ -2058,16 +2058,92 @@
     outline-offset: 4px;
   }
 
-  /* Big decorative tile with an icon (hero, promo cards, Winter drop) */
-  .art-tile {
+  /* Photo of a category (utils/categoryImages.js): with a margin from the ring and never
+     cropped, whatever the shape of the item. Absolute: a percent height would not resolve in
+     the auto-sized grid row, and a tall photo would stretch the circle. The glass edge
+     (::after) comes later in the tree and stays on top. */
+  .category-circle > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    object-fit: contain;
+    border-radius: inherit;
+  }
+
+  /* ---------- Home photos (docs/ASSETS.md) ----------
+   * The photos lie under the glass edge: it is the ::after of the card, which comes later in
+   * the tree, so it paints over them. The wrappers clip to the card radius.
+   */
+  .home-photo {
     position: relative;
-    display: grid;
-    place-items: center;
     overflow: hidden;
-    color: var(--color-accent-ink);
-    background:
-      radial-gradient(60% 60% at 30% 25%, var(--color-accent-soft) 0%, transparent 70%),
-      radial-gradient(70% 70% at 80% 85%, var(--color-accent-glow) 0%, transparent 70%);
+  }
+
+  /* Hero. Light and Winter: a cut-out photo centered on the glass tint of the card, with a
+     small margin. Dark: a photo with its own dark background over the whole card; the cart
+     is on the right of the file, so it stays in view when narrow cards crop the sides. */
+  .hero-photo > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-photo > .is-cutout {
+    padding: 24px;
+    object-fit: contain;
+  }
+
+  .hero-photo > .is-cover {
+    object-fit: cover;
+    object-position: 70% 50%;
+  }
+
+  /* Promo cards: a plate as wide as 78 % of the card, pulled up so the top edge of the card
+     cuts off its upper half (screenshots 01, 02). The negative margin is a share of the width,
+     so the crop is the same at every card size. overflow: hidden (a new block formatting
+     context) keeps the margin from collapsing through the wrapper. */
+  .promo-photo {
+    align-self: stretch;
+    /* The same strip in both cards, so their titles line up (the files differ in height) */
+    aspect-ratio: 100 / 41;
+  }
+
+  .promo-photo > img {
+    display: block;
+    width: 78%;
+    height: auto;
+    margin: -38% auto 0;
+  }
+
+  /* A photo on black: lighten keeps the plate and lets the card show where the file is black */
+  .promo-photo > .is-blend-dark {
+    mix-blend-mode: lighten;
+  }
+
+  /* Winter drop: the baubles hang from the top edge of the card; the file is a bit taller
+     than the strip, so only the upper ends of the strings are cut off */
+  .winter-photo {
+    align-self: stretch;
+    height: 280px;
+  }
+
+  .winter-photo > img {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    height: 108%;
+    transform: translateX(-50%);
+  }
+
+  @media (width >= 40rem) {
+    .winter-photo {
+      height: 320px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -2122,6 +2198,16 @@
       radial-gradient(40% 35% at 15% 85%, #6319be 0%, transparent 70%),
       radial-gradient(45% 45% at 88% 20%, #2a4bb8 0%, transparent 70%),
       #0b0618;
+  }
+
+  /* Dark theme photo (AuthPage); the gradient above shows until it loads. The ::after edge
+     comes later in the tree, so it stays on top. */
+  .auth-art > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   [data-theme="winter"] .auth-art {

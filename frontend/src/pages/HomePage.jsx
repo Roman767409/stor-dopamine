@@ -1,26 +1,81 @@
 import { Fragment, useEffect, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import api from '../api'
 import PopularCategories from '../components/PopularCategories'
 import RecommendationsSection from '../components/RecommendationsSection'
 import Button from '../components/ui/Button'
 import GlassSurface from '../components/ui/GlassSurface'
-import { CategoryIcon, IconCart, IconPackage, IconSnowflake } from '../components/ui/icons'
+import { useAuth } from '../context/AuthContext'
 import useRecommendations from '../hooks/useRecommendations'
+import useTheme from '../hooks/useTheme'
+import { formatEur } from '../utils/format'
+import { DARK_MODE, WINTER_THEME } from '../utils/theme'
 
-// Category circles around the cart in the hero picture (decorative)
-const HERO_ORBIT = [
-  { slug: 'clothing', position: 'left-[10%] top-[12%]' },
-  { slug: 'electronics', position: 'right-[9%] top-[18%]' },
-  { slug: 'home', position: 'bottom-[10%] left-[16%]' },
-  { slug: 'beauty-health', position: 'bottom-[14%] right-[14%]' },
-]
+// Photos of the designer (docs/ASSETS.md); width / height are the real file sizes.
+// A slot with `light` and `dark` variants renders only the one of the theme on screen (Winter
+// uses the light one), so the other file is never requested. `fit` and `blend` are classes of
+// the home photos in styles/ui.css.
+const HERO_IMAGE = {
+  light: { src: '/images/home/hero-cart-light.webp', width: 603, height: 571, fit: 'is-cutout' },
+  dark: { src: '/images/home/hero-cart-dark.webp', width: 1100, height: 619, fit: 'is-cover' },
+}
 
-// Promo cards: title and button text keys; both lead to the catalog
+const PASTA_IMAGE = { src: '/images/home/promo-crave-pasta.webp', width: 1000, height: 979 }
+
+const WINTER_IMAGE = { src: '/images/home/winter-baubles.webp', width: 615, height: 1000 }
+
+// Promo cards: title and button text keys and the photo; both lead to the catalog
 const PROMOS = [
-  { key: 'crave', titleKey: 'home.promo.craveTitle', ctaKey: 'home.promo.craveCta', Icon: IconCart },
-  { key: 'pick', titleKey: 'home.promo.pickTitle', ctaKey: 'home.promo.pickCta', Icon: IconPackage },
+  {
+    key: 'crave',
+    titleKey: 'home.promo.craveTitle',
+    ctaKey: 'home.promo.craveCta',
+    image: { light: PASTA_IMAGE, dark: PASTA_IMAGE },
+  },
+  {
+    key: 'pick',
+    titleKey: 'home.promo.pickTitle',
+    ctaKey: 'home.promo.pickCta',
+    image: {
+      light: { src: '/images/home/promo-pick-flowers-light.webp', width: 891, height: 900 },
+      // The black background of this file is blended into the dark card
+      dark: { src: '/images/home/promo-pick-flowers-dark.webp', width: 881, height: 900, blend: 'is-blend-dark' },
+    },
+  },
 ]
+
+// The variant of a themed photo for the theme on screen
+function themed(image, theme) {
+  return theme === DARK_MODE ? image.dark : image.light
+}
+
+// Price of the winter theme in the Extras catalog (GET /api/extras), as the API sends it.
+// The endpoint needs a login, so guests get null and the title is shown without a price.
+// The last answer is kept for this page load, so the price does not blink on a later visit.
+let cachedWinterPrice = null
+
+function useWinterThemePrice() {
+  const { user } = useAuth()
+  const signedIn = Boolean(user)
+  const [price, setPrice] = useState(cachedWinterPrice)
+  useEffect(() => {
+    if (!signedIn) return undefined
+    const controller = new AbortController()
+    api
+      .get('/api/extras', { signal: controller.signal })
+      .then(({ data }) => {
+        const winter = data.themes.find((item) => item.id === WINTER_THEME)
+        cachedWinterPrice = winter?.price_eur ?? null
+        setPrice(cachedWinterPrice)
+      })
+      .catch(() => {
+        // No price on an error: the card keeps the title without it
+      })
+    return () => controller.abort()
+  }, [signedIn])
+  return signedIn ? price : null
+}
 
 // Countdown units: `part` of newYearCountdown(), `key` is the translation key of the label
 const TIMER_UNITS = [
@@ -101,10 +156,14 @@ function HomePage() {
   const winterTitleId = useId()
   // One recommendations request for the categories selection and the products block
   const recommendations = useRecommendations()
+  const { theme } = useTheme()
+  const winterPrice = useWinterThemePrice()
+  const hero = themed(HERO_IMAGE, theme)
 
   return (
     <main className="page-column pt-8 pb-16 sm:pt-[33px] flex flex-col gap-16">
-      {/* Hero: Display/Hero with the accent word; the picture is a decorative glass tile */}
+      {/* Hero: Display/Hero with the accent word; the photo is decorative. It is the largest
+          image of the first screen, so it is not lazy and has a high priority. */}
       {/* Two columns from 1024px: the long Polish and Ukrainian words need the width */}
       <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col items-start gap-8">
@@ -116,13 +175,16 @@ function HomePage() {
             {t('home.startNow')}
           </Button>
         </div>
-        <GlassSurface radius="2xl" className="art-tile h-64 sm:h-80" aria-hidden="true">
-          <IconCart size={120} strokeWidth="1" />
-          {HERO_ORBIT.map(({ slug, position }) => (
-            <span key={slug} className={`category-circle glass glass-overlay absolute h-16 w-16 [&>svg]:h-7 [&>svg]:w-7 ${position}`}>
-              <CategoryIcon slug={slug} />
-            </span>
-          ))}
+        <GlassSurface radius="2xl" className="home-photo hero-photo h-64 sm:h-80 lg:h-96" aria-hidden="true">
+          <img
+            src={hero.src}
+            width={hero.width}
+            height={hero.height}
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+            className={hero.fit}
+          />
         </GlassSurface>
       </section>
 
@@ -131,24 +193,36 @@ function HomePage() {
 
       {/* Promo cards */}
       <section className="grid grid-cols-1 gap-6 md:grid-cols-2" aria-label={t('home.promo.label')}>
-        {PROMOS.map((promo) => (
-          <GlassSurface key={promo.key} as="article" radius="2xl" className="flex flex-col items-center gap-5 overflow-hidden p-6 text-center sm:p-8">
-            <div className="art-tile -mx-8 -mt-8 h-44 w-[calc(100%+4rem)]" aria-hidden="true">
-              <promo.Icon size={88} strokeWidth="1.1" />
-            </div>
-            <h2 id={`${promoTitleId}-${promo.key}`} className="text-h2 whitespace-pre-line">
-              {t(promo.titleKey)}
-            </h2>
-            <Button as={Link} to="/shop" size="s" aria-describedby={`${promoTitleId}-${promo.key}`}>
-              {t(promo.ctaKey)}
-            </Button>
-          </GlassSurface>
-        ))}
+        {PROMOS.map((promo) => {
+          const image = themed(promo.image, theme)
+          return (
+            <GlassSurface key={promo.key} as="article" radius="2xl" className="flex flex-col items-center gap-5 overflow-hidden p-6 text-center sm:p-8">
+              {/* The plate hangs from the top edge of the card, which cuts off its upper part */}
+              <div className="home-photo promo-photo -mx-6 -mt-6 sm:-mx-8 sm:-mt-8" aria-hidden="true">
+                <img
+                  src={image.src}
+                  width={image.width}
+                  height={image.height}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={image.blend}
+                />
+              </div>
+              <h2 id={`${promoTitleId}-${promo.key}`} className="text-h2 whitespace-pre-line">
+                {t(promo.titleKey)}
+              </h2>
+              <Button as={Link} to="/shop" size="s" aria-describedby={`${promoTitleId}-${promo.key}`}>
+                {t(promo.ctaKey)}
+              </Button>
+            </GlassSurface>
+          )
+        })}
       </section>
 
       {/* New year pack (countdown) and Winter drop (the theme from Extras) */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
-        <GlassSurface as="article" radius="2xl" className="flex flex-col items-center gap-6 p-6 text-center sm:p-10">
+        <GlassSurface as="article" radius="2xl" className="flex flex-col items-center justify-center gap-6 p-6 text-center sm:p-10">
           <div className="flex flex-col gap-2">
             <h2 id={newYearTitleId} className="text-h2">
               {t('home.newYearPack')}
@@ -166,11 +240,28 @@ function HomePage() {
         </GlassSurface>
 
         <GlassSurface as="article" radius="2xl" className="flex flex-col items-center gap-4 overflow-hidden p-6 text-center sm:p-8">
-          <div className="art-tile -mx-8 -mt-8 h-40 w-[calc(100%+4rem)]" aria-hidden="true">
-            <IconSnowflake size={84} strokeWidth="1.1" />
+          {/* Baubles hang from the top edge of the card, the text is under them */}
+          <div className="home-photo winter-photo -mx-6 -mt-6 sm:-mx-8 sm:-mt-8" aria-hidden="true">
+            <img
+              src={WINTER_IMAGE.src}
+              width={WINTER_IMAGE.width}
+              height={WINTER_IMAGE.height}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
           </div>
+          {/* The price comes from the Extras catalog, so it is known only to signed-in users */}
           <h2 id={winterTitleId} className="text-h2">
-            <Trans i18nKey="home.winterDrop.title" components={{ accent: <span className="text-accent" /> }} />
+            {winterPrice === null ? (
+              <Trans i18nKey="home.winterDrop.title" components={{ accent: <span className="text-accent" /> }} />
+            ) : (
+              <Trans
+                i18nKey="home.winterDrop.titlePrice"
+                values={{ price: formatEur(winterPrice) }}
+                components={{ accent: <span className="whitespace-nowrap text-accent" /> }}
+              />
+            )}
           </h2>
           <p className="max-w-xs text-body-s text-secondary">{t('home.winterDrop.text')}</p>
           <Button as={Link} to="/extras" variant="secondary" size="s" aria-describedby={winterTitleId}>

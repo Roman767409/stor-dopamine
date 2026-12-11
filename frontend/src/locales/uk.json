@@ -106,6 +106,7 @@
     },
     "winterDrop": {
       "title": "Зимова <accent>колекція</accent>",
+      "titlePrice": "Зимова колекція всього за <accent>{{price}}</accent>",
       "text": "Сніг, мороз і холодна блакить на весь магазин. Шукайте в Extras.",
       "cta": "Дивитися в Extras"
     },

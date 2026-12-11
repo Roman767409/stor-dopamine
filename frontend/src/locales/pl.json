@@ -106,6 +106,7 @@
     },
     "winterDrop": {
       "title": "Zimowa <accent>kolekcja</accent>",
+      "titlePrice": "Zimowa kolekcja już za <accent>{{price}}</accent>",
       "text": "Śnieg, mróz i chłodny błękit w całym sklepie. Znajdziesz go w Extras.",
       "cta": "Zobacz w Extras"
     },

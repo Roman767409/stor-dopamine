@@ -18,8 +18,9 @@ import { useCompare } from '../context/CompareContext'
 import { useFavorites } from '../context/FavoritesContext'
 import useProductCategories from '../hooks/useProductCategories'
 import { SHOWN_CATEGORIES, categoryWeights, selectCategories, sessionSeed } from '../utils/categorySelection'
+import CategoryVisual from './CategoryVisual'
 import Skeleton from './ui/Skeleton'
-import { CategoryIcon, IconGrid } from './ui/icons'
+import { IconGrid } from './ui/icons'
 
 // How long the personal data may take before the shuffled selection is shown
 const PERSONAL_WAIT_MS = 1500
@@ -129,8 +130,9 @@ function PopularCategories({ recommendations }) {
         <div role="region" aria-labelledby={titleId} tabIndex={0} className={ROW}>
           {shown.map((category) => (
             <Link key={category.slug} to={`/shop?category=${encodeURIComponent(category.slug)}`} className={ITEM}>
+              {/* Hidden from screen readers: the name below already labels the link */}
               <span className="category-circle glass" aria-hidden="true">
-                <CategoryIcon slug={category.slug} />
+                <CategoryVisual slug={category.slug} name={category.name} />
               </span>
               <span className="text-center text-label-m font-semibold break-words">{category.name}</span>
             </Link>
