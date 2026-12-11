@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.config import get_cors_origins
 from app.core.errors import register_error_handlers
 from app.routers import (
     admin_analytics,
@@ -20,9 +21,10 @@ from app.routers import (
 
 app = FastAPI()
 
+# Frontend origins from CORS_ORIGINS (comma-separated); the local dev server by default
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=get_cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )

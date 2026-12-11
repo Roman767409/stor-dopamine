@@ -1,12 +1,14 @@
-import os
-
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
+from app.core.config import get_database_url
+
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+# postgres:// and postgresql:// (e.g. from Render) become postgresql+psycopg2://;
+# alembic/env.py uses this same value
+DATABASE_URL = get_database_url()
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
