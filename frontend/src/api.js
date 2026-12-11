@@ -2,10 +2,15 @@
 import axios from 'axios'
 import i18n, { DEFAULT_LANGUAGE } from './i18n'
 
-// Backend address. Not set: the local backend, as before. Set to an empty string:
-// relative paths (/api/...) that the Vite dev server proxies to the backend, for
-// sharing the site through a tunnel on one port (see .env.local.example).
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+// Backend address (VITE_API_URL, fixed at build time):
+// - not set: the local backend, as before;
+// - an empty string: relative paths (/api/...) that the Vite dev server (and `npm run
+//   preview`) proxies to the backend, for sharing the site through a tunnel on one port
+//   (see .env.local.example);
+// - an address such as https://api.example.com: used as it is. Spaces and trailing slashes
+//   are dropped, so "https://api.example.com/" does not turn into "...com//api/..." in the
+//   refresh request below (axios joins the other paths itself).
+const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').trim().replace(/\/+$/, '')
 const LANGUAGE_HEADER = 'Accept-Language'
 const ACCESS_KEY = 'access_token'
 const REFRESH_KEY = 'refresh_token'
