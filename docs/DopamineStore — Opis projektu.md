@@ -49,7 +49,7 @@ Konkretne cele projektu:
 2. Zapewnić integralność danych (wirtualnych finansów) dzięki transakcjom ACID.
 3. Zrealizować model dostępu oparty na rolach (RBAC) dla trzech typów użytkowników.
 4. Zapewnić pełny audyt wszystkich zmian stanu systemu (pełny monitoring operacji).
-5. Wdrożyć system w chmurze w darmowych planach (Vercel, Render, Supabase) wraz z udokumentowaną obsługą ograniczeń tych platform.
+5. Wdrożyć system w chmurze w darmowych planach (Render: Static Site, Web Service, Postgres) wraz z udokumentowaną obsługą ograniczeń tej platformy.
 
 ### 2.3. Kluczowa wartość
 
@@ -144,8 +144,8 @@ Dorośli użytkownicy, którzy dostrzegają u siebie skłonność do zakupów im
 | Backend | Python 3.12 + FastAPI + Uvicorn | Wysoka wydajność (ASGI), walidacja Pydantic, automatyczna dokumentacja OpenAPI/Swagger |
 | ORM | SQLAlchemy 2.x + Alembic | Transakcje, migracje schematu, ochrona przed SQL injection |
 | Uwierzytelnianie | JWT (PyJWT / python-jose) + passlib (bcrypt) | Sesje bezstanowe, standard branżowy |
-| Baza danych | PostgreSQL (Supabase) | Model relacyjny, ACID, JSONB, trwałość poza efemerycznym systemem plików Render |
-| Hosting frontendu | Vercel | Autodeploy z Gita, CDN |
+| Baza danych | PostgreSQL (Render Postgres) | Model relacyjny, ACID, JSONB, trwałość poza efemerycznym systemem plików Render |
+| Hosting frontendu | Render (Static Site) | Autodeploy z Gita, CDN |
 | Hosting backendu | Render (Web Service) | Darmowy PaaS dla Pythona |
 | Testy | pytest, httpx TestClient, Vitest | Pokrycie API i logiki UI |
 | CI/CD | GitHub Actions | Linting, testy, autodeploy |
@@ -192,9 +192,9 @@ dopaminestore/
 
 | Komponent | Platforma | Konfiguracja |
 | --- | --- | --- |
-| SPA | Vercel | Zmienna VITE\_API\_URL, autodeploy gałęzi main |
+| SPA | Render Static Site | Zmienna VITE\_API\_URL, autodeploy gałęzi main |
 | API | Render Web Service | Komenda startowa: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`; zmienne: DATABASE\_URL, JWT\_SECRET, ALLOWED\_ORIGINS |
-| Baza danych | Supabase PostgreSQL | Połączenie przez connection pooler (port 6543, tryb transaction), TLS obowiązkowy |
+| Baza danych | Render Postgres | Połączenie przez Internal Database URL (ten sam region co API); połączenia zewnętrzne wyłącznie po TLS |
 
 Sekrety są przechowywane wyłącznie w zmiennych środowiskowych platform i nigdy nie trafiają do repozytorium (`.env` dodano do `.gitignore`, w repozytorium znajduje się tylko `.env.example`).
 
@@ -208,7 +208,7 @@ Sekrety są przechowywane wyłącznie w zmiennych środowiskowych platform i nig
 | Klient (Client) | Człowiek, główny | Zarejestrowany użytkownik. Ma wirtualny portfel, koszyk, zamówienia, dashboard | JWT, role=client |
 | Administrator (Admin) | Człowiek, główny | Zarządza katalogiem, przegląda audyt i analitykę ogólną. Konto jest tworzone skryptem seed, a nie przez publiczną rejestrację | JWT, role=admin |
 | Wykonawca w tle (Background Worker) | System, drugorzędny | Wewnętrzny mechanizm FastAPI BackgroundTasks, zapisuje logi audytu po wysłaniu odpowiedzi klientowi | Wewnętrzny |
-| Chmurowa baza danych (Supabase) | System, drugorzędny | Zewnętrzna usługa przechowywania danych | Ciąg połączenia |
+| Chmurowa baza danych (Render Postgres) | System, drugorzędny | Zewnętrzna usługa przechowywania danych | Ciąg połączenia |
 
 ### 3.2. Macierz uprawnień (RBAC)
 
@@ -544,13 +544,13 @@ Wszystkie błędy są zwracane w jednolitym formacie (szczegóły w rozdziale 7.
 
 ### 6.1. Wybór SZBD
 
-Używany jest **PostgreSQL w chmurze Supabase** (DBaaS), dostęp przez SQLAlchemy ORM. Powody wyboru zamiast lokalnego SQLite:
+Używany jest **PostgreSQL w chmurze Render (Render Postgres)** (DBaaS), dostęp przez SQLAlchemy ORM. Powody wyboru zamiast lokalnego SQLite:
 
 - System plików Render jest efemeryczny: przy uśpieniu darmowej instancji lub ponownym wdrożeniu lokalny plik bazy zostaje utracony, więc dane użytkowników nie zostałyby zachowane.
 - PostgreSQL zapewnia pełnowartościowe transakcje ACID, blokowanie wierszy (SELECT … FOR UPDATE), typ NUMERIC dla pieniędzy, JSONB dla adresu i payloadu audytu oraz indeksy częściowe.
-- Supabase daje connection pooler, automatyczne kopie zapasowe i panel do podglądu danych podczas obrony.
+- Render Postgres działa w tej samej sieci prywatnej co backend, a przez adres zewnętrzny (External Database URL) można podejrzeć dane podczas obrony.
 
-Połączenie odbywa się przez DATABASE\_URL ze zmiennych środowiskowych Render, z obowiązkowym TLS i poolerem w trybie transaction (port 6543); pula w aplikacji jest niewielka (pool\_size = 5, max\_overflow = 5), aby zmieścić się w limitach darmowego planu.
+Połączenie odbywa się przez DATABASE\_URL ze zmiennych środowiskowych Render (Internal Database URL); pula w aplikacji jest niewielka (pool\_size = 5, max\_overflow = 5), aby zmieścić się w limitach darmowego planu.
 
 ### 6.2. ERD (Mermaid)
 
@@ -712,7 +712,7 @@ Trzy czynności tworzą jedną transakcję: jeśli którakolwiek zawiedzie, baza
 
 - Schemat jest tworzony i zmieniany wyłącznie migracjami Alembic (wersjonowanie, wycofanie downgrade).
 - Skrypt seed tworzy: konto administratora (hasło ze zmiennej środowiskowej, nie z kodu), 5–8 kategorii, 40–60 produktów demonstracyjnych.
-- Supabase automatycznie tworzy codzienne kopie zapasowe; dodatkowo dla projektu dostępny jest eksport przez pg\_dump.
+- Darmowy plan Render Postgres nie obejmuje kopii zapasowych; kopię tworzy się ręcznie przez pg\_dump.
 - Polityka przechowywania audytu: wpisy starsze niż 12 miesięcy można archiwizować; usuwanie nie jest przewidziane w API.
 
 ## 7. Schemat API (Specyfikacja REST API)
@@ -941,7 +941,7 @@ Parametry: user\_id, action\_type, date\_from, date\_to, page, page\_size. Odpow
 | Powiązanie | Protokół / mechanizm | Synchroniczność | Format |
 | --- | --- | --- | --- |
 | Przeglądarka do API | HTTPS, REST | Synchronicznie | JSON |
-| API do bazy danych | SQL po TLS przez SQLAlchemy i pooler Supabase | Synchronicznie | SQL, zapytania parametryzowane |
+| API do bazy danych | SQL przez SQLAlchemy w sieci prywatnej Render | Synchronicznie | SQL, zapytania parametryzowane |
 | Moduł do modułu wewnątrz backendu | Wywołania funkcji warstwy serwisowej (in-process) | Synchronicznie | Obiekty Pythona, DTO Pydantic |
 | Po odpowiedzi do audit | FastAPI BackgroundTasks | Asynchronicznie (po wysłaniu odpowiedzi) | Payload JSON |
 | Frontend: komponent do komponentu | React Context / props | Synchronicznie | Obiekty JS |
@@ -984,7 +984,7 @@ Ważne: w projekcie nie ma mikroserwisów ani kolejek komunikatów. Backend jest
 | Kradzież/podrobienie tokena | Podpis HS256 z długim sekretem w zmiennej środowiskowej, krótki czas życia access-tokena, refresh-tokeny przechowywane wyłącznie w postaci hasha |
 | Podniesienie uprawnień (broken access control) | Sprawdzanie roli na backendzie w każdym chronionym endpoincie; sprawdzanie własności zasobu (zamówienie, saldo) według user\_id z tokena |
 | SQL injection | Wyłącznie parametryzowane zapytania SQLAlchemy ORM, bez konkatenacji SQL |
-| XSS | React domyślnie escapuje wyjście; zabroniony dangerouslySetInnerHTML; Content-Security-Policy na Vercel |
+| XSS | React domyślnie escapuje wyjście; zabroniony dangerouslySetInnerHTML; Content-Security-Policy na Render Static Site |
 | CSRF | Token przekazywany w nagłówku Authorization, a nie w cookie, więc klasyczny CSRF jest niemożliwy |
 | Podmiana ceny lub kwoty | Serwer ignoruje ceny z klienta, Pydantic extra = forbid |
 | Podwójne obciążenie (race condition) | Blokada wiersza użytkownika, Idempotency-Key |
@@ -1016,7 +1016,7 @@ Prawa użytkownika: możliwość usunięcia konta (prośba do administratora lub
 
 ### 9.4. Transport i nagłówki
 
-- HTTPS wymuszony (Vercel i Render zapewniają TLS automatycznie); połączenie z Supabase wyłącznie po TLS.
+- HTTPS wymuszony (Render zapewnia TLS automatycznie); połączenia zewnętrzne z Render Postgres wyłącznie po TLS.
 - Nagłówki bezpieczeństwa: Strict-Transport-Security, X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Referrer-Policy.
 - CORS: dozwolona wyłącznie domena frontendu, metody i nagłówki ograniczone do niezbędnych.
 
@@ -1034,7 +1034,7 @@ Rozwiązanie:
 4. Po udanej odpowiedzi stan „obudzony” jest zapamiętywany i do następnego bezczynności szkielety z wyjaśnieniem nie są pokazywane.
 5. Przed demonstracją dla prowadzącego serwer jest rozgrzewany ręcznie (otworzyć /api/health 1–2 minuty przed początkiem).
 
-Dodatkowo: darmowy projekt Supabase może zostać wstrzymany po dłuższej (około tygodniowej) bezczynności, dlatego przed obroną należy upewnić się, że projekt jest aktywny.
+Dodatkowo: darmowa baza Render Postgres wygasa po 30 dniach od utworzenia, dlatego przed obroną należy upewnić się, że baza jest aktywna.
 
 ### 10.2. Transakcyjność licznika oszczędności
 
@@ -1048,7 +1048,7 @@ Zob. rozdział 9.2: zastrzeżenie, Luhn wyłącznie jako walidacja mock, dane ka
 
 ### 10.4. Efemeryczność systemu plików Render
 
-Lokalny SQLite byłby kasowany przy każdym wdrożeniu lub restarcie kontenera. Dlatego użyto chmurowego PostgreSQL (Supabase) przez DATABASE\_URL ze zmiennych środowiskowych Render. Obrazy produktów są przechowywane nie w systemie plików, lecz jako zewnętrzne odnośniki (image\_url) lub w Supabase Storage.
+Lokalny SQLite byłby kasowany przy każdym wdrożeniu lub restarcie kontenera. Dlatego użyto chmurowego PostgreSQL (Render Postgres) przez DATABASE\_URL ze zmiennych środowiskowych Render. Obrazy produktów są przechowywane nie w systemie plików, lecz jako zewnętrzne odnośniki (image\_url).
 
 ### 10.5. Żądania jednoczesne
 
@@ -1066,9 +1066,9 @@ Gdy wirtualne saldo się kończy, UI proponuje „Zresetuj saldo” (UC-13). Res
 
 Wszystkie znaczniki czasu są przechowywane w UTC (TIMESTAMPTZ), w kodzie używane jest datetime.now(timezone.utc) (zamiast przestarzałego utcnow()); czas lokalny wyświetla wyłącznie frontend według strefy czasowej przeglądarki.
 
-### 10.9. Pula połączeń Supabase
+### 10.9. Pula połączeń Render Postgres
 
-Z poolerem w trybie transaction nie działają poprawnie prepared statements; przy użyciu sterownika asyncpg trzeba wyłączyć statement cache, a rozmiar puli utrzymywać niewielki, aby nie wyczerpać limitu połączeń darmowego planu.
+Darmowy plan Render Postgres nie zawiera zarządzanego poolera, dlatego rozmiar puli w aplikacji trzeba utrzymywać niewielki, aby nie wyczerpać limitu połączeń darmowego planu.
 
 ## 11. Testowanie, wdrożenie i utrzymanie
 
@@ -1099,7 +1099,7 @@ Kluczowe przypadki testowe:
 | Krok | Czynność |
 | --- | --- |
 | 1 | GitHub Actions na każdy pull request: lint (ruff, eslint), testy backendu i frontendu, pip-audit / npm audit |
-| 2 | Scalenie do main: Vercel automatycznie wdraża frontend |
+| 2 | Scalenie do main: Render automatycznie wdraża frontend (Static Site) |
 | 3 | Scalenie do main: Render automatycznie wdraża backend; przed startem wykonywane jest alembic upgrade head |
 | 4 | Po wdrożeniu smoke test: GET /api/health i GET /api/products |
 
@@ -1107,13 +1107,13 @@ Kluczowe przypadki testowe:
 
 | Zmienna | Gdzie | Przeznaczenie |
 | --- | --- | --- |
-| DATABASE\_URL | Render | Ciąg połączenia z Supabase PostgreSQL |
+| DATABASE\_URL | Render | Ciąg połączenia z Render Postgres |
 | JWT\_SECRET | Render | Sekret podpisu tokenów |
 | ACCESS\_TOKEN\_MINUTES, REFRESH\_TOKEN\_DAYS | Render | Czas życia tokenów |
 | ALLOWED\_ORIGINS | Render | Dozwolone origin dla CORS |
 | TRACKING\_SPEED\_FACTOR, TRACKING\_THRESHOLDS | Render | Szybkość i progi symulacji dostawy |
 | ADMIN\_SEED\_EMAIL, ADMIN\_SEED\_PASSWORD | Tylko w momencie seed | Utworzenie administratora |
-| VITE\_API\_URL | Vercel | Adres backendu |
+| VITE\_API\_URL | Render (Static Site) | Adres backendu |
 
 ### 11.4. Monitoring w działaniu
 
@@ -1128,7 +1128,7 @@ Kluczowe przypadki testowe:
 | Ryzyko | Prawdopodobieństwo | Wpływ | Środek zaradczy |
 | --- | --- | --- | --- |
 | Cold start podczas demonstracji | Wysokie | Średni | Rozgrzewka przed obroną, szkielety, health-ping |
-| Wstrzymanie darmowego projektu Supabase | Średnie | Wysoki | Sprawdzenie projektu dobę przed obroną, regularne zapytania |
+| Wygaśnięcie darmowej bazy Render Postgres (30 dni od utworzenia) | Średnie | Wysoki | Sprawdzenie daty wygaśnięcia przed obroną, kopia pg\_dump i przeniesienie do nowej bazy |
 | Błąd w logice obciążenia | Niskie | Wysoki | Testy integracyjne transakcji, CHECK w bazie |
 | Brak czasu na pełną funkcjonalność | Średnie | Średni | Priorytetyzacja MoSCoW (Must / Should / Could) |
 | Limity darmowych planów | Średnie | Średni | Mała pula połączeń, buforowanie, minimum procesów w tle |
@@ -1139,7 +1139,7 @@ Kluczowe przypadki testowe:
 | Etap | Zawartość |
 | --- | --- |
 | 0. Opis projektu (09.11.2026) | Ten dokument: architektura, API, procesy, użytkownicy, przypadki użycia, baza danych, komunikacja modułów |
-| 1. Szkielet | Repozytorium, CI, FastAPI + Alembic + schemat bazy, React + Vite + Tailwind, wdrożenie „Hello World” na Vercel/Render/Supabase |
+| 1. Szkielet | Repozytorium, CI, FastAPI + Alembic + schemat bazy, React + Vite + Tailwind, wdrożenie „Hello World” na Render |
 | 2. Rdzeń | Auth + RBAC, katalog, kategorie, dane seed |
 | 3. Zakupy | Koszyk, checkout, transakcyjne obciążenie, idempotentność |
 | 4. Dostawa i analityka | Tracking, dashboard oszczędności, analityka administratora |

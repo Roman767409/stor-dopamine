@@ -1,15 +1,41 @@
-# DopamineStore
+# DoFme
 
-DopamineStore is a web simulator of online shopping. It goes through the whole
+DoFme is a web simulator of online shopping. It goes through the whole
 e-commerce flow (catalog, cart, checkout, payment, parcel tracking), but every
 purchase is paid with virtual **Dopamine Points (DP)**. Real payments are not
 possible by design.
+
+*DoFme is the product name that users see. The repository is called
+`stor-dopamine` and the project's code name is DopamineStore, so technical names
+(database, containers, some documents) still use it.*
+
+## Live demo
+
+| What | URL |
+| --- | --- |
+| Website | https://dofme.onrender.com |
+| Swagger UI (interactive API docs) | https://stor-dopamine-api.onrender.com/docs |
+
+Everything runs on Render:
+
+```mermaid
+flowchart LR
+    Site["Static Site<br/>React SPA"] -- "REST / JSON" --> API["Web Service<br/>FastAPI"]
+    API -- "SQL" --> DB[("Render Postgres")]
+```
+
+**The first request can be slow.** On the free plan the server goes to sleep
+after 15 minutes without requests, and the request that wakes it up can take up
+to a minute. After that the site works at normal speed.
+
+Services, variables and database renewal are described in
+[docs/DEPLOY.md](docs/DEPLOY.md#deployed-environment).
 
 ## Why it exists: mindful shopping
 
 For people prone to impulse buying, much of the reward comes from choosing,
 adding to the cart, "paying" and waiting for the parcel, not from owning the
-item. DopamineStore gives them that experience without the financial
+item. DoFme gives them that experience without the financial
 consequences. Every simulated purchase also increases a **"real money saved"**
 counter, which the savings dashboard shows as positive reinforcement.
 
@@ -101,11 +127,6 @@ A presentation script is in [docs/DEMO.md](docs/DEMO.md).
   category dependence), a 30-day purchase plan, the simulated Extras income and
   a CSV export for Excel. Products have an admin-only `cost_price` (product
   form and margin in the admin list).
-
-**Planned (not implemented)**
-
-- Cloud deployment (Vercel, Render, Supabase) as described in the project
-  document.
 
 ## Tech stack
 
@@ -213,7 +234,7 @@ stor_dopamine/
 │   │   ├── services/                   # business logic and transactions
 │   │   └── repositories/               # database queries
 │   ├── alembic/                        # migrations (7 revisions)
-│   ├── tests/                          # pytest suite (668 tests)
+│   ├── tests/                          # pytest suite (715 tests)
 │   ├── seed.py                         # demo catalog: seeds categories and products
 │   ├── seed_catalog_data.py            # catalog data: 4 more categories, 86 more products
 │   ├── seed_catalog_data_2.py          # catalog data: 2 more categories, 60 more products
@@ -414,7 +435,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite has 668 tests and runs in a few minutes.
+The suite has 715 tests and runs in a few minutes.
 
 - It never touches the dev database. `tests/conftest.py` takes
   `DATABASE_URL`, replaces the database name with `dopaminestore_test` (or uses
@@ -434,6 +455,7 @@ The suite has 668 tests and runs in a few minutes.
 | `test_seller_specs.py` | `seller` and `specs` in every product response, localized spec values, admin create/update/clear with audit, 422 on bad keys and values, search by seller, `seller` filter, seed data and its idempotency |
 | `test_seed_catalog.py` | the seeded catalog: 10 categories, about 160 products, 8-20 per category, the second extension's 2 categories with 8-10 products and 3-5 in each older one, no duplicate slugs, names or titles, every en/pl/uk text filled, only known spec codes, positive prices and costs below them, 6-8 sellers, comparison groups with one set of spec codes, the database matches the data; running the seed twice changes no row, admin changes survive it |
 | `test_rbac_admin.py` | 401/403/200 on admin endpoints, product create/update/delete audit entries, deactivated product hidden from the catalog, log filters, `INVALID_DATE_RANGE`, analytics keys |
+| `test_categories_admin.py` | category create/replace/delete: 401/403 for non-admins, audit entries, 409 for a taken name or slug and for a category with products (active or not), 404, 422; `GET /api/wallet/balance` equals the balance in `/me`, 401 without a token |
 | `test_audit_immutability.py` | direct `UPDATE`/`DELETE` on `audit_logs` fails; `ORDER_CREATED` is written once per idempotency key |
 | `test_chat.py` | DopaBot: 401/422 (including an unsupported `lang`), English, Polish (with and without diacritics) and Ukrainian intent detection with priorities, language detection with the UI-language hint, Polish plural forms, replies with real balance, savings and latest order in every language, read-only status, 24-hour rule, deterministic tips, suggestions, nothing written to the audit log |
 | `test_chat_ai.py` | DopaBot AI mode with a fake provider (no network): `mode: "ai"` with the model text, fallback to the rules on errors, timeouts, empty answers, a missing key, `AI_CHAT_ENABLED=false` and the per-user limit; balance/savings/order questions stay with the rules; 422 for a long message, more than 6 history items or a bad item; the request has the system instruction and localized products (`en`, `pl`, `uk`) but no email, user id or balance; balance, savings and order phrases in all three languages ("покажи залишок на рахунок", "how much do I have", "ile mam punktów", "мої замовлення"...) never reach the model; a catalog of up to 40 products is sent whole with the categories, a larger one as the popular products plus the matches; on the whole seeded catalog (PARTIAL): every category with its count, "електроніку" marks every Electronics product without detailing any, a budget ("до 5000", "5 000", "5,000", also from the history) brings the priciest products of every category within it, a named laptop gets only its own details, New Year words mark the festive products, the block stays under 10 000 characters; a named laptop (and a product named in the history) gets its specs with readable names, a product without specs is marked "no data"; "новорічного" finds "Новорічна гірлянда" and category words put their products first; the instruction has the catalog, budget, theme, specs, comparison and reminder rules; the spec names match the frontend translations; the API key never appears in responses, logs or requests; Gemini errors (429, 4xx, 5xx, network, empty, blocked) become `LLMUnavailable`; a failure is logged as one WARNING with the error type and short text, without the key or the message; the server deadline header is never under 10 s |
@@ -483,6 +505,9 @@ language → English → any available translation.
 | POST | `/api/auth/logout` | Public (refresh token in body) | Revokes the refresh token. 204 |
 | GET | `/api/auth/me` | User | Current user: id, email, role, `virtual_balance`, `total_saved_amount`, `active_theme` |
 | GET | `/api/categories` | Public | Categories with active product counts |
+| POST | `/api/categories` | Admin | Create a category (audited: `CATEGORY_CREATED`): `name` (base text, ≤ 80 chars), `slug` (lower-case letters, digits and `-`, ≤ 100 chars), optional `name_i18n` (only `en`, `pl`, `uk` keys, ≤ 80 chars each). 201; 409 `CATEGORY_ALREADY_EXISTS` for a taken name or slug |
+| PUT | `/api/categories/{category_id}` | Admin | Replace a category: `name`, `slug` and `name_i18n` are all required (`null` clears the translations); only changed fields are audited (`CATEGORY_UPDATED`). 404 `CATEGORY_NOT_FOUND`, 409 `CATEGORY_ALREADY_EXISTS` |
+| DELETE | `/api/categories/{category_id}` | Admin | Delete an empty category (`CATEGORY_DELETED`). 204; 404 `CATEGORY_NOT_FOUND`; 409 `CATEGORY_NOT_EMPTY` while it has products, inactive ones included |
 | GET | `/api/products` | Public | Active products: `page`, `page_size`, `category` (slug), `q`, `min_price`, `max_price`, `seller` (exact name), `sort`. `q` matches the base title, every translation and the seller; `title_asc` sorts by the localized title |
 | GET | `/api/products/{product_id}` | Public | One active product. 404 `PRODUCT_NOT_FOUND` |
 | GET | `/api/recommendations` | Public, optional token | Home page picks (see [below](#home-page-recommendations-rules-not-machine-learning)): `limit` (1–12, default 8) and optional `favorite_ids`, `compare_ids`, `cart_ids` (comma-separated UUIDs, ≤ 20 each). Returns `{"strategy": "popular" \| "personalized", "items"}`; each item has the catalog list fields plus `reason` (`popular`, `new`, `category_purchased`, `category_favorite`, `category_compared`, `category_cart`) and `reason_category` (localized category name or null). No token → guest; a bad token → 401; a bad UUID, more than 20 ids or `limit` out of range → 422 |
@@ -491,6 +516,7 @@ language → English → any available translation.
 | GET | `/api/orders/{order_id}` | User | Own order details with lines. 404 `ORDER_NOT_FOUND` |
 | GET | `/api/orders/track/{tracking_number}` | User | Parcel status and timeline of an own order. 404 `TRACKING_NOT_FOUND` |
 | GET | `/api/analytics/savings` | User | Savings dashboard data; `days` sets the chart window |
+| GET | `/api/wallet/balance` | User | Balance of the current user: `{"virtual_balance", "currency": "DP"}`, the same amount as in `/api/auth/me` |
 | POST | `/api/users/me/balance/reset` | User | Reset balance to 100 000 DP. 409 `NOTHING_TO_RESET` |
 | GET | `/api/extras` | User | [Extras](#extras-a-simulated-monetization-model) catalog with the user's state: themes (owned, active), packs, ad rewards left and `next_available_at` |
 | POST | `/api/extras/packs/dp_pack_paid/purchase` | User | Buy 1000 DP for a simulated 2.00 EUR. Requires `Idempotency-Key`; no request body. 201 new, 200 replay; 402 `PAYMENT_DECLINED` |
@@ -579,7 +605,7 @@ erDiagram
 ### Role-based access control
 
 `require_role("admin")` is a FastAPI dependency on every `/api/admin/*`
-endpoint. The user and role are loaded from the database on each request, not
+endpoint and on the category changes (`POST`, `PUT`, `DELETE /api/categories`). The user and role are loaded from the database on each request, not
 only from the token, so a role change takes effect immediately. Missing or
 invalid tokens give 401, and the wrong role gives 403 `FORBIDDEN`. Users only
 ever see their own orders: other users' orders and parcels return 404, so
@@ -590,8 +616,9 @@ their existence is not revealed.
 Audit entries are written by `audit_service.record` **inside the same
 transaction** as the business change, so an entry exists if and only if the
 change was committed. Recorded actions: `ORDER_CREATED`, `BALANCE_RESET`,
-`PRODUCT_CREATED`, `PRODUCT_UPDATED` (with old/new values of changed fields)
-and `PRODUCT_DELETED`. Each entry stores the actor id, an email snapshot, the
+`PRODUCT_CREATED`, `PRODUCT_UPDATED` (with old/new values of changed fields),
+`PRODUCT_DELETED`, and the same three for categories (`CATEGORY_CREATED`,
+`CATEGORY_UPDATED`, `CATEGORY_DELETED`). Each entry stores the actor id, an email snapshot, the
 entity, JSON details and the request id. PostgreSQL triggers reject every
 `UPDATE`, `DELETE` and `TRUNCATE` on the table, so even direct SQL cannot
 rewrite history.

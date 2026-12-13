@@ -17,6 +17,7 @@ from app.routers import (
     products,
     recommendations,
     users,
+    wallet,
 )
 
 app = FastAPI()
@@ -42,5 +43,6 @@ app.include_router(admin_products.router)
 app.include_router(admin_logs.router)
 app.include_router(admin_analytics.router)
 app.include_router(users.router)
+app.include_router(wallet.router)
 app.include_router(chat.router)
 app.include_router(extras.router)

@@ -1,4 +1,4 @@
-# DopamineStore: demo script (≈ 16 minutes)
+# DoFme: demo script (≈ 16 minutes)
 
 This script walks through the whole product for a presentation: the shopper
 journey first, then the admin side, then the engineering guarantees (append-only
@@ -19,6 +19,9 @@ replaces both while it is on. Every screen also works at 375 px.
 | --- | --- | --- | --- |
 | Shopper (registered live) | `demo@test.com` | `Demo12345` | client |
 | Administrator (prepared in advance) | `admin@test.com` | `Admin12345` | admin |
+
+**These accounts are for the local demo only.** On the deployed site use the
+accounts from [Cloud demo (Render)](#cloud-demo-render).
 
 Passwords need at least 8 characters with a letter and a digit. If
 `demo@test.com` already exists from a rehearsal, use a new address such as
@@ -95,13 +98,85 @@ Passwords need at least 8 characters with a letter and a digit. If
      `docker exec -it stor-dopamine-db psql -U dopamine -d dopaminestore`
    - terminal in `backend` with the venv activated for step 16
 
+## Cloud demo (Render)
+
+The deployed site is https://dofme.onrender.com (Swagger:
+https://stor-dopamine-api.onrender.com/docs). The [script](#script) is the same,
+except for the accounts and the steps in the table below.
+
+**Shopper.** Register live in step 2 with a new email address that has not been
+used on the site before.
+
+**Administrator. IMPORTANT:** the cloud database has no `admin@test.com` account.
+That account and the password `Admin12345` work only in the local demo database.
+Do not create them in the cloud: the site is public, and so is this password.
+Prepare your own administrator before the presentation:
+
+1. Register your own account on the site with a strong, unique password, then
+   log out.
+2. In the Render dashboard open the database and copy its **External Database
+   URL**. It contains the password, so keep it only in an environment variable of
+   a private terminal window: never on the projector, in a file, a chat or a
+   commit.
+3. Start Docker Desktop (`psql` runs in the local `stor-dopamine-db` container)
+   and run in `cmd`:
+
+   ```bat
+   set "CLOUD_DATABASE_URL=<External Database URL>"
+   cls
+   docker exec -it stor-dopamine-db psql "%CLOUD_DATABASE_URL%"
+   ```
+
+4. In `psql`, with the email in lower case (that is how it is stored):
+
+   ```sql
+   UPDATE users SET role='admin' WHERE email='<your-admin-email>';
+   ```
+
+   Expected output: `UPDATE 1`. With `UPDATE 0` the email is wrong.
+5. Exit with `\q`, close the terminal window and log in on the site again.
+
+| Step | What is different in the cloud |
+| --- | --- |
+| 7. Parcel tracking | The real times apply: Processing after 30 seconds, In transit after 10 minutes, Delivered after 2 hours. To show every status, place an order at least 2 hours earlier. |
+| 12, 13. Admin panel, audit log | Log in with your own administrator account; filter the log by the email registered in step 2. |
+| 14. Analytics | Uses the orders of the cloud database. If it says "not enough data", show this step locally on `dopaminestore_demo`. |
+| 15. Audit log in SQL | Show it on the local database, so that the cloud address never appears on the screen. |
+| 16. Tests | Run locally, as in the script. |
+
+## Before the demo
+
+1. **10 minutes before the start** open https://dofme.onrender.com and log in, so
+   that the server wakes up. The first request can take up to a minute. Open the
+   shop and check that the products are there.
+2. The server falls asleep again after 15 minutes without requests. If the start
+   is delayed, reload the shop page every few minutes.
+3. **Fallback: the local version.** If the site or the internet does not work,
+   continue locally with the `dopaminestore_demo` database. Prepare it in advance
+   ([Preparation](#preparation-before-the-presentation), steps 1–4) and keep it
+   running during the demo. In `backend`, with the database container started:
+
+   ```bat
+   venv\Scripts\activate
+   set DATABASE_URL=<local dopaminestore_demo URL from step 4>
+   uvicorn app.main:app
+   ```
+
+   In a second terminal, in `frontend`:
+
+   ```bat
+   npm run dev
+   ```
+
+   Open http://localhost:5173. Here the accounts from [Accounts](#accounts) apply.
+
 ## Script
 
 ### 1. Idea (≈ 30 s)
 
 **Do:** Open the home page.
 
-**Say:** "DopamineStore is a shopping simulator for mindful shopping. You go
+**Say:** "DoFme is a shopping simulator for mindful shopping. You go
 through the whole buying experience with virtual Dopamine Points. Every
 purchase counts as real money saved."
 
@@ -251,6 +326,9 @@ then type `I want to buy a new phone`.
 - Under each answer a small grey caption says **Quick answer** (the
   rule-based bot) or, with a Gemini key in `backend/.env`, **AI answer
   (Gemini)** for questions such as `Do you have headphones?`.
+- With a Gemini key the AI answers the tip and phone questions in its own words,
+  so expect a different text there. Balance, savings and parcel questions always
+  get a **Quick answer**.
 
 **Languages (≈ 20 s):** Switch the interface to **PL** and click
 **Jakie mam saldo?**: the answer and the new quick buttons are in Polish.
@@ -259,9 +337,14 @@ follows the language of the message (Ukrainian questions such as
 `Який мій баланс?` get Ukrainian answers). A neutral message such as `ok` gets
 the interface language. Switch back to **EN**.
 
-**Say:** "DopaBot is rule-based on purpose: keyword matching in English,
-Polish and Ukrainian and the user's own data, with no external AI service.
-The chat history is not stored anywhere: reload the page and it is gone."
+**Say:** "DopaBot has two modes. In the rules mode it matches keywords in
+English, Polish and Ukrainian and answers from templates and the user's own data.
+In the AI mode Google's Gemini model answers; if it is unavailable, the rules take
+over. The model gets only public catalog data and the text of the conversation:
+the question and up to six earlier messages. Emails, tracking numbers, tokens and
+the DP amounts in earlier bot answers are masked. Questions about the balance,
+savings or orders are always answered by the rules. We do not store the chat
+history: reload the page and it is gone."
 
 ### 10. Balance reset (≈ 30 s)
 
@@ -416,7 +499,7 @@ the venv activated:
 pytest -q
 ```
 
-**Expect:** `668 passed` in a few minutes.
+**Expect:** `715 passed` in a few minutes.
 
 **Say:** "The tests run on a separate database, `dopaminestore_test`, which
 is recreated on every run; the dev data you just saw is never touched. They
