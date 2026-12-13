@@ -144,7 +144,7 @@ def test_detect_intent(message, expected):
         ("Привіт, дякую, дай пораду", "tips"),
         ("hello, help me with advice", "tips"),
         # about beats help
-        ("help: what is DopamineStore?", "about"),
+        ("help: what is DoFme?", "about"),
         # help beats thanks and greeting
         ("hi, thanks, help", "help"),
         # thanks beats greeting
@@ -476,7 +476,7 @@ def test_unknown_returns_suggestions(client, auth_headers):
         ("Привіт", "greeting"),
         ("thanks!", "thanks"),
         ("help", "help"),
-        ("What is DopamineStore?", "about"),
+        ("What is DoFme?", "about"),
     ],
 )
 def test_simple_intents_reply(client, auth_headers, message, intent):
@@ -588,7 +588,7 @@ def test_polish_tips_are_deterministic(client, auth_headers):
         ("Cześć!", "greeting", "Cześć! Jestem DopaBot"),
         ("Dzięki!", "thanks", "Nie ma za co"),
         ("Co potrafisz?", "help", "Potrafię:"),
-        ("Jak to działa?", "about", "DopamineStore to symulator"),
+        ("Jak to działa?", "about", "DoFme to symulator"),
     ],
 )
 def test_polish_simple_intents_reply(client, auth_headers, message, intent, start):

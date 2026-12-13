@@ -309,7 +309,7 @@ SUGGESTIONS = {
         "order": "Де моє замовлення?",
         "savings": "Скільки я заощадив?",
         "tip": "Дай пораду",
-        "about": "Як працює DopamineStore?",
+        "about": "Як працює DoFme?",
     },
     PL: {
         "balance": "Jakie mam saldo?",
@@ -388,19 +388,19 @@ def _savings(db: Session, user: User, lang: str) -> tuple[str, list[str]]:
     if orders_count == 0:
         if lang == UK:
             reply = (
-                "У вас ще немає замовлень. Ідея DopamineStore: ви проходите весь шлях "
+                "У вас ще немає замовлень. Ідея DoFme: ви проходите весь шлях "
                 "покупки з віртуальними DP, а реальні гроші залишаються з вами. "
                 "Спробуйте першу віртуальну покупку в каталозі!"
             )
         elif lang == PL:
             reply = (
-                "Nie masz jeszcze żadnych zamówień. Pomysł na DopamineStore jest prosty: "
+                "Nie masz jeszcze żadnych zamówień. Pomysł na DoFme jest prosty: "
                 "przechodzisz całą drogę zakupów z wirtualnymi DP, a prawdziwe pieniądze "
                 "zostają w Twoim portfelu. Spróbuj pierwszego wirtualnego zakupu w sklepie!"
             )
         else:
             reply = (
-                "You have no orders yet. The idea of DopamineStore: you go through "
+                "You have no orders yet. The idea of DoFme: you go through "
                 "the whole shopping experience with virtual DP, while your real money "
                 "stays with you. Try your first virtual purchase in the shop!"
             )
@@ -509,17 +509,17 @@ def _tips(db: Session, user: User, lang: str, message: str) -> tuple[str, list[s
 
 ABOUT_REPLIES = {
     UK: (
-        "DopamineStore: симулятор онлайн-шопінгу для усвідомлених покупок. "
+        "DoFme: симулятор онлайн-шопінгу для усвідомлених покупок. "
         "Ви купуєте за віртуальні Dopamine Points (старт: 100 000 DP), "
         "а кожна покупка рахується як заощаджені реальні гроші."
     ),
     PL: (
-        "DopamineStore to symulator zakupów online dla osób, które chcą kupować "
+        "DoFme to symulator zakupów online dla osób, które chcą kupować "
         "świadomie. Płacisz wirtualnymi punktami Dopamine Points (na start "
         "100 000 DP), a każdy zakup liczy się jako zaoszczędzone prawdziwe pieniądze."
     ),
     EN: (
-        "DopamineStore is an online shopping simulator for mindful shopping. "
+        "DoFme is an online shopping simulator for mindful shopping. "
         "You buy with virtual Dopamine Points (100 000 DP to start), and every "
         "purchase counts as real money saved."
     ),
@@ -531,9 +531,9 @@ def _about(lang: str) -> tuple[str, list[str]]:
 
 
 GREETINGS = {
-    UK: "Привіт! Я DopaBot, ваш помічник у DopamineStore. Чим допомогти?",
-    PL: "Cześć! Jestem DopaBot, Twój pomocnik w DopamineStore. W czym mogę pomóc?",
-    EN: "Hi! I'm DopaBot, your DopamineStore assistant. How can I help?",
+    UK: "Привіт! Я DopaBot, ваш помічник у DoFme. Чим допомогти?",
+    PL: "Cześć! Jestem DopaBot, Twój pomocnik w DoFme. W czym mogę pomóc?",
+    EN: "Hi! I'm DopaBot, your DoFme assistant. How can I help?",
 }
 THANKS_REPLIES = {
     UK: "Будь ласка! Звертайтеся будь-коли.",
