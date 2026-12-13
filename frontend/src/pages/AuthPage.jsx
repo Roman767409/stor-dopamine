@@ -142,7 +142,7 @@ function AuthPage() {
           {/* This page has no header: the logo leads home, the language is switched here */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link to="/" className="site-logo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-              DopamineStore
+              DoFme
             </Link>
             <LanguageSwitcher />
           </div>

@@ -116,7 +116,7 @@ function Header() {
     <header className="header-column pt-[11px]">
       <div ref={barRef} className="glass site-header-bar relative">
         <Link to="/" className="site-logo shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-          DopamineStore
+          DoFme
         </Link>
 
         {/* Centered in the bar on wide screens; between the logo and the icons on laptops */}

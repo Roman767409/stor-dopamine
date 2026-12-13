@@ -481,7 +481,7 @@
   },
   "about": {
     "title": "About us",
-    "p1": "DopamineStore is an online shopping simulator for mindful consumption. It gives you the full joy of shopping: browsing the catalog, filling the cart, checking out and tracking the parcel, without spending a single real cent.",
+    "p1": "DoFme is an online shopping simulator for mindful consumption. It gives you the full joy of shopping: browsing the catalog, filling the cart, checking out and tracking the parcel, without spending a single real cent.",
     "p2": "Every purchase is paid with virtual Dopamine Points (DP). Each account starts with {{amount}}, no real money is involved and nothing is ever charged or shipped.",
     "p3": "Every order you place here is money you kept in the real world. The savings dashboard shows how much you didn't spend, so the urge to buy turns into a visible result.",
     "facts": {
@@ -834,7 +834,7 @@
     "dialogLabel": "DopaBot chat",
     "close": "Close chat",
     "messages": "Chat messages",
-    "greeting": "Hi! I'm DopaBot. I can show your DP balance, your savings and the status of your latest parcel, give tips against impulse buying and answer questions about DopamineStore. I understand English, Polish and Ukrainian.",
+    "greeting": "Hi! I'm DopaBot. I can show your DP balance, your savings and the status of your latest parcel, give tips against impulse buying and answer questions about DoFme. I understand English, Polish and Ukrainian.",
     "suggestions": {
       "balance": "What's my balance?",
       "parcel": "Where is my parcel?",
@@ -901,7 +901,7 @@
   "footer": {
     "tagline": "No real money was harmed.",
     "contacts": "Contacts",
-    "copyright": "© {{year}} DopamineStore"
+    "copyright": "© {{year}} DoFme"
   },
   "datePicker": {
     "placeholder": "dd/mm/yyyy",

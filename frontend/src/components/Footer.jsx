@@ -28,7 +28,7 @@ function Footer() {
             to="/"
             className="site-logo self-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
           >
-            DopamineStore
+            DoFme
           </Link>
           <p className="text-caption text-secondary">{t('footer.tagline')}</p>
         </div>

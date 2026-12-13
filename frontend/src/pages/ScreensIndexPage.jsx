@@ -41,7 +41,7 @@ function ScreensIndexPage() {
   return (
     <PageContainer title="Screens">
       <p className="-mt-4 mb-8 text-body-m text-secondary">
-        All screens of DopamineStore. Pages marked "Yes" need a logged-in user, "Admin" needs the
+        All screens of DoFme. Pages marked "Yes" need a logged-in user, "Admin" needs the
         admin role.
       </p>
 
