@@ -59,7 +59,9 @@
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "main": "Main navigation"
+    "main": "Main navigation",
+    "balanceTopUp": "Your balance: {{balance}}. Top up in Extras",
+    "topUp": "Top up your balance"
   },
   "home": {
     "heroTitle": "Save up to <accent>30%</accent> of your budget on impulse purchases",

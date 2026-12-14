@@ -5,6 +5,7 @@
 // switched, errors stay until closed.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -18,7 +19,11 @@ import Button from '../components/ui/Button'
 import GlassSurface from '../components/ui/GlassSurface'
 import { getErrorKey } from '../utils/apiErrors'
 import { formatDp, formatEur, formatLocalDateTime } from '../utils/format'
+import { focusRing } from '../utils/styles'
 import { DEFAULT_THEME, WINTER_THEME } from '../utils/theme'
+
+// Address of the DP pack card: /extras#dp-pack, the link on the balance in the header
+const PACK_ANCHOR = 'dp-pack'
 
 // The page state with the themes taken from a theme endpoint response
 function withThemes(data, { active_theme: active, owned_themes: owned }) {
@@ -33,12 +38,20 @@ function withThemes(data, { active_theme: active, owned_themes: owned }) {
   }
 }
 
-// One offer: title and badges, the price (H2, accent), the text and the action
-function ExtraCard({ id, title, price, badges, children, action }) {
+// One offer: title and badges, the price (H2, accent), the text and the action.
+// Long words never leave the card: the price shrinks with it (.extra-card), the rest wraps.
+// `anchor`: id of the card for links; such a card can take the focus.
+function ExtraCard({ id, title, price, badges, children, action, anchor }) {
   return (
-    <GlassSurface as="section" aria-labelledby={`${id}-title`} className="flex flex-col gap-4 p-6">
+    <GlassSurface
+      as="section"
+      id={anchor}
+      tabIndex={anchor ? -1 : undefined}
+      aria-labelledby={`${id}-title`}
+      className={`extra-card flex min-w-0 flex-col gap-4 p-6 wrap-break-word ${focusRing}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-label-title font-bold">
+        <h2 id={`${id}-title`} className="min-w-0 text-label-title font-bold">
           {title}
         </h2>
         {badges.length > 0 && (
@@ -62,6 +75,7 @@ function ExtrasPage() {
   const { t } = useTranslation()
   const toast = useToast()
   const { updateBalance, updateUser } = useAuth()
+  const { hash, key: locationKey } = useLocation()
   const [data, setData] = useState(null)
   const [status, setStatus] = useState('loading')
   const [reloadCount, setReloadCount] = useState(0)
@@ -94,6 +108,17 @@ function ExtrasPage() {
       })
     return () => controller.abort()
   }, [reloadCount, applyOverview])
+
+  // Opened by the balance in the header: show the DP pack once the cards are there.
+  // locationKey: a click on the balance on this page scrolls to the card again.
+  const hasCards = data !== null
+  useEffect(() => {
+    if (!hasCards || hash !== `#${PACK_ANCHOR}`) return
+    const card = document.getElementById(PACK_ANCHOR)
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    card?.focus({ preventScroll: true })
+    card?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' })
+  }, [hasCards, hash, locationKey])
 
   // Quiet reload after an ad limit error, so the card shows the next free time
   function reload() {
@@ -204,6 +229,7 @@ function ExtrasPage() {
 
         <ExtraCard
           id="pack"
+          anchor={PACK_ANCHOR}
           title={t('extras.paid.title', { dp: packDp, price: packPrice })}
           price={packPrice}
           badges={[t('extras.simulated')]}

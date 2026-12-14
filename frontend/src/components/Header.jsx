@@ -57,6 +57,9 @@ function iconCurrent(pathname, name) {
   return inSection(pathname, paths) ? 'true' : undefined
 }
 
+// The balance leads to the DP pack in Extras (PACK_ANCHOR in pages/ExtrasPage.jsx)
+const TOP_UP_HREF = '/extras#dp-pack'
+
 // Counter over an icon; the number for screen readers is in the link label
 function Counter({ count }) {
   if (count <= 0) return null
@@ -69,11 +72,16 @@ function Counter({ count }) {
 
 function BalancePill({ balance, className = '' }) {
   const { t } = useTranslation()
+  const amount = formatDp(balance)
   return (
-    <span className={`balance-pill ${className}`}>
-      <span className="sr-only">{t('common.yourBalance')}: </span>
-      {formatDp(balance)}
-    </span>
+    <Link
+      to={TOP_UP_HREF}
+      aria-label={t('header.balanceTopUp', { balance: amount })}
+      title={t('header.topUp')}
+      className={`balance-pill ${className}`}
+    >
+      {amount}
+    </Link>
   )
 }
 
@@ -213,10 +221,15 @@ function Header() {
               <div className="sm:hidden">
                 <div className="menu-divider" />
                 {showBalance && (
-                  <div className="menu-row">
+                  <Link
+                    to={TOP_UP_HREF}
+                    onClick={closeMenu}
+                    aria-label={t('header.balanceTopUp', { balance: formatDp(user.virtual_balance) })}
+                    className="menu-item justify-between"
+                  >
                     <span className="text-secondary">{t('common.yourBalance')}</span>
                     <span className="font-bold tabular-nums">{formatDp(user.virtual_balance)}</span>
-                  </div>
+                  </Link>
                 )}
                 <div className="menu-row">
                   <span aria-hidden="true">{t('header.language')}</span>

@@ -1,4 +1,4 @@
-// Comparison screen: up to four products side by side, one row per property
+// Comparison screen: up to MAX_COMPARE products side by side, one row per property
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -25,14 +25,16 @@ import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 import { NO_VALUE, collectSpecCodes, specLabel, specValue } from '../utils/specs'
 import { focusRing } from '../utils/styles'
 
-// Widths of the table columns in rem: labels (on phones) and the least width of a product
-const LABEL_WIDTH = 7
-const PRODUCT_WIDTH = 11
+// Widths of the table columns: labels and the least width of a product
+const COLUMN_WIDTHS =
+  '[--label-col:7.5rem] [--product-col:11rem] sm:[--label-col:12.5rem] sm:[--product-col:12.5rem]'
 
-// The label column stays in place while the table scrolls sideways
+// The label column stays in place while the table scrolls sideways. Its fill has to hide the
+// products passing under it, so the whole table has the same plain page color (see CompareTable).
 const labelCellClass =
-  'sticky left-0 z-10 bg-page border-b border-input/35 py-3 pr-3 text-left align-top text-caption sm:text-body-s font-normal text-secondary break-words'
-const cellClass = 'border-b border-input/35 py-3 px-3 align-top text-body-s break-words'
+  'sticky left-0 z-10 bg-page border-b border-input/35 py-3 pl-4 sm:pl-6 pr-3 text-left align-top text-caption sm:text-body-s font-normal text-secondary break-words'
+const cellClass =
+  'border-b border-input/35 py-3 px-3 last:pr-4 sm:last:pr-6 align-top text-body-s break-words'
 
 // 404: the product was deleted or deactivated; 422: the stored id is not a valid UUID
 function isGone(reason) {
@@ -40,7 +42,7 @@ function isGone(reason) {
   return status === 404 || status === 422
 }
 
-// Loads all products in parallel (there are at most four).
+// Loads all products in parallel (there are at most MAX_COMPARE).
 // Through the shared product cache: a product seen in a list in the last minute (e.g. on the
 // catalog page) is not requested again, and a request already in flight is joined.
 // `failure` is the first error other than "gone". Returns null if the loading was aborted.
@@ -71,6 +73,7 @@ function ProductActions({ product }) {
     <div className="flex flex-wrap items-center gap-2">
       <Button
         size="s"
+        className="px-4"
         onClick={() => {
           addToCart(product)
           toast.success(t('product.addedToCart'))
@@ -146,79 +149,84 @@ function CompareTable({ products, onlyDifferences, onRemove }) {
   const rows = onlyDifferences ? allRows.filter(hasDifferences) : allRows
 
   return (
-    // Only this block scrolls sideways, not the page; tabIndex lets the keyboard scroll it.
-    // relative: sr-only texts inside the cells stay within the scrolled area.
-    <div
-      role="region"
-      aria-label={t('compare.title')}
-      tabIndex={0}
-      className={`glass relative overflow-x-auto rounded-3xl p-4 sm:p-6 ${focusRing}`}
-    >
-      <table
-        className="w-full table-fixed border-separate border-spacing-0"
-        style={{ minWidth: `${LABEL_WIDTH + products.length * PRODUCT_WIDTH}rem` }}
+    // The frame does not scroll, so its edge always goes around everything that is visible.
+    // Plain page color instead of the glass tint: the sticky label cells match it exactly.
+    <div className="glass rounded-3xl bg-page bg-none">
+      {/* Only this block scrolls sideways, not the page; tabIndex lets the keyboard scroll it.
+          relative: sr-only texts inside the cells stay within the scrolled area.
+          isolate: the sticky column stays under the edge of the frame. */}
+      <div
+        role="region"
+        aria-label={t('compare.title')}
+        tabIndex={0}
+        className={`relative isolate overflow-x-auto rounded-[inherit] py-4 sm:py-6 ${focusRing}`}
       >
-        <colgroup>
-          <col className="w-28 sm:w-44" />
-          {products.map((product) => (
-            <col key={product.id} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className={labelCellClass}>
-              <span className="sr-only">{t('compare.property')}</span>
-            </th>
+        <table
+          className={`w-full table-fixed border-separate border-spacing-0 ${COLUMN_WIDTHS}`}
+          style={{ minWidth: `calc(var(--label-col) + ${products.length} * var(--product-col))` }}
+        >
+          <colgroup>
+            <col className="w-(--label-col)" />
             {products.map((product) => (
-              <th key={product.id} scope="col" className={`${cellClass} text-left font-normal`}>
-                <div className="relative max-w-44">
-                  <ProductImage url={product.image_url} categorySlug={product.category_slug} />
-                  <IconButton
-                    label={`${t('compare.remove')}: ${product.title}`}
-                    icon={<IconClose />}
-                    onClick={() => onRemove(product.id)}
-                    className="glass-overlay absolute right-2 top-2 !h-8 !w-8"
-                  />
-                </div>
-                <Link
-                  to={`/product/${product.id}`}
-                  className={`mt-3 block text-body-m font-bold hover:underline rounded-sm ${focusRing}`}
-                >
-                  {product.title}
-                </Link>
-                <p className="mt-1 text-price text-accent">{formatDp(product.price)}</p>
-              </th>
+              <col key={product.id} />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key}>
-              <th scope="row" className={labelCellClass}>
-                {row.label}
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className={labelCellClass}>
+                <span className="sr-only">{t('compare.property')}</span>
               </th>
-              {products.map((product, index) => (
-                <td key={product.id} className={cellClass}>
-                  {row.render ? row.render(index) : row.values[index]}
+              {products.map((product) => (
+                <th key={product.id} scope="col" className={`${cellClass} text-left font-normal`}>
+                  <div className="relative max-w-44">
+                    <ProductImage url={product.image_url} categorySlug={product.category_slug} />
+                    <IconButton
+                      label={`${t('compare.remove')}: ${product.title}`}
+                      icon={<IconClose />}
+                      onClick={() => onRemove(product.id)}
+                      className="glass-overlay absolute right-2 top-2 !h-8 !w-8"
+                    />
+                  </div>
+                  <Link
+                    to={`/product/${product.id}`}
+                    className={`mt-3 block text-body-m font-bold hover:underline rounded-sm ${focusRing}`}
+                  >
+                    {product.title}
+                  </Link>
+                  <p className="mt-1 text-price text-accent">{formatDp(product.price)}</p>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row" className={labelCellClass}>
+                  {row.label}
+                </th>
+                {products.map((product, index) => (
+                  <td key={product.id} className={cellClass}>
+                    {row.render ? row.render(index) : row.values[index]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row" className={`${labelCellClass} border-b-0`}>
+                <span className="sr-only">{t('compare.actions')}</span>
+              </th>
+              {products.map((product) => (
+                <td key={product.id} className={`${cellClass} border-b-0 pt-5`}>
+                  <ProductActions product={product} />
                 </td>
               ))}
             </tr>
-          ))}
-          <tr>
-            <th scope="row" className={`${labelCellClass} border-b-0`}>
-              <span className="sr-only">{t('compare.actions')}</span>
-            </th>
-            {products.map((product) => (
-              <td key={product.id} className={`${cellClass} border-b-0 pt-5`}>
-                <ProductActions product={product} />
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-      {rows.length === 0 && (
-        <p className="sticky left-0 py-4 text-body-s text-secondary">{t('compare.noDifferences')}</p>
-      )}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <p className="sticky left-0 px-4 py-4 sm:px-6 text-body-s text-secondary">{t('compare.noDifferences')}</p>
+        )}
+      </div>
     </div>
   )
 }

@@ -27,6 +27,7 @@ function ProductCard({ product, note, headingLevel = 'h2' }) {
   const [isAdded, setIsAdded] = useState(false)
   const Heading = headingLevel
   const soldOut = product.in_stock === false
+  const price = formatDp(product.price)
 
   // Restore the button text 1.5 s after a click
   useEffect(() => {
@@ -73,14 +74,16 @@ function ProductCard({ product, note, headingLevel = 'h2' }) {
 
       {note && <p className="-mt-1 text-micro text-secondary">{note}</p>}
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-        <span className="text-price text-accent whitespace-nowrap">{formatDp(product.price)}</span>
+      {/* One row in every card; in very narrow cards (phones) the button goes under the price in
+          all of them (.product-card-buy). The length of the price limits its font size. */}
+      <div className="product-card-buy" style={{ '--price-length': price.length }}>
+        <span className="text-price text-accent">{price}</span>
         <Button
           size="s"
           onClick={handleAdd}
           disabled={isLoading || soldOut}
           aria-label={isAdded ? t('common.added') : t('product.addNamed', { title: product.title })}
-          className="z-[2] ml-auto px-5"
+          className="z-[2]"
         >
           {isAdded ? t('common.added') : t('product.add')}
         </Button>

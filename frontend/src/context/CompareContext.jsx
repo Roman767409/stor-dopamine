@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
 
 // How many products can be compared side by side
-export const MAX_COMPARE = 4
+export const MAX_COMPARE = 10
 
 const CompareContext = createContext(null)
 

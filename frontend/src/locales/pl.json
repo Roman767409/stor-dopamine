@@ -71,7 +71,9 @@
     "theme": "Motyw",
     "themeLight": "Jasny",
     "themeDark": "Ciemny",
-    "main": "Nawigacja główna"
+    "main": "Nawigacja główna",
+    "balanceTopUp": "Twoje saldo: {{balance}}. Doładuj w Dodatkach",
+    "topUp": "Doładuj saldo"
   },
   "home": {
     "heroTitle": "Zaoszczędź nawet <accent>30%</accent> budżetu na impulsywnych zakupach",

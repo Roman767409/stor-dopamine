@@ -19,6 +19,7 @@ import Button from '../components/ui/Button'
 import Dropdown from '../components/ui/Dropdown'
 import IconButton from '../components/ui/IconButton'
 import { IconFilters, IconSearch, IconSort } from '../components/ui/icons'
+import { useFilteredCategoryCounts } from '../hooks/useFilteredCategoryCounts'
 import { getErrorKey } from '../utils/apiErrors'
 import { rememberProducts } from '../utils/productCache'
 import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
@@ -44,13 +45,19 @@ const EMPTY_FILTERS = { search: '', category: '', minPrice: '', maxPrice: '', so
 const GRID_WITH_FILTERS = 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
 const GRID_FULL = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
 
-// Збирає параметри запиту, пропускаючи порожні значення
-function buildParams(filters, q, page) {
-  const params = { page, page_size: PAGE_SIZE, sort: filters.sort }
+// Search and price params without the empty ones: the filters the category counters follow
+function buildFilterParams(filters, q) {
+  const params = {}
   if (q) params.q = q
-  if (filters.category) params.category = filters.category
   if (filters.minPrice !== '') params.min_price = filters.minPrice
   if (filters.maxPrice !== '') params.max_price = filters.maxPrice
+  return params
+}
+
+// Збирає параметри запиту, пропускаючи порожні значення
+function buildParams(filters, q, page) {
+  const params = { page, page_size: PAGE_SIZE, sort: filters.sort, ...buildFilterParams(filters, q) }
+  if (filters.category) params.category = filters.category
   return params
 }
 
@@ -192,7 +199,10 @@ function ShopPage() {
 
   const { items: products, total, error } = result
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const allCount = categories.reduce((sum, category) => sum + (category.products_count ?? 0), 0)
+  // Counters of the filter: the products found in each category, or all its products without filters
+  const filteredCounts = useFilteredCategoryCounts(buildFilterParams(filters, query))
+  const countOf = (category) => (filteredCounts ? (filteredCounts[category.slug] ?? 0) : (category.products_count ?? 0))
+  const allCount = categories.reduce((sum, category) => sum + countOf(category), 0)
   const currentCategory = categories.find((category) => category.slug === filters.category)
   const step = priceStep(highest)
 
@@ -307,23 +317,23 @@ function ShopPage() {
               </p>
               <button
                 type="button"
-                className="filter-option"
+                className={`filter-option ${categories.length > 0 && allCount === 0 ? 'is-empty' : ''}`}
                 aria-pressed={!filters.category}
                 onClick={() => updateFilter('category', '')}
               >
                 <span>{t('shop.allProducts')}</span>
-                {allCount > 0 && <span>{allCount}</span>}
+                {categories.length > 0 && <span>{allCount}</span>}
               </button>
               {categories.map((category) => (
                 <button
                   key={category.slug}
                   type="button"
-                  className="filter-option"
+                  className={`filter-option ${countOf(category) === 0 ? 'is-empty' : ''}`}
                   aria-pressed={filters.category === category.slug}
                   onClick={() => updateFilter('category', category.slug)}
                 >
                   <span className="min-w-0 break-words">{category.name}</span>
-                  <span>{category.products_count}</span>
+                  <span>{countOf(category)}</span>
                 </button>
               ))}
             </div>
@@ -338,7 +348,7 @@ function ShopPage() {
               value={draft.range}
               onChange={(range) => setDraft({ key: appliedKey, range })}
             />
-            <Button onClick={applyPrice} className="mt-5 w-full lg:w-auto">
+            <Button onClick={applyPrice} className="mt-5 w-full">
               {t('shop.apply')}
             </Button>
           </aside>
