@@ -63,6 +63,29 @@ const PRODUCT_PHOTOS = [
     position: '73% 50%',
     titles: ['Halvren Touch leather gloves', 'Skórzane rękawiczki Halvren Touch', 'Шкіряні рукавички Halvren Touch'],
   },
+  {
+    src: `${ACCESSORIES}/acc-18-laptop-sleeve-felt.jpg`,
+    position: '50% 65%',
+    titles: ['Kalvra 15 laptop sleeve', 'Etui na laptopa Kalvra 15', 'Чохол для ноутбука Kalvra 15'],
+  },
+  {
+    src: `${ACCESSORIES}/acc-19-watch-steel-bracelet.jpg`,
+    titles: ['Ostrel Classic wristwatch', 'Zegarek Ostrel Classic', 'Наручний годинник Ostrel Classic'],
+  },
+  {
+    src: `${ACCESSORIES}/acc-20-travel-organizer-passport.jpg`,
+    titles: ['Taluma travel organiser', 'Organizer podróżny Taluma', 'Дорожній органайзер Taluma'],
+  },
+  {
+    src: `${ACCESSORIES}/acc-21-wallet-leather-brown.jpg`,
+    position: '50% 30%',
+    titles: ['Ellmar leather wallet', 'Skórzany portfel Ellmar', 'Шкіряний гаманець Ellmar'],
+  },
+  {
+    src: `${ACCESSORIES}/acc-22-belt-leather-brown.jpg`,
+    position: '75% 50%',
+    titles: ['Halvren leather belt', 'Skórzany pasek Halvren', 'Шкіряний ремінь Halvren'],
+  },
 ]
 
 const photoByTitle = new Map(
