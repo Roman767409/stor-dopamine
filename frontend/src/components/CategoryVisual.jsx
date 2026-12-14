@@ -3,9 +3,12 @@
 import { getCategoryImage } from '../utils/categoryImages'
 import { CategoryIcon } from './ui/icons'
 
+// Hidden until photos exist for all categories
+const SHOW_CATEGORY_PHOTOS = false
+
 // name: the localized category name, used as the alt text of the photo
 function CategoryVisual({ slug, name }) {
-  const image = getCategoryImage(slug)
+  const image = SHOW_CATEGORY_PHOTOS ? getCategoryImage(slug) : null
   if (!image) return <CategoryIcon slug={slug} />
   return (
     <img
