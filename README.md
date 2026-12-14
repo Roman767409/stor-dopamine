@@ -329,7 +329,7 @@ codes, so the Compare page lines them up; most groups come from 2-4 sellers at
 different price levels. Costs are mostly 55-80 % of the price; a few are
 outside on purpose for the sales analytics (a power bank, flagship phones and
 pet food with a thin margin, a perfume and a few small items with a wide one).
-Product images are not set in the database (`image_url` is empty). Photos of 12
+Product images are not set in the database (`image_url` is empty). Photos of the 17
 accessories are matched by product title in `frontend/src/utils/productPhotos.js`;
 the other products show their category icon. The Shop pages, search,
 filters and sorting are done by the API (12 products per page), so the size of

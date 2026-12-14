@@ -58,6 +58,11 @@ Vecteezy зазвичай вимагають підпису автора на с
 | `acc-15-headscarf-leopard.jpg` | поки не використано | Pexels | Sonia Ribeiro | <https://www.pexels.com/photo/19799920/> | [Pexels License](https://www.pexels.com/license/) |
 | `acc-16-sunglasses-round.jpg` | Сонцезахисні окуляри Ombrelis Pilot | Pexels | Unaizat97 | <https://www.pexels.com/photo/9408698/> | [Pexels License](https://www.pexels.com/license/) |
 | `acc-17-sunglasses-rectangular-black.jpg` | Сонцезахисні окуляри Veltano Sport | Pexels | Viany J. Jimenez | <https://www.pexels.com/photo/8360292/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-18-laptop-sleeve-felt.jpg` | Чохол для ноутбука Kalvra 15 | Unsplash | Varun Gaba | <https://unsplash.com/photos/wrnSmBgLQNE> | [Unsplash License](https://unsplash.com/license) |
+| `acc-19-watch-steel-bracelet.jpg` | Наручний годинник Ostrel Classic | Unsplash | Puru Raj | <https://unsplash.com/photos/B6z8FAfi7zY> | [Unsplash License](https://unsplash.com/license) |
+| `acc-20-travel-organizer-passport.jpg` | Дорожній органайзер Taluma | Unsplash | Wanderlabs | <https://unsplash.com/photos/KbtMWr6ysrw> | [Unsplash License](https://unsplash.com/license) |
+| `acc-21-wallet-leather-brown.jpg` | Шкіряний гаманець Ellmar | Unsplash | Ethan Rougon | <https://unsplash.com/photos/oIlix2slmsI> | [Unsplash License](https://unsplash.com/license) |
+| `acc-22-belt-leather-brown.jpg` | Шкіряний ремінь Halvren | Unsplash | Seeetz | <https://unsplash.com/photos/eNEa7Gsfzzs> | [Unsplash License](https://unsplash.com/license) |
 
 ## Логотип та іконка сайту
 
