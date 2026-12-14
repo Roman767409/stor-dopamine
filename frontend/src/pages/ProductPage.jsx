@@ -226,7 +226,7 @@ function ProductPage() {
       <Breadcrumbs items={breadcrumbs} />
 
       <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12 sm:mt-[18px]">
-        <ProductImage url={product.image_url} categorySlug={product.category_slug} className="rounded-3xl" iconSize="35%" priority />
+        <ProductImage url={product.image_url} title={product.title} categorySlug={product.category_slug} className="rounded-3xl" iconSize="35%" priority />
 
         <div className="flex min-w-0 flex-col items-start gap-4">
           {product.category && <Badge>{product.category}</Badge>}

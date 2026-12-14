@@ -1,6 +1,6 @@
 // "Compare" toggle of a product; a short message appears when the list is full.
-// Variants: "card" (36px blurred circle over the photo of a product card; the message pops up
-// under the column of buttons the card puts it in) and "page" (secondary M button with the text,
+// Variants: "card" (blurred circle over the photo of a product card, 36px, on phones 32px; the
+// message pops up under the group of buttons the card puts it in) and "page" (secondary M button with the text,
 // on the product page).
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'

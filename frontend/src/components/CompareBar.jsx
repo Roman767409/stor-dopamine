@@ -8,7 +8,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MAX_COMPARE, useCompare } from '../context/CompareContext'
 import { useHideOnScroll } from '../hooks/useHideOnScroll'
 import { useLocalizedTitles } from '../hooks/useLocalizedTitles'
+import { cachedProductAnyLanguage } from '../utils/productCache'
 import { btnSmall, focusRing } from '../utils/styles'
+import ProductImage from './ProductImage'
 
 const MIN_TO_COMPARE = 2
 // Longer lists get narrower titles, so that ten products take two rows on laptops
@@ -52,6 +54,7 @@ function CompareBar() {
         <ul className="grid grid-cols-2 lg:flex lg:flex-wrap gap-2 min-w-0 max-h-24 overflow-y-auto overscroll-contain">
           {ids.map((id) => {
             const title = lastTitles[id] ?? '…'
+            const product = cachedProductAnyLanguage(id)
             return (
               <li key={id} className="min-w-0">
                 <Link
@@ -59,7 +62,16 @@ function CompareBar() {
                   title={title}
                   className={`flex items-center gap-2 rounded-lg text-xs hover:underline ${focusRing}`}
                 >
-                  <span className="bg-neutral-soft rounded-lg w-8 h-8 shrink-0" aria-hidden="true" />
+                  {/* Hidden from screen readers: the name right after it is in the same link */}
+                  <span className="w-8 shrink-0" aria-hidden="true">
+                    <ProductImage
+                      url={product?.image_url}
+                      title={title}
+                      categorySlug={product?.category_slug}
+                      className="rounded-lg"
+                      iconSize="60%"
+                    />
+                  </span>
                   <span className={`min-w-0 line-clamp-2 wrap-break-word ${count > MANY_PRODUCTS ? 'md:w-24' : 'md:w-28'}`}>{title}</span>
                 </Link>
               </li>

@@ -1723,6 +1723,19 @@
     backdrop-filter: blur(8px);
   }
 
+  /* Phones (below Tailwind's sm): smaller, the photos are only about 135px wide there */
+  @media (width < 40rem) {
+    .icon-btn-photo {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    .icon-btn-photo > svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+  }
+
   .icon-btn-photo[aria-pressed="true"] {
     color: var(--color-accent-ink);
   }

@@ -131,7 +131,7 @@ function OrderDetailsPage() {
                 <tr key={item.product_id} className="border-t border-input/35">
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-3">
-                      <ProductImage url={item.image_url} categorySlug={item.category_slug} className="w-12 shrink-0 rounded-xl" />
+                      <ProductImage url={item.image_url} title={item.title} categorySlug={item.category_slug} className="w-12 shrink-0 rounded-xl" />
                       <div className="min-w-0">
                         <span className="font-bold break-words">{item.title}</span>
                         <span className="block text-micro text-secondary sm:hidden">

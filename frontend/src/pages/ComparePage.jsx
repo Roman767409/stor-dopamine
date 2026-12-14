@@ -179,7 +179,7 @@ function CompareTable({ products, onlyDifferences, onRemove }) {
               {products.map((product) => (
                 <th key={product.id} scope="col" className={`${cellClass} text-left font-normal`}>
                   <div className="relative max-w-44">
-                    <ProductImage url={product.image_url} categorySlug={product.category_slug} />
+                    <ProductImage url={product.image_url} title={product.title} categorySlug={product.category_slug} />
                     <IconButton
                       label={`${t('compare.remove')}: ${product.title}`}
                       icon={<IconClose />}

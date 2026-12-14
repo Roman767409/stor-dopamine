@@ -52,7 +52,7 @@ function CartItem({ item }) {
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 sm:flex-nowrap">
-      <ProductImage url={item.image_url} categorySlug={item.category_slug} className="w-16 shrink-0 sm:w-20" />
+      <ProductImage url={item.image_url} title={item.title} categorySlug={item.category_slug} className="w-16 shrink-0 sm:w-20" />
 
       <div className="min-w-40 flex-1">
         <h2 className="line-clamp-2 wrap-break-word text-body-m font-bold">

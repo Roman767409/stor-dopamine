@@ -1,6 +1,6 @@
 // Heart toggle for favorites: outlined when the product is not saved, filled (accent) when it is.
-// Variants: "overlay" (36px blurred circle over the photo of a product card), "plain" (36px glass
-// circle), "large" (50px circle, in a row of M buttons).
+// Variants: "overlay" (blurred circle over the photo of a product card, 36px, on phones 32px),
+// "plain" (36px glass circle), "large" (50px circle, in a row of M buttons).
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
