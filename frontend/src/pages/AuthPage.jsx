@@ -1,8 +1,9 @@
 // Log in / sign up (screenshots 21-25): a big glass card with a gradient picture on the left
 // and the form on the right. Underline fields with labels, the eye in the password field,
-// L buttons (log in / create account, Continue with Google), "Forgot password?" and the switch
-// between the two modes. Errors sit under their fields; "Incorrect email or password" goes
-// under the password and turns both lines red. Signing up needs the "nothing here is real" box.
+// L buttons (log in / create account; Continue with Google is hidden, GOOGLE_AUTH_ENABLED),
+// "Forgot password?" (hidden, PASSWORD_RESET_ENABLED) and the switch between the two modes.
+// Errors sit under their fields; "Incorrect email or password" goes under the password and
+// turns both lines red. Signing up needs the "nothing here is real" box.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -16,6 +17,14 @@ import useTheme from '../hooks/useTheme'
 import { getApiError, getErrorKey } from '../utils/apiErrors'
 import { inputClass } from '../utils/styles'
 import { DARK_MODE } from '../utils/theme'
+
+// "Continue with Google" on both forms. Off: there is no Google sign-in behind the button yet;
+// turn it on together with a real onClick.
+const GOOGLE_AUTH_ENABLED = false
+
+// "Forgot password?" on the log-in form. Off: password reset is not implemented (no page and no
+// API for it); turn it on together with a real onClick.
+const PASSWORD_RESET_ENABLED = false
 
 // Picture of the card in the dark theme (docs/ASSETS.md); the real file size
 const AUTH_DARK_IMAGE = { src: '/images/auth/auth-gradient-dark.webp', width: 1400, height: 933 }
@@ -191,7 +200,7 @@ function AuthPage() {
                   {passwordError}
                 </p>
               )}
-              {isLogin && (
+              {PASSWORD_RESET_ENABLED && isLogin && (
                 <button type="button" title={t('auth.googleComingSoon')} className={`mt-3 self-end text-label-s ${linkClass}`}>
                   {t('auth.forgotPassword')}
                 </button>
@@ -220,9 +229,11 @@ function AuthPage() {
               <Button type="submit" size="l" loading={isSubmitting}>
                 {submitLabel}
               </Button>
-              <Button variant="secondary" size="l" title={t('auth.googleComingSoon')}>
-                {t('auth.googleLogin')}
-              </Button>
+              {GOOGLE_AUTH_ENABLED && (
+                <Button variant="secondary" size="l" title={t('auth.googleComingSoon')}>
+                  {t('auth.googleLogin')}
+                </Button>
+              )}
             </div>
           </form>
 
