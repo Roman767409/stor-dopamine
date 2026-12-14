@@ -60,7 +60,7 @@ function CompareBar() {
                   className={`flex items-center gap-2 rounded-lg text-xs hover:underline ${focusRing}`}
                 >
                   <span className="bg-neutral-soft rounded-lg w-8 h-8 shrink-0" aria-hidden="true" />
-                  <span className={`min-w-0 truncate ${count > MANY_PRODUCTS ? 'md:w-24' : 'md:w-28'}`}>{title}</span>
+                  <span className={`min-w-0 line-clamp-2 wrap-break-word ${count > MANY_PRODUCTS ? 'md:w-24' : 'md:w-28'}`}>{title}</span>
                 </Link>
               </li>
             )

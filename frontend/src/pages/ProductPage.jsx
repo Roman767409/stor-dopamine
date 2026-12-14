@@ -33,7 +33,7 @@ const MIN_QUANTITY = 1
 const MAX_QUANTITY = 99
 // Cards in "You may also like"
 const SIMILAR_LIMIT = 5
-const SIMILAR_GRID = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6'
+const SIMILAR_GRID = 'grid-cols-1 min-[300px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6'
 
 function clampQuantity(value) {
   const number = Math.round(Number(value))

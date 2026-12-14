@@ -55,9 +55,10 @@ function CartItem({ item }) {
       <ProductImage url={item.image_url} categorySlug={item.category_slug} className="w-16 shrink-0 sm:w-20" />
 
       <div className="min-w-40 flex-1">
-        <h2 className="truncate text-body-m font-bold">
+        <h2 className="line-clamp-2 wrap-break-word text-body-m font-bold">
           <Link
             to={`/product/${item.id}`}
+            title={item.title}
             className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {item.title}

@@ -42,8 +42,8 @@ const SORT_OPTIONS = [
 const EMPTY_FILTERS = { search: '', category: '', minPrice: '', maxPrice: '', sort: 'title_asc' }
 
 // Grid of the cards: one more column when the filters panel is collapsed
-const GRID_WITH_FILTERS = 'grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
-const GRID_FULL = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
+const GRID_WITH_FILTERS = 'grid-cols-1 min-[300px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6'
+const GRID_FULL = 'grid-cols-1 min-[300px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
 
 // Search and price params without the empty ones: the filters the category counters follow
 function buildFilterParams(filters, q) {

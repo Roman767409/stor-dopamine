@@ -8,7 +8,7 @@ import ProductCard from './ProductCard'
 import Skeleton from './ui/Skeleton'
 
 // 2 columns on phones, 4 on wide screens; the same grid for the skeleton
-const GRID = 'grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'
+const GRID = 'grid-cols-1 min-[300px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'
 
 // Literal keys, so check:i18n can find them
 const REASON_KEYS = {

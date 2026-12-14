@@ -1,7 +1,8 @@
 // Product card (DESIGN.md, "Картка товару"; states on sheet 56): photo under the glass edge,
-// the name with an ellipsis (one line with the compare / heart icons to its right from `sm` up, as
-// in the design; below 640 px two full-width lines, the icons next to the category), the category,
-// the price (Price/M, accent) and the S "Add" button.
+// with the compare / heart buttons in its top right corner, the full-width name, the category, the
+// price (Price/M, accent) and the S "Add" button.
+// The name takes two lines, three in very narrow cards (phones), then an ellipsis; the same room
+// is kept for a short name, so the rows of all cards line up. The full name is in its title.
 // The name is the only link to the product page; its click area is stretched over the whole
 // card (.product-card-link::before), so the card shows hover, pressed and keyboard focus, while
 // the icons and "Add" stay separate controls above it.
@@ -51,25 +52,26 @@ function ProductCard({ product, note, headingLevel = 'h2' }) {
       <div className="relative">
         <ProductImage url={product.image_url} categorySlug={product.category_slug} />
         {soldOut && (
-          <Badge variant="accent" className="absolute left-2 top-2">
+          <Badge variant="accent" className="absolute bottom-2 left-2">
             {t('product.soldOut')}
           </Badge>
         )}
       </div>
 
-      {/* Phones: the name takes the full width (two lines) and the icons sit on the category row.
-          From `sm` up: one-line name, icons to the right of the name and the category. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-0.5 sm:items-start">
-        <Heading className="col-span-2 line-clamp-2 wrap-break-word text-body-m font-bold sm:col-span-1 sm:block sm:truncate">
+      <div>
+        <Heading className="line-clamp-2 min-h-[2lh] wrap-break-word text-body-m font-bold @max-[180px]:line-clamp-3 @max-[180px]:min-h-[3lh]">
           <Link to={`/product/${product.id}`} title={product.title} className="product-card-link">
             {product.title}
           </Link>
         </Heading>
-        <p className="truncate text-caption text-secondary sm:col-start-1">{product.category}</p>
-        <div className="flex shrink-0 gap-0.5 sm:col-start-2 sm:row-span-2 sm:row-start-1">
-          <CompareButton productId={product.id} className="z-[2] shrink-0" />
-          <FavoriteButton productId={product.id} variant="inline" className="relative z-[2] shrink-0" />
-        </div>
+        <p className="truncate text-caption text-secondary">{product.category}</p>
+      </div>
+
+      {/* Over the photo, 8px from its corner (the card padding is 12px). After the name in the
+          code, so the keyboard and screen readers reach the product before its buttons. */}
+      <div className="absolute right-5 top-5 z-[2] flex flex-col gap-1.5">
+        <CompareButton productId={product.id} />
+        <FavoriteButton productId={product.id} />
       </div>
 
       {note && <p className="-mt-1 text-micro text-secondary">{note}</p>}

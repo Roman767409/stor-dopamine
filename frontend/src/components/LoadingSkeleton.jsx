@@ -19,7 +19,8 @@ function LoadingSkeleton({ variant = 'cards', count, gridClassName = DEFAULT_GRI
           {blocks.map((index) => (
             <div key={index} className="glass rounded-3xl p-3 flex flex-col gap-2">
               <Skeleton className="rounded-2xl aspect-square w-full" />
-              <Skeleton className="rounded-md h-5 w-3/4 mt-1" />
+              <Skeleton className="rounded-md h-5 w-full mt-1" />
+              <Skeleton className="rounded-md h-4 w-2/3" />
               <Skeleton className="rounded-md h-4 w-1/2" />
               <div className="flex items-center justify-between gap-3 mt-2">
                 <Skeleton className="rounded-md h-6 w-1/3" />

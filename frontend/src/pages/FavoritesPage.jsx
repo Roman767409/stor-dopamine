@@ -16,7 +16,7 @@ import { isLanguageReload, makeRequestKey } from '../utils/requestKey'
 // How many product requests run in parallel
 const BATCH_SIZE = 6
 // Card grid: up to five columns, as on screenshot 16
-const GRID = 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
+const GRID = 'grid-cols-1 min-[300px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6'
 
 // 404: the product was deleted or deactivated; 422: the stored id is not a valid UUID
 function isGone(reason) {

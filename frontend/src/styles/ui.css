@@ -1713,45 +1713,37 @@
     filter: grayscale(0.7);
   }
 
-  /* 28px ghost icon button (compare and heart next to a product name) */
-  .icon-ghost {
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--color-text-primary);
-    cursor: pointer;
+  /* Compare and heart over a product photo: the page color with the photo slightly showing
+     through, blurred. 80% keeps the icon at 3:1 or more over any photo in all three themes.
+     On (aria-pressed): accent icon and accent ring, the heart is also filled. */
+  .icon-btn-photo,
+  .icon-btn-photo[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--color-bg-page) 80%, transparent);
+    box-shadow: none;
+    backdrop-filter: blur(8px);
   }
 
-  .icon-ghost > svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .icon-ghost:hover:not(:disabled) {
-    background-color: var(--color-state-hover-overlay);
-  }
-
-  .icon-ghost:active:not(:disabled) {
-    background-color: var(--color-state-pressed-overlay);
-  }
-
-  .icon-ghost:focus-visible {
-    outline: 2px solid var(--color-border-focus);
-    outline-offset: 1px;
-  }
-
-  .icon-ghost:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .icon-ghost.is-on {
+  .icon-btn-photo[aria-pressed="true"] {
     color: var(--color-accent-ink);
+  }
+
+  .icon-btn-photo[aria-pressed="true"]::after {
+    background: var(--color-accent-ink);
+  }
+
+  @media (hover: hover) {
+    .icon-btn-photo:hover:not(:disabled) {
+      background: var(--color-bg-page);
+    }
+  }
+
+  .icon-btn-photo:active:not(:disabled) {
+    background: var(--color-bg-page);
+  }
+
+  /* The ring stays inside the photo corner and does not touch the other button */
+  .icon-btn-photo:focus-visible {
+    outline-offset: 1px;
   }
 
   .icon-btn-l {
@@ -1765,17 +1757,13 @@
   }
 
   /* A saved heart keeps the glass circle: the filled accent heart is the state */
-  .icon-btn.favorite-toggle[aria-pressed="true"] {
+  .icon-btn.favorite-toggle:not(.icon-btn-photo)[aria-pressed="true"] {
     background: linear-gradient(180deg, var(--glass-tint) 0%, var(--glass-tint-end) 100%);
     box-shadow: none;
     color: var(--color-accent-ink);
   }
 
-  .icon-btn.favorite-toggle.glass-overlay[aria-pressed="true"] {
-    background-color: var(--color-bg-page);
-  }
-
-  .icon-btn.favorite-toggle[aria-pressed="true"]::after {
+  .icon-btn.favorite-toggle:not(.icon-btn-photo)[aria-pressed="true"]::after {
     background: var(--glass-edge-gradient);
   }
 

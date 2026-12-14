@@ -1,6 +1,7 @@
 // "Compare" toggle of a product; a short message appears when the list is full.
-// Variants: "card" (28px scales icon next to the name on a product card; the message pops up
-// over the card) and "page" (secondary M button with the text, on the product page).
+// Variants: "card" (36px blurred circle over the photo of a product card; the message pops up
+// under the column of buttons the card puts it in) and "page" (secondary M button with the text,
+// on the product page).
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -40,7 +41,7 @@ function CompareButton({ productId, variant = 'card', className = '' }) {
   const isCard = variant === 'card'
 
   return (
-    <div className={`relative flex flex-col gap-1.5 ${className}`}>
+    <div className={`flex flex-col gap-1.5 ${className}`}>
       <button
         type="button"
         onClick={handleClick}
@@ -48,7 +49,7 @@ function CompareButton({ productId, variant = 'card', className = '' }) {
         aria-pressed={active}
         aria-label={isCard ? label : undefined}
         title={isCard ? label : undefined}
-        className={isCard ? `icon-ghost compare-toggle ${active ? 'is-on' : ''}` : 'btn btn-secondary btn-m compare-toggle'}
+        className={isCard ? 'icon-btn icon-btn-photo compare-toggle' : 'btn btn-secondary btn-m compare-toggle'}
       >
         <IconCompare />
         {!isCard && label}
@@ -58,7 +59,7 @@ function CompareButton({ productId, variant = 'card', className = '' }) {
           role="alert"
           className={
             isCard
-              ? 'glass glass-overlay absolute bottom-full right-0 z-20 mb-2 w-52 max-w-[calc(100cqw-1rem)] rounded-xl px-3 py-2 text-caption text-error'
+              ? 'glass glass-overlay absolute top-full right-0 z-20 mt-2 w-52 max-w-[calc(100cqw-1rem)] rounded-xl px-3 py-2 text-caption text-error'
               : 'field-error'
           }
         >
