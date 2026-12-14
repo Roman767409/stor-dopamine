@@ -1285,6 +1285,12 @@
   }
 }
 
+@media (width < 300px) {
+  :root {
+    --page-gutter: 8px;
+  }
+}
+
 @layer components {
   .page-column {
     width: 100%;
@@ -1317,40 +1323,40 @@
     }
   }
 
+  /* Link around the logo picture (components/BrandLogo.jsx) */
   .site-logo {
-    font-family: var(--font-heading);
-    font-size: 18px;
-    line-height: 24px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--color-text-primary);
-    white-space: nowrap;
+    display: inline-flex;
     border-radius: var(--radius-sm);
   }
 
-  @media (width < 40rem) {
-    .site-logo {
-      font-size: 14px;
-      line-height: 20px;
-    }
+  .brand-logo {
+    width: auto;
+    max-width: none;
   }
 
-  /* Tablets: the bar also holds the balance and the language button */
-  @media (40rem <= width < 48rem) {
-    .site-logo {
-      font-size: 16px;
-    }
+  .brand-logo-navy {
+    display: var(--brand-logo-navy);
+  }
+
+  .brand-logo-white {
+    display: var(--brand-logo-white);
   }
 
   /* The smallest phones: logo and four icons in 288px */
   @media (width < 360px) {
-    .site-logo {
-      font-size: 11px;
-      letter-spacing: -0.02em;
-    }
-
     .site-header-bar {
       padding-inline: 10px 4px;
+    }
+  }
+
+  /* A phone zoomed to 200% (180px): the logo and the icons take a row each */
+  @media (width < 300px) {
+    .site-header-bar {
+      flex-wrap: wrap;
+      justify-content: center;
+      height: auto;
+      padding: 8px 4px;
+      border-radius: var(--radius-xl);
     }
   }
 

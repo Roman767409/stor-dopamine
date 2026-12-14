@@ -7,6 +7,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import BrandLogo from '../components/BrandLogo'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import PasswordInput from '../components/PasswordInput'
 import Button from '../components/ui/Button'
@@ -151,7 +152,7 @@ function AuthPage() {
           {/* This page has no header: the logo leads home, the language is switched here */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link to="/" className="site-logo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-              DoFme
+              <BrandLogo className="h-8 sm:h-9" />
             </Link>
             <LanguageSwitcher />
           </div>

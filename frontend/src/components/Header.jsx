@@ -1,5 +1,5 @@
 // Site header (DESIGN.md, section 7; screenshots 01, 03, 11, 27): a glass bar 1232px wide,
-// 11px from the top, 56px high. Text logo on the left, navigation in the middle with the
+// 11px from the top, 56px high. Logo on the left, navigation in the middle with the
 // active pill, glass icon buttons on the right: language · favorites · compare · cart · profile.
 //
 // Highlighting: the pill marks Home / Shop (also product pages) / About us / Extras; the cart
@@ -17,6 +17,7 @@ import { useCart } from '../context/CartContext'
 import { useCompare } from '../context/CompareContext'
 import { useFavorites } from '../context/FavoritesContext'
 import { formatDp } from '../utils/format'
+import BrandLogo from './BrandLogo'
 import LanguageMenu from './header/LanguageMenu'
 import ProfileMenu from './header/ProfileMenu'
 import LanguageSwitcher from './LanguageSwitcher'
@@ -124,7 +125,7 @@ function Header() {
     <header className="header-column pt-[11px]">
       <div ref={barRef} className="glass site-header-bar relative">
         <Link to="/" className="site-logo shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-          DoFme
+          <BrandLogo className="h-[26px] min-[360px]:h-7 sm:h-8" />
         </Link>
 
         {/* Centered in the bar on wide screens; between the logo and the icons on laptops */}

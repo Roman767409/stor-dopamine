@@ -3,6 +3,7 @@
 // and product page) and About us (see App.jsx).
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import BrandLogo from './BrandLogo'
 
 // Contact details from the design. They are placeholders until the real ones are known:
 // change them here only.
@@ -23,12 +24,12 @@ function Footer() {
     // Below 1352px the fixed chat button would cover the end of the bar: room is left under it
     <footer className="page-column mt-auto pb-[92px] min-[1352px]:pb-6">
       <div className="glass flex flex-col gap-5 rounded-3xl px-6 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <Link
             to="/"
             className="site-logo self-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
           >
-            DoFme
+            <BrandLogo className="h-8" />
           </Link>
           <p className="text-caption text-secondary">{t('footer.tagline')}</p>
         </div>
