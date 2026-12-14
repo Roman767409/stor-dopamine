@@ -1,6 +1,6 @@
 # Фото на сайті: звідки вони і на яких умовах
 
-Усі фото нижче (крім логотипа й іконки) підібрала й обробила дизайнерка макета «Dofme». На сайті вони лежать у
+Усі фото нижче (крім логотипа, іконки й фото товарів) підібрала й обробила дизайнерка макета «Dofme». На сайті вони лежать у
 `frontend/public/images/` (WebP, обрізані під свої місця). Що куди ставиться, описано в
 [ASSETS.md](ASSETS.md).
 
@@ -32,6 +32,32 @@ Vecteezy зазвичай вимагають підпису автора на с
 | `categories/home-aloe.webp` | Популярні категорії: Дім (`home`) | уточнити в дизайнерки | уточнити в дизайнерки |
 | `categories/shoes-heels.webp` | Популярні категорії: Аксесуари (`accessories`) | уточнити в дизайнерки | уточнити в дизайнерки |
 | `auth/auth-gradient-dark.webp` | Вхід і реєстрація, ліва частина картки (Dark) | уточнити в дизайнерки | уточнити в дизайнерки |
+
+## Фото товарів: «Аксесуари»
+
+Лежать у `frontend/public/products/accessories/`. Який товар яке фото показує, записано у
+`frontend/src/utils/productPhotos.js`. Фото знайдено на Unsplash і Pexels, а не в пакеті дизайнерки.
+Автори взяті з назв файлів, тож перед публікацією їх варто звірити зі сторінкою фото.
+
+| Файл | Товар | Джерело | Автор (за назвою файлу, звірити) | Сторінка фото | Ліцензія |
+|---|---|---|---|---|---|
+| `acc-01-backpack-hardshell.jpg` | Рюкзак для ноутбука | Unsplash | cyberbackpack.com | <https://unsplash.com/photos/6A4osJ52waQ> | [Unsplash License](https://unsplash.com/license) |
+| `acc-02-backpack-black-leather.jpg` | поки не використано | Unsplash | Jakob Owens | <https://unsplash.com/photos/BmH09wAkJa8> | [Unsplash License](https://unsplash.com/license) |
+| `acc-03-backpack-white.jpg` | Міський рюкзак Taluma Commute | Unsplash | K8 | <https://unsplash.com/photos/VDow9qDDMKc> | [Unsplash License](https://unsplash.com/license) |
+| `acc-04-notebook-leather.jpg` | поки не використано | Pexels | Anzor Dukaev | <https://www.pexels.com/photo/30773718/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-05-tote-bag-white.jpg` | Сумка-шопер Nordelle | Pexels | Artem Podrez | <https://www.pexels.com/photo/6786706/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-06-laptop-sleeve-leather.jpg` | поки не використано | Pexels | Bilakis | <https://www.pexels.com/photo/12444592/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-07-watch-black.jpg` | поки не використано | Pexels | Brunxs | <https://www.pexels.com/photo/33524465/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-08-sunglasses-cat-eye.jpg` | Сонцезахисні окуляри Rivka Cat Eye | Pexels | Didsss | <https://www.pexels.com/photo/6253858/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-09-gloves-leather-red.jpg` | Шкіряні рукавички Halvren Touch | Pexels | Dom J | <https://www.pexels.com/photo/45057/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-10-scarf-floral.jpg` | Шовкова хустка Rivka | Pexels | Khaliifah Hussein | <https://www.pexels.com/photo/34225148/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-11-sunglasses-square-brown.jpg` | Сонцезахисні окуляри Solvira Classic | Pexels | Laurachouette | <https://www.pexels.com/photo/28843753/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-12-backpack-leather-red.jpg` | Шкіряний рюкзак Ellmar Heritage | Pexels | Mike Bird | <https://www.pexels.com/photo/5366873/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-13-backpack-turquoise.jpg` | Рюкзак Corvan Daypack 22 | Pexels | Moises Ribeiro | <https://www.pexels.com/photo/11463452/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-14-umbrellas-colorful.jpg` | Парасолька Senvo Compact | Pexels | Nerosable | <https://www.pexels.com/photo/8474081/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-15-headscarf-leopard.jpg` | поки не використано | Pexels | Sonia Ribeiro | <https://www.pexels.com/photo/19799920/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-16-sunglasses-round.jpg` | Сонцезахисні окуляри Ombrelis Pilot | Pexels | Unaizat97 | <https://www.pexels.com/photo/9408698/> | [Pexels License](https://www.pexels.com/license/) |
+| `acc-17-sunglasses-rectangular-black.jpg` | Сонцезахисні окуляри Veltano Sport | Pexels | Viany J. Jimenez | <https://www.pexels.com/photo/8360292/> | [Pexels License](https://www.pexels.com/license/) |
 
 ## Логотип та іконка сайту
 
